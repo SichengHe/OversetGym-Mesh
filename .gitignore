@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+verified/
+*.blend[0-9]*
+/flight/
+**/run/*
+!examples/ground_cylinder/run/manifest.json
+!examples/ground_cylinder/run/mesh_000.xyz
+!examples/sliding_block/run/manifest.json
+!examples/sliding_block/run/mesh_000.xyz

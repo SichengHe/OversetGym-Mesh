@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeshReplay · Moving grids, reproducible scripts</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f9;color:#142436;font:15px/1.48 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--muted:#546577;--blue:#1254c4}
+main{max-width:1230px;margin:auto;padding:0 36px}header,nav,.row,.chip,.bar,footer,.logo{display:flex;align-items:center;gap:12px}header{justify-content:space-between;height:72px;border-bottom:1px solid #dce1e7}.logo{gap:9px;font-size:20px;font-weight:680;letter-spacing:-.6px}.kicker,.label,.minor{color:var(--muted);font-size:13px}.label,.kicker{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1.15px;text-transform:uppercase}.kicker{color:#1958b2}
+h1,h2,p{margin:0}h1{font-weight:600;font-size:clamp(35px,4vw,57px);letter-spacing:-.052em;line-height:1.07;margin-top:6px}h2{font-size:23px;letter-spacing:-.7px;line-height:1.16}p{color:var(--muted)}
+.intro{padding:34px 0 28px}.intro p{font-size:17px;margin-top:10px}
+button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:none;background:transparent;font-size:14px;font-weight:540;border-radius:7px;padding:8px 13px}button:hover{background:#eef3f9}button:focus-visible,select:focus-visible{outline:2px solid var(--blue)}nav{gap:4px;padding:0 0 16px}nav button{padding:10px 15px;color:#415466}nav span{font:12px ui-monospace,monospace;margin-right:8px;opacity:.8}nav [aria-pressed=true]{color:white;background:#193046}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 342px;border:1px solid #d9e0e7;background:white;border-radius:16px;box-shadow:0 5px 14px #23395606;overflow:hidden}.plot{display:flex;position:relative;min-width:0;flex-direction:column;background:linear-gradient(145deg,#edf4fb,#fff 55%,#edf5fa)}.drawing{position:relative;flex:1;min-height:375px}canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}.top{z-index:1;position:absolute;left:20px;right:18px;top:17px;justify-content:space-between;pointer-events:none}.chip{font-size:12px;gap:6px}.chip:before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c)}.top button{pointer-events:auto}.note{position:absolute;bottom:14px;left:20px;font-size:12px;color:#4c657f;pointer-events:none}.bar{padding:13px 20px;border-top:1px solid #e2e7ee;background:#fff;min-height:68px}.bar input{flex:1;width:70px;accent-color:var(--blue);cursor:pointer}.bar button,.outline{border:1px solid #d9e1ea;background:#fff}.bar button:hover,.outline:hover{background:#ecf2fa}#play{min-width:72px}#time{font:12px ui-monospace,monospace;min-width:80px;text-align:right}aside{padding:24px 23px 22px;display:flex;gap:12px;flex-direction:column;border-left:1px solid #dfe5ec}aside h2{margin-top:6px}aside p{font-size:14px}.seg{display:flex;gap:4px;padding:3px;border-radius:8px;background:#edf1f6;margin-top:5px}.seg button{flex:1;padding:6px 8px;font-size:13px;color:#54677b}.seg [aria-pressed=true]{background:white;color:#152a40;box-shadow:0 1px 4px #22395524}#detail{margin-top:7px;font-size:13px}#download{background:var(--blue);font-weight:580;color:white;padding:12px 9px;margin-top:auto}#download:hover{background:#0f459e}#hint{line-height:1.4;font-size:12px;margin-top:-7px}#facts{display:flex;justify-content:space-between;gap:8px;font:12px ui-monospace,monospace;color:#45607d}
+.run{display:grid;grid-template-columns: 1fr 1.1fr;gap:35px;align-items:center;padding:30px 0 24px}.run h2{font-size:20px;margin-bottom:7px}.run p{font-size:14px}.code{background:#15283b;color:#f3f7fb;padding:16px 16px 16px 19px;border-radius:10px;min-width:0;justify-content:space-between}pre{margin:0;font:13px/1.65 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.code button{color:#eef3fa;border:1px solid #566575;font-size:12px}.code button:hover{background:#253f57}footer{border-top:1px solid #dce1e7;padding:16px 0 23px;justify-content:space-between;color:#5b6d7f;font-size:12px}#prompt{font-size:15px;line-height:1.45}.off{display:none!important}
+@media(max-width:850px){main{padding:0 17px}.intro{padding:23px 0}.intro p{font-size:15px}.stage{grid-template-columns:1fr}.drawing{min-height:clamp(290px,58vw,425px)}aside{border-left:0;border-top:1px solid #dfe5ec;padding:20px}.run{grid-template-columns:1fr;gap:14px}nav{gap:0;justify-content:start}nav button{padding:9px 11px;font-size:13px}nav span{display:none}.top{left:11px;right:11px;top:10px}.bar{padding:10px;gap:8px}.kicker{font-size:10px}.note{font-size:11px;left:12px;bottom:7px}.logo{font-size:18px}.minor{font-size:12px}header{height:59px}footer{align-items:start;flex-direction:column}.chip{font-size:11px}}
+</style>
+<main>
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg>MeshReplay</div><span class="minor">Offline demo &nbsp; / &nbsp; v0.2</span></header>
+<section class="intro"><div class="kicker">Structured mesh generation &amp; motion</div><h1>Describe the mesh. Keep the script.</h1><p>Start with a working example. Change the geometry or motion in Python and replay every step.</p></section>
+<nav aria-label="Examples"><button data-case="cylinder"><span>01</span>Cylinder</button><button data-case="gust"><span>02</span>Wings in a gust</button><button data-case="jetfoil"><span>03</span>JetFoil</button></nav>
+<div class="stage">
+<section class="plot"><div class="drawing"><canvas aria-label="Interactive sampled volume mesh" id="canvas"></canvas><div class="top row"><div id="legend" class="row"></div><button class="outline" id="reset">Reset view</button></div><div class="note" id="note"></div></div>
+<div class="bar" id="controls"><button id="play">Pause</button><input type="range" aria-label="Motion phase" id="phase" min="0" max="1" step=".001" value=".3"><output id="time">0.300</output></div>
+<div class="bar off" id="static">Cross-section at midspan &nbsp;·&nbsp; <span class="minor">Scaled to fit</span></div></section>
+<aside>
+<div><div class="label" id="tag"></div><h2 id="title"></h2></div>
+<p id="prompt"></p><p id="context" class="minor"></p>
+<div><div class="label" id="setting"></div><div id="switch" class="seg"><button></button><button></button></div></div>
+<div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>pyHyp</button></div><p id="detail"></p></div>
+<div id="facts"></div>
+<button id="download">↓ &nbsp; Download replay.py</button>
+<p id="hint"></p>
+</aside></div>
+<div class="run"><div><h2>Run it in a fresh folder</h2><p id="how"></p></div><div class="code row"><pre id="cmd"></pre><button id="copy">Copy</button></div></div>
+<footer><span id="limit"></span><span>Sampled mesh view · Prescribed motion · No CFD solve</span></footer>
+</main>
+<script>
+const library=__MESH_DATA__;
+const $=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q)), tau=Math.PI*2
+const canvas=$('canvas'),ctx=canvas.getContext('2d'),blue='#1967bc',orange='#da692a',green='#087d73'
+let kind='gust',mode='numpy',flag=true,phase=.3,run=!matchMedia('(prefers-reduced-motion: reduce)').matches
+let yaw,elev,w,h,D,meta,drag=null,last=0
+// Only the full demo has a movie. Its first and last samples span the entire gust.
+const movie=$('movie')
+function hasMovie(){return kind==='gust'&&movie&&!movie.error}
+function motionSpan(){return movie.duration*(1-1/Number(movie.dataset.frames))}
+function seekMovie(){if(hasMovie()&&movie.readyState>=1)movie.currentTime=phase*motionSpan()}
+function moviePhase(){return Math.min(1,movie.currentTime/motionSpan())}
+function showPlayback(playing){
+ run=playing
+ $('play').textContent=run?'Pause':'Play'
+}
+function playMotion(playing){
+ showPlayback(playing)
+ if(!movie)return
+ if(hasMovie()&&run)movie.play().catch(()=>{if(hasMovie()&&movie.paused)showPlayback(false)})
+ else movie.pause()
+}
+if(movie){
+ movie.onloadedmetadata=seekMovie
+ movie.onplay=movie.onpause=()=>{if(hasMovie())showPlayback(!movie.paused)}
+ movie.onseeked=()=>{if(hasMovie()&&movie.paused){phase=moviePhase();draw()}}
+}
+const info={
+cylinder:['01 / Topology','One wall, two grids','“Mesh the same cylinder with and without a separate background grid.”','Overset placement','Off','On','With overset on, the body grid stops closer to the wall and overlaps a background grid.'],
+gust:['02 / Elastic motion','Two wings, one gust','“Fly two swept wings 0.9 m apart through a gust. Bend the tips and twist each wing as the gust passes.”','Response','Rigid only','Bend + twist','A 1−cos gust travels at 15 m/s. The follower responds 60 ms after the leader.'],
+jetfoil:['03 / Multiblock motion','A rotating blade row','“Rotate 45 blades with the hub and keep 28 vanes fixed inside the duct.”','Duct visibility','Hidden','Cutaway','Idealized layout. The cutaway only affects the view. The script includes the complete duct.']}
+function press(nodes,i){nodes.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
+function option(){let s=info[kind];$('setting').textContent=s[3];all('#switch button').forEach((b,i)=>b.textContent=s[i+4]);press(all('#switch button'),+flag)}
+function reset(){yaw=kind==='gust'?.6:-1.08;elev=kind==='gust'?.76:.37;draw()}
+function refresh(){
+ const s=info[kind],cyl=kind==='cylinder',jet=kind==='jetfoil'
+ D=library[mode][cyl&&flag?'overlap':kind];meta=D.settings
+ press(all('nav button'),['cylinder','gust','jetfoil'].indexOf(kind));press(all('#mode button'),+(mode==='pyhyp'))
+ $('tag').textContent=s[0];$('title').textContent=s[1];$('prompt').textContent=s[2]
+ option();$('controls').classList.toggle('off',cyl);$('static').classList.toggle('off',!cyl);$('reset').classList.toggle('off',cyl)
+ $('detail').textContent=mode==='numpy'?'Analytic layers. Exports Plot3D using NumPy.':'CGNS and Plot3D. Requires pyHyp and cgnsutilities.'
+ $('facts').innerHTML='<span>'+D.count+' block'+(D.count>1?'s':'')+'</span><span>'+D.cells.toLocaleString('en-US')+' cells</span>'
+ $('hint').textContent=cyl?'Includes the selected topology and a replay check.':'One snapshot. Set frames to 21 for a sequence.'
+ $('how').textContent='Save replay.py in an empty folder. The first run writes the mesh and manifest. The check rebuilds both and compares the results.'
+ $('limit').textContent=(meta.overset?'Overlap only. Hole cutting and donor search are pending. ':'Open span ends. ')+(jet?'Blade ends are open.':cyl?'':'Wing tips are open.')
+ $('cmd').textContent=(mode==='numpy'?'python3 -m venv .venv\n. .venv/bin/activate\npython -m pip install numpy\n':'# In your pyHyp environment\n')+'python3 replay.py\npython3 replay.py --check'
+ $('note').textContent=cyl?(flag?'Overlapping O-grid and Cartesian background':'Single body-fitted O-grid'):(jet?'Drag to orbit · 1 revolution':'Drag to orbit · 1−cos gust moving downstream')
+ $('legend').innerHTML=(cyl?[[blue,'O-grid'],...(flag?[['#7891a6','Background']]:[])]:jet?[[orange,'Rotor'],[blue,'Stator'],[green,'Hub']]:[[blue,'Leader'],[orange,'Follower'],[green,'Gust']]).map(([color,text])=>'<span class="chip" style="--c:'+color+'">'+text+'</span>').join('')
+ $('context').textContent=s[6];$('play').textContent=run?'Pause':'Play'
+ draw()
+}
+all('nav button').forEach(b=>b.onclick=()=>{kind=b.dataset.case;flag=kind!=='cylinder';phase=kind==='jetfoil'?.1:kind==='gust'?.3:0;refresh();reset();seekMovie();playMotion(run)})
+all('#switch button').forEach((b,i)=>b.onclick=()=>{flag=!!i;refresh()})
+all('#mode button').forEach((b,i)=>b.onclick=()=>{mode=i?'pyhyp':'numpy';refresh()})
+$('play').onclick=()=>playMotion(!run)
+$('phase').oninput=e=>{playMotion(false);phase=+e.target.value;seekMovie();draw()}
+$('reset').onclick=reset
+canvas.onpointerdown=e=>{if(kind==='cylinder')return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,elev]}
+canvas.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.008;elev=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*.008));draw()}}
+canvas.onlostpointercapture=()=>drag=null
+$('download').onclick=()=>{
+ playMotion(false)
+ let code=D.script.replace(/"phase": [^,]+/,'"phase": '+phase.toFixed(5))
+ if(kind==='gust'&&!flag)code=code.replace(/"(bend|twist_deg)": [^,]+/g,'"$1": 0.0')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='replay.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('cmd').textContent)}catch{let r=document.createRange();r.selectNodeContents($('cmd'));window.getSelection().removeAllRanges();window.getSelection().addRange(r);document.execCommand('copy')} $('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',1300)}
+function line(p,color,width=.7,fill=null){
+ ctx.beginPath();for(let i=0;i<p.length;i++){let a=p[i];i?ctx.lineTo(a[0],a[1]):ctx.moveTo(a[0],a[1])}
+ if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+ if(color){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
+}
+function wire(g,color,width=.65,step=1){
+ for(let i=0;i<g.length;i+=step)line(g[i],color,width)
+ for(let j=0;j<g[0].length;j+=step)line(g.map(r=>r[j]),color,width)
+}
+function cylinder(){
+ const scale=Math.min(w*.9,h-100)/8, map=g=>g.map(r=>r.map(([x,y])=>[w/2+scale*x/1e5,h/2+scale*y/1e5+8]))
+ if(D.background)wire(map(D.background),'#90a9be',.56)
+ let g=map(D.section)
+ line(g.map(r=>r.at(-1)),blue,1.1,'#daeaff85')
+ wire(g,'#155b9fd0',.67)
+ line(g.map(r=>r[0]),'#1b384d',1.35,'#263f57')
+}
+let polys=[],S,sy,cy,se,ce
+function P(x,y,z){
+ if(kind==='gust'){x-=.56;z-=.05}
+ const side=sy*x-cy*y
+ return [w*.5+S*(cy*x+sy*y),h*.515+S*(se*side-ce*z),ce*side+se*z]
+}
+function skin(g,col,weight=1,light=1){
+ let hue=col===blue?211:col===orange?23:col===green?171:205
+ for(let i=1;i<g.length;i++)for(let j=1;j<g[i].length;j++){
+   let p=[g[i-1][j-1],g[i][j-1],g[i][j],g[i-1][j]]
+   let a=p[0],b=p[1],d=p[3],dx=(b[0]-a[0])/S,dy=(b[1]-a[1])/S,dz=b[2]-a[2],ex=(d[0]-a[0])/S,ey=(d[1]-a[1])/S,ez=d[2]-a[2]
+   let nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex
+   const lum=Math.round((49+29*Math.abs((nz*.76-ny*.56+nx*.32)/(Math.hypot(nx,ny,nz)||1)))*light)
+   polys.push([(a[2]+b[2]+p[2][2]+d[2])*.25,p,col,'hsl('+hue+' 74% '+lum+'%)',weight])
+ }
+}
+function paint(){
+ polys.sort((a,b)=>a[0]-b[0]);for(let [,p,col,fill,weight] of polys)line(p,col,weight,fill);polys=[]
+}
+function gust(){
+ const end=meta.gust_length+meta.spacing,front=phase*end
+ for(let i=-6;i<=15;i++)line([P(i*.15,-1.2,-.265),P(i*.15,1.2,-.265)],'#b5cde188')
+ for(let j=-8;j<=8;j++)line([P(-.9,j*.15,-.265),P(2.25,j*.15,-.265)],'#b5cde188')
+ const wave=x=>{const u=(front-x)/meta.gust_length;return (u<0||u>1)?0:.5-.5*Math.cos(tau*u)}
+ for(let i=0;i<=26;i++){
+   const x=front-i*meta.gust_length/26
+   line([P(x,-.93,-.255+.22*wave(x)),P(x,.93,-.255+.22*wave(x))],'rgba(13,154,136,'+(.06+.38*wave(x))+')',1.2)
+ }
+ for(let y of [-.93,.93])line(Array.from({length:61},(_,i)=>{let x=front-i*meta.gust_length/60;return P(x,y,-.255+.22*wave(x))}),'#148e80',1.6)
+ const shells=[]
+ for(let n=0;n<2;n++){
+   const x=n*meta.spacing,frames=flag?D.elastic:D.rigid,u=wave(x)*(frames.length-1),idx=Math.min(Math.floor(u),frames.length-2)
+   const col=n?orange:blue
+   let grid=k=>frames[idx][k].map((row,i)=>row.map((point,j)=>{
+     const b=frames[idx+1][k][i][j]
+     const a=point.map((v,l)=>(v+(b[l]-v)*(u-idx))/1e5)
+     return P(x+a[0],a[1],a[2])
+   }))
+   const body=grid(0),shell=grid(1)
+   wire(shell,col+'4a',.62,2);skin(body,col,.66);shells.push([body,shell,col])
+ }
+ paint()
+ for(const [body,shell,col] of shells){
+   for(const i of [0,12])line(shell[i],col+'9a',.93)
+   for(const j of [0,16]){
+     line(shell.map(r=>r[j]),col+'ad',.89)
+     for(let i=0;i<24;i+=2)line([shell[i][j],body[i][j]],col+'61',.74)
+   }
+ }
+}
+function jet(){
+ const part=(key,angle,layer=0)=>{let s=Math.sin(angle),c=Math.cos(angle)
+   return D[key][layer].map(r=>r.map(([x,y,z])=>P(x/1e5,(y*c-z*s)/1e5,(z*c+y*s)/1e5)))
+ }
+ if(flag){
+   for(let k of [0,1]){let g=part('duct',0,k);for(let i=1;i<g.length;i++){
+     if(g[i][8][2]<.02)wire([g[i-1],g[i]],'#809db78a',.53)
+   }}
+ }
+ for(const [key,n,theta,col] of [['stator_01',meta.vanes,0,blue],['rotor_01',meta.blades,tau*phase,orange]]){
+   for(let i=0;i<n;i++){
+     const grid=part(key,theta+tau*i/n);skin(grid,col,.47,i===0?.74:1)
+   }
+ }
+ for(let k of ['rotor_drum','stator_drum','hub'])skin(part(k,k==='stator_drum'?0:tau*phase),green,.62)
+ paint()
+}
+function draw(){
+ if(!w||!D)return
+ ctx.clearRect(0,0,w,h);sy=Math.sin(yaw);cy=Math.cos(yaw);se=Math.sin(elev);ce=Math.cos(elev)
+ S=kind==='gust'?Math.min(w/2.35,(h-52)/1.84):Math.min(w/2.6,(h-62)/2.2)
+ if(kind==='cylinder')cylinder();else if(kind==='gust')gust();else jet()
+ $('phase').value=phase;$('time').textContent=kind==='gust'?(phase*(meta.gust_length+meta.spacing)*1000/meta.speed).toFixed(1)+' ms':(phase*360).toFixed(1)+'°'
+}
+new ResizeObserver(()=>{const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);w=r.width;h=r.height;canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);draw()}).observe(canvas)
+function tick(t){
+ if(t-last>32){
+   if(run&&kind!=='cylinder'){
+     if(hasMovie()){if(movie.readyState>=2)phase=moviePhase()}
+     else phase=(phase+Math.min(85,t-last)/(kind==='gust'?6800:18000))%1
+     draw()
+   }
+   last=t
+ }
+ requestAnimationFrame(tick)
+}
+refresh();reset();seekMovie();playMotion(run);requestAnimationFrame(tick)
+</script>
+</html>

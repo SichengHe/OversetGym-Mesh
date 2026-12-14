@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+mode=numpy
+for arg in "$@"; do
+  case "$arg" in pyhyp|--backend=pyhyp|surface) mode=pyhyp;; esac
+done
+cache="$HOME/Library/Caches/MeshReplay/pyhyp-2.6.3"
+envdir="${MESH_PYHYP_ENV:-$HOME/miniconda3/envs/mach-pyhyp}"
+if [ "$mode" = pyhyp ] && [ -f "$cache/pyhyp/hyp.so" ] && [ -x "$envdir/bin/python" ]; then
+  export PYTHONPATH="$cache${PYTHONPATH:+:$PYTHONPATH}"
+  export DYLD_LIBRARY_PATH=/opt/homebrew/opt/open-mpi/lib:/opt/homebrew/opt/libomp/lib
+  runner="$envdir/bin/python"
+else
+  runner="${MESH_PYTHON:-python3}"
+  if ! "$runner" -c 'import numpy' 2>/dev/null && [ -x "$HOME/miniconda3/bin/python" ]; then
+    runner="$HOME/miniconda3/bin/python"
+  fi
+fi
+if [ "${1:-}" = replay ]; then
+  shift
+  if [ "${1:-}" = --backend ]; then shift 2; fi
+  exec "$runner" "$@"
+fi
+exec "$runner" "$here/mesh.py" "$@"

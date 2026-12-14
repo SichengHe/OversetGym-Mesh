@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OversetGym · Mesh inspection</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152f43;--dim:#526b7d;--line:#d4e0e7;--accent:#006e75;--pad:clamp(14px,2.4vw,44px)}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:white}
+header,nav,.tools,.legend,.timeline,.params,label,.attitude,footer,.row{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between;padding:14px var(--pad);gap:16px}
+header{border-bottom:1px solid var(--line);flex-wrap:wrap}
+b{font-weight:650;font-size:19px;letter-spacing:-.65px}b span{color:var(--accent)}
+nav,.tools{gap:5px}.tools{min-width:211px;justify-content:flex-end}button,a{font:500 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:inherit;border:1px solid #c9d8e2;border-radius:5px;background:white;padding:8px 13px;text-decoration:none;cursor:pointer}
+button:hover,a:hover{background:#eff5f8}button[aria-pressed=true]{background:#e6f3f3;color:#006269;border-color:#80b7b8}
+nav button{border-color:transparent;color:var(--dim)}nav button[aria-pressed=true]{background:#18384d;color:white;border-color:#18384d}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #08757c;outline-offset:2px}
+[hidden]{display:none!important}
+main{display:flex;flex:1;min-height:0}
+aside{width:244px;border-right:1px solid var(--line);padding:24px 21px;overflow:auto;line-height:1.5;background:#f8fafb}
+h1,h2,p{margin:0}h1{font-size:20px;font-weight:600;letter-spacing:-.6px;margin:4px 0 2px}
+small,h2{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:#526d7f}
+small{color:#08696e}h2{margin-bottom:9px}p{color:var(--dim);font-size:13px}
+dl{margin:11px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px 5px;font-size:13px}
+dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:550}
+section{padding-top:17px;margin-top:18px;border-top:1px solid var(--line)}
+.row{gap:7px;margin-top:16px}a{flex:1;text-align:center;padding:8px 4px;font-size:12px;color:#085a65}
+#downloadMesh{color:white;background:#006b70;border-color:#006b70}#downloadMesh:hover{background:#00585d}
+.stage{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;background:#fff}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}
+#caption,#hint,.legend,#loading{position:absolute;left:var(--pad);pointer-events:none;font-size:12px;color:var(--dim)}
+#caption{top:19px;font-weight:560;color:#2f526b;background:#ffffffdf}#hint{bottom:19px;left:auto;right:var(--pad)}
+.legend{bottom:19px;gap:16px;background:#ffffffdf}
+.legend span:before{content:'';display:inline-block;width:10px;height:3px;background:var(--c);margin:0 6px 3px 0}
+#loading{width:90%;text-align:center;top:48%}
+footer{border-top:1px solid var(--line);gap:28px}.timeline{flex:1;min-width:207px}
+input{accent-color:var(--accent);flex:1;min-width:40px;cursor:pointer;margin:0}
+output{font:13px ui-monospace,monospace;text-align:right;font-variant-numeric:tabular-nums}
+#time{width:68px}#play{width:72px;font-weight:600}
+.params{border-left:1px solid var(--line);padding-left:24px;gap:6px;color:var(--dim);font-size:13px}.params span{margin-right:6px}
+label{font-size:13px;gap:9px;color:#374f61}label input{width:clamp(66px,9vw,165px)}
+label output{color:#006269;width:34px}
+@media(max-width:1060px){#hint{display:none}header{gap:9px}button{padding:7px 9px}aside{width:215px;padding:18px 14px}}
+@media(max-width:850px){
+ header,footer{padding:10px 14px;gap:10px}header b{font-size:17px}.tools{min-width:0}.tools{margin-left:auto}button{padding:6px 8px}
+ .legend{font-size:11px;gap:9px}#play{width:61px}
+ footer{flex-direction:column-reverse;align-items:stretch}
+ .params{border:none;padding:0;gap:6px;justify-content:center}label{flex:1;gap:6px}label input{width:0;min-width:26px}
+}
+@media(max-width:740px){
+ main{flex-direction:column-reverse}nav{width:100%;order:3}nav button{flex:1}
+ aside{width:100%;border:0;border-top:1px solid var(--line);padding:10px 14px;max-height:26vh}
+ aside h1{font-size:15px;margin:0}aside small,section h2,#details,#meshNote{display:none}
+ #attitude{display:block}#attitude dl,#attitude p,#attitude h2{display:none}#attitude .row{margin:5px 0 0}#blockMesh:before{content:"Block "}#blockScript:before{content:"Block "}dl{margin:4px 0 0;grid-template-columns:auto 1fr auto auto;gap:3px 9px;font-size:12px}
+ section{margin:0;padding:0;border:none}.row{margin:7px 0 0}a{padding:5px 4px}
+ #caption{top:10px;font-size:11px}.legend{bottom:10px}.tools button{font-size:12px}.tools{gap:3px}
+}
+@media(max-width:420px){header{gap:6px}header b{font-size:15px}.tools button{padding:6px}.params{gap:14px}}
+@media(max-height:540px){header,footer{padding:5px 14px}.legend,#caption,#hint{display:none}aside{max-height:18vh}}
+</style>
+<header><b>OversetGym <span>Mesh</span></b>
+<nav aria-label="Mesh views">
+<button id="assembly" aria-pressed="true">Assembly</button>
+<button id="cylinder" aria-pressed="false">Cylinder</button>
+<button id="section" aria-pressed="false">Axial section</button>
+</nav>
+<div class="tools">
+<button id="grid" aria-pressed="true">Grid</button><button id="gust" aria-pressed="false">Gust</button>
+<button id="home">Reset view</button>
+</div></header>
+<main>
+<aside>
+<small>Fixed component</small><h1>Ground cylinder</h1><p id="details"></p>
+<dl>
+<dt>Hex cells</dt><dd id="cells"></dd><dt>Blocks</dt><dd id="blocks"></dd>
+<dt>Min. scaled Jacobian</dt><dd id="jac"></dd><dt>Matched faces</dt><dd id="faces"></dd>
+</dl>
+<section><h2>Near-wall grid</h2>
+<dl><dt>Radial layers</dt><dd id="layers"></dd>
+<dt>Cells around wall</dt><dd id="azimuth"></dd>
+<dt>Side spacing</dt><dd id="radial"></dd>
+<dt>Top &amp; base spacing</dt><dd id="vertical"></dd></dl></section>
+<div class="row"><a id="downloadMesh" download="mesh_000.xyz">Plot3D ↓</a><a id="downloadScript" download="replay.py">replay.py ↓</a></div>
+<section id="attitude"><h2>Sliding block</h2><p>37 × 25 × 15 nodes</p>
+<dl><dt>Base height</dt><dd>z = −1.22 m</dd></dl>
+<dl><dt>Distance</dt><dd><output id="distance">0 m</output></dd><dt>Turn</dt><dd><output id="turnNow">0°</output></dd></dl>
+<div class="row"><a id="blockMesh" href="#" download="wing_block.xyz">Plot3D ↓</a><a id="blockScript" href="#" download="replay_block.py">replay.py ↓</a></div></section>
+<section id="meshNote"><p>Overset connectivity and boundary conditions are pending.</p></section>
+</aside>
+<div class="stage">
+<canvas aria-label="Structured mesh of the ground-mounted cylinder and two flexible wings"></canvas>
+<div id="caption"></div>
+<div class="legend" id="legend"><span style="--c:#1471ad">Leader</span><span style="--c:#c36823">Follower</span><span style="--c:#147372">Cylinder</span><span id="gustKey" hidden style="--c:#66579d">Gust</span></div>
+<div id="hint"></div><div id="loading">Reading mesh coordinates…</div>
+</div></main>
+<footer id="motion">
+<div class="timeline"><button id="play">Play</button>
+<input id="phase" type="range" min="0" max="150" step="0.1" value="0" aria-label="Time in milliseconds"><output id="time" for="phase">0.0 ms</output></div>
+<div class="params" role="group" aria-label="Reference frame"><span>View from</span>
+<button id="groundFrame" aria-pressed="true">Ground</button>
+<button id="boxFrame" aria-pressed="false">Block</button></div></footer>
+<script id="blockReplay" type="application/octet-stream">__BLOCK_REPLAY__</script>
+<script id="mesh" type="application/octet-stream">__MESH__</script>
+<script id="manifest" type="application/json">__MANIFEST__</script>
+<script id="replay" type="application/octet-stream">__REPLAY__</script>
+<script id="data" type="application/octet-stream">__GLB__</script>
+<script>__JS__</script>
+</html>

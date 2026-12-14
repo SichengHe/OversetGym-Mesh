@@ -1,0 +1,17 @@
+{
+  "name": "oversetgym-tandem-viewer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test flight.test.js",
+    "movie": "node movie.js"
+  },
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

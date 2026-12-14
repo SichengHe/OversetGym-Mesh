@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.blend binary
+*.png binary
+*.gif binary
+*.mp4 binary
+*.xyz -text -diff linguist-generated=true
+*.patch -whitespace
+/index.html -diff linguist-generated=true
+/oversetgym.html -diff linguist-generated=true
+blender_views/*.html -diff linguist-generated=true
+pyvista_views/*.html -diff linguist-generated=true

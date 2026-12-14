@@ -1,0 +1,110 @@
+"""Write a portable script and execute it once. This generator uses only stdlib."""
+import argparse
+import ast
+import hashlib
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CASES = ("cylinder", "gust", "jetfoil", "surface")
+
+
+def recipe(case, backend="numpy", changes=(), reference=None):
+    source = (HERE / "cases" / (case + ".py")).read_text()
+    settings = {"case": case, "backend": backend}
+    # Replace just the editable constants. Code comes exclusively from local templates.
+    header, body = source.split("# ---", 1)
+    settings.update(ast.literal_eval(header.strip()))
+    for item in changes:
+        key, sep, val = item.partition("=")
+        if not sep or key not in settings or key in ("backend", "case"):
+            raise ValueError(f"Unknown setting {item!r}. Choose from {list(settings)[2:]}")
+        value = ast.literal_eval(val)
+        kind = type(settings[key])
+        if type(value) is not kind and not (kind is float and type(value) is int):
+            raise ValueError(f"{key} expects {kind.__name__}")
+        settings[key] = kind(value)
+    top = ('"""Edit SETTINGS and run python replay.py. Verify with python replay.py --check."""\n'
+           'SETTINGS = {\n' + "".join(f'    "{k}": {v!r},\n' for k, v in settings.items()) + '}\n')
+    core = (HERE / "runtime.py").read_text()
+    head, tail = core.split("# CASE FUNCTIONS")
+    if reference:
+        top += f"REFERENCE = {reference!r}\n"
+        tail = tail.replace("info = dict(mesh_replay=", "info = dict(reference=REFERENCE, mesh_replay=", 1)
+    return top + head + body + tail
+
+
+def reference_note(path, observed, assumptions):
+    """Only record the evidence. The skill interprets it before calling this CLI."""
+    types = {"image": ".png .jpg .jpeg .webp .heic .svg .tif .tiff",
+             "video": ".mov .mp4 .m4v .webm .avi .mkv",
+             "text": ".txt .md"}
+    kind = next((k for k, exts in types.items() if path.suffix.lower() in exts.split()), None)
+    if not kind or not path.is_file() or not path.stat().st_size:
+        raise ValueError("Expected an existing, nonempty image, video or text reference")
+    if not observed.strip() or not assumptions.strip():
+        raise ValueError("Pair --reference with --observed and --assume to explain how parameters were chosen")
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1048576), b""):
+            digest.update(chunk)
+    return dict(kind=kind, sha256=digest.hexdigest(), observed=observed, assumed=assumptions)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("case", choices=CASES)
+    ap.add_argument("--reference", type=Path, help="optional source image, clip or text for the record")
+    ap.add_argument("--observed", default="", help="what is known from the reference")
+    ap.add_argument("--assume", default="", help="parameters prescribed or inferred by the modeller")
+    ap.add_argument("--input", type=Path, help="formatted multiblock Plot3D surface, nk=1")
+    ap.add_argument("--out", type=Path, help="new folder, default ./<case>")
+    ap.add_argument("--backend", choices=("numpy", "pyhyp"))
+    ap.add_argument("--overset", choices=("on", "off"), help="cylinder only")
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    ap.add_argument("--frames", type=int, default=1, help="equally spaced snapshots on [0,1] if >1")
+    ap.add_argument("--script-only", action="store_true")
+    args = ap.parse_args()
+    backend = args.backend or ("pyhyp" if args.case == "surface" else "numpy")
+    if args.case == "surface":
+        if backend != "pyhyp" or not args.input or not args.input.is_file():
+            ap.error("surface requires --input file.xyz and the pyhyp backend")
+    elif args.input:
+        ap.error("--input is for surface only")
+    if args.overset:
+        if args.case != "cylinder":
+            ap.error("--overset applies to cylinder only")
+        args.set.append("overset=" + str(args.overset == "on"))
+    if args.frames < 1:
+        ap.error("frames must be positive")
+    if args.frames > 1:
+        args.set.append(f"frames={args.frames}")
+    try:
+        ref = None
+        if args.reference:
+            ref = reference_note(args.reference, args.observed, args.assume)
+        elif args.observed or args.assume:
+            ap.error("--observed and --assume require --reference")
+        text = recipe(args.case, backend, args.set, reference=ref)
+    except (ValueError, SyntaxError) as exc:
+        ap.error(str(exc))
+    out = (args.out or Path(args.case)).resolve()
+    if out.exists():
+        ap.error(f"{out} exists. Choose a new --out folder.")
+    out.mkdir(parents=True)
+    if args.input:
+        shutil.copyfile(args.input, out / "surface.xyz")
+    script = out / "replay.py"
+    script.write_text(text)
+    print(f"Script saved at {script}", flush=True)
+    if not args.script_only:
+        code = subprocess.call([sys.executable, str(script)], cwd=out)
+        if not (out / "run" / "manifest.json").is_file():
+            sys.exit("Mesh run failed. See the log above and inspect " + str(script))
+        sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()

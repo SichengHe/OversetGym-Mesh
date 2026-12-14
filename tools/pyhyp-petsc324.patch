@@ -1,0 +1,649 @@
+diff --git a/src/3D/3D_code.F90 b/src/3D/3D_code.F90
+index 741596f..2ab6cc8 100644
+--- a/src/3D/3D_code.F90
++++ b/src/3D/3D_code.F90
+@@ -115,8 +115,8 @@ subroutine computeVolumes
+ 
+     call VecGhostGetLocalForm(Volume, VolumeLocal, ierr)
+     call VecGhostGetLocalForm(XL, XL_local, ierr)
+-    call VecGetArrayF90(VolumeLocal, Vptr, ierr)
+-    call VecGetArrayF90(XL_local, xx, ierr)
++    call VecGetArray(VolumeLocal, Vptr, ierr)
++    call VecGetArray(XL_local, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+     cRatio_local = zero
+     vBar_local = zero
+@@ -175,8 +175,8 @@ subroutine computeVolumes
+     end do
+ 
+     ! Restore everything
+-    call VecRestoreArrayF90(VolumeLocal, Vptr, ierr)
+-    call VecRestoreArrayF90(XL_local, xx, ierr)
++    call VecRestoreArray(VolumeLocal, Vptr, ierr)
++    call VecRestoreArray(XL_local, xx, ierr)
+     call VecGhostRestoreLocalForm(Volume, VolumeLocal, ierr)
+     call VecGhostRestoreLocalForm(XL, XL_local, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+@@ -233,7 +233,7 @@ subroutine volumeSmooth
+     call VecGetSize(VolumeLocal, iSize, ierr)
+     allocate (vTmp(iSize))
+ 
+-    call VecGetArrayF90(VolumeLocal, Vptr, ierr)
++    call VecGetArray(VolumeLocal, Vptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+     do iter = 1, volSmoothIter(marchIter)
+ 
+@@ -263,7 +263,7 @@ subroutine volumeSmooth
+     end do
+ 
+     deallocate (vtmp)
+-    call VecRestoreArrayF90(VolumeLocal, Vptr, ierr)
++    call VecRestoreArray(VolumeLocal, Vptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     call VecGhostRestoreLocalForm(Volume, VolumeLocal, ierr)
+@@ -272,12 +272,12 @@ subroutine volumeSmooth
+     ! Now we do a global volume smooth
+     factor = half * (one + (one - volBlend(marchIter))**(marchIter - 2))
+ 
+-    call VecGetArrayF90(Volume, Vptr, ierr)
++    call VecGetArray(Volume, Vptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     Vptr = factor * VPtr + (one - factor) * Vbar
+ 
+-    call VecRestoreArrayF90(Volume, Vptr, ierr)
++    call VecRestoreArray(Volume, Vptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine volumeSmooth
+@@ -476,9 +476,9 @@ subroutine calcResidual
+     call VecGhostGetLocalForm(XL, XL_local, ierr)
+     call VecGhostGetLocalForm(XLm1, XLm1_local, ierr)
+ 
+-    call VecGetArrayF90(XL_local, xx, ierr)
+-    call VecGetArrayF90(XLm1_local, xxm1, ierr)
+-    call VecGetArrayF90(Volume, Vptr, ierr)
++    call VecGetArray(XL_local, xx, ierr)
++    call VecGetArray(XLm1_local, xxm1, ierr)
++    call VecGetArray(Volume, Vptr, ierr)
+ 
+     ! Nodal loop
+     masterNodeLoop: do i = 1, nx
+@@ -948,9 +948,9 @@ subroutine calcResidual
+     end if
+ 
+     ! Finally restore everything
+-    call VecRestoreArrayF90(XL_local, xx, ierr)
+-    call VecRestoreArrayF90(XLm1_local, xxm1, ierr)
+-    call VecRestoreArrayF90(Volume, vPtr, ierr)
++    call VecRestoreArray(XL_local, xx, ierr)
++    call VecRestoreArray(XLm1_local, xxm1, ierr)
++    call VecRestoreArray(Volume, vPtr, ierr)
+ 
+     call VecGhostRestoreLocalForm(XL, XL_local, ierr)
+     call VecGhostRestoreLocalForm(XLm1, XLm1_local, ierr)
+@@ -963,7 +963,7 @@ contains
+         ! Helper routine for adding values to hypMat. Given indices are
+         ! assumed to be 1-based and the zero-based conversion is done
+         ! here.
+-        call MatSetValuesBlocked(hypMat, 1, i - 1, 1, j - 1, blk, ADD_VALUES, ierr)
++        call MatSetValuesBlocked(hypMat, 1, [i - 1], 1, [j - 1], reshape(blk,[9]), ADD_VALUES, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+     end subroutine addBlock
+ end subroutine calcResidual
+@@ -988,7 +988,7 @@ subroutine updateBCs
+     call VecGhostGetLocalForm(XL, XL_local, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(XL_local, xx, ierr)
++    call VecGetArray(XL_local, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     masterNodeLoop: do i = 1, nx
+@@ -1048,7 +1048,7 @@ subroutine updateBCs
+     end do masterNodeLoop
+ 
+     ! Finally restore everything
+-    call VecRestoreArrayF90(XL_local, xx, ierr)
++    call VecRestoreArray(XL_local, xx, ierr)
+     call VecGhostRestoreLocalForm(XL, XL_local, ierr)
+ end subroutine updateBCs
+ 
+@@ -1189,6 +1189,7 @@ subroutine setupPETScKSP
+     ! progressively more difficult to manually setup KSP objects with
+     ! PETSc, hence this routine is now needed for PETSc 3.7.
+     integer(kind=intType) :: nlocal, first, ierr
++    KSP, pointer :: localKsps(:)
+ 
+     ! Setup the KSP object.
+     call KSPGetPC(hypKSP, globalPC, ierr)
+@@ -1201,9 +1202,10 @@ subroutine setupPETScKSP
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract the ksp objects for each subdomain
+-    call PCASMGetSubKSP(globalPC, nlocal, first, subksp, ierr)
++    call PCASMGetSubKSP(globalPC, nlocal, first, localKsps, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
++    subksp = localKsps(1)
+     call KSPSetType(subksp, 'preonly', ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+diff --git a/src/3D/3D_elliptic.F90 b/src/3D/3D_elliptic.F90
+index f233eaa..ef315aa 100644
+--- a/src/3D/3D_elliptic.F90
++++ b/src/3D/3D_elliptic.F90
+@@ -19,7 +19,7 @@ subroutine FormFunction_mf(ctx, stateVec, resVec, ierr)
+ 
+     ! Now we can pull out a local vector for resVec since we will only
+     ! be setting local variables.
+-    call VecGetArrayF90(resVec, xx, ierr)
++    call VecGetArray(resVec, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     call VecGetOwnershipRange(stateVec, iStart, iEnd, ierr)
+@@ -30,7 +30,7 @@ subroutine FormFunction_mf(ctx, stateVec, resVec, ierr)
+         call evalAtPoint(MGP(1)%panels(j + iStart)%center, xx(j), V)
+     end do
+ 
+-    call VecRestoreArrayF90(resVec, xx, ierr)
++    call VecRestoreArray(resVec, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! We don't check an error here, so just pass back zero
+@@ -415,7 +415,7 @@ subroutine generateSolution
+     if ((evalMode == EVAL_SLOW .or. evalMode == EVAL_EXACT) .and. .not. useMatrixFree) then
+         ! We have a dense matrix:
+         call MatCreateDense(hyp_comm_world, PETSC_DETERMINE, PETSC_DETERMINE, &
+-                            nPGlobal, nPGlobal, PETSC_NULL_SCALAR, ellipMat, ierr)
++                            nPGlobal, nPGlobal, PETSC_NULL_SCALAR_ARRAY, ellipMat, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ #if PETSC_VERSION_MINOR > 5
+         call MatCreateVecs(hypMat, hypDelta, hypRHS, ierr)
+@@ -517,7 +517,7 @@ subroutine generateSolution
+             ! Only evalaute if assembling matrix
+             if (assembleMat) then
+                 call panelInfluence2(i, MGP(1)%panels(j + iStart)%center, phi, V)
+-                call MatSetValues(ellipMat, 1, j + iStart - 1, 1, i - 1, phi, INSERT_VALUES, ierr)
++                call MatSetValues(ellipMat, 1, [j + iStart - 1], 1, [i - 1], [phi], INSERT_VALUES, ierr)
+                 call EChk(ierr, __FILE__, __LINE__)
+             end if
+ 
+@@ -529,7 +529,7 @@ subroutine generateSolution
+                     call panelInfluence2(i, MGP(1)%panels(j + iStart)%center, phi, V)
+                 end if
+ 
+-                call MatSetValues(ellipPCMat, 1, j + iStart - 1, 1, i - 1, phi, INSERT_VALUES, ierr)
++                call MatSetValues(ellipPCMat, 1, [j + iStart - 1], 1, [i - 1], [phi], INSERT_VALUES, ierr)
+                 call EChk(ierr, __FILE__, __LINE__)
+             end if
+         end do
+@@ -642,14 +642,14 @@ subroutine setStrengths(sigma)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract a pointer and set the strengths
+-    call VecGetArrayF90(localSol, xx, ierr)
++    call VecGetArray(localSol, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Now set the strengths
+     call setMGData(xx)
+ 
+     ! Always remember to restore the array
+-    call VecRestoreArrayF90(localSol, xx, ierr)
++    call VecRestoreArray(localSol, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine setStrengths
+@@ -691,7 +691,7 @@ subroutine saveSolution(sigma)
+     ! Only need to write on root proc...it now has all the required information
+     if (myid == 0) then
+         ! Extract a pointer and set the strengths
+-        call VecGetArrayF90(localSol, xx, ierr)
++        call VecGetArray(localSol, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         open (unit=9, file=trim(sourceStrengthFile), status='replace')
+@@ -706,7 +706,7 @@ subroutine saveSolution(sigma)
+         end do
+         close (9)
+         ! Always remember to restore the array
+-        call VecRestoreArrayF90(localSol, xx, ierr)
++        call VecRestoreArray(localSol, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+     end if
+ end subroutine saveSolution
+@@ -1089,7 +1089,7 @@ subroutine setupPanels
+     call VecScatterDestroy(allScatter, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(allGlobalNodes, xx, ierr)
++    call VecGetArray(allGlobalNodes, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Now we can allocate MGP
+@@ -1171,7 +1171,7 @@ subroutine setupPanels
+         pp%pts(:, pp%N + 1) = pp%pts(:, 1)
+     end do
+ 
+-    call VecRestoreArrayF90(allGlobalNodes, xx, ierr)
++    call VecRestoreArray(allGlobalNodes, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     call VecDestroy(allGlobalNodes, ierr)
+@@ -1713,7 +1713,7 @@ subroutine generateEllipLayer(X, layer)
+                        SCATTER_FORWARD, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+     if (myid == 0) then
+-        call VecGetArrayF90(XLocal, xx, ierr)
++        call VecGetArray(XLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         do i = 1, npGlobal
+@@ -1727,7 +1727,7 @@ subroutine generateEllipLayer(X, layer)
+             call VecSetValuesBlocked(layer, 1, (/i - 1/), xCen, INSERT_VALUES, ierr)
+             call EChk(ierr, __FILE__, __LINE__)
+         end do
+-        call VecRestoreArrayF90(XLocal, xx, ierr)
++        call VecRestoreArray(XLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+     end if
+ 
+@@ -1772,16 +1772,16 @@ subroutine reconstruct(X, Xm1, layer, delta, norm)
+ 
+     if (myid == 0) then
+         ! Get pointers to arrays
+-        call VecGetArrayF90(delta, deltaPtr, ierr)
++        call VecGetArray(delta, deltaPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(norm, normPtr, ierr)
++        call VecGetArray(norm, normPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(layer, yy, ierr)
++        call VecGetArray(layer, yy, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(XLocal, xxm1, ierr)
++        call VecGetArray(XLocal, xxm1, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+         print *, 'about to do reconstruct'
+ 
+@@ -1854,16 +1854,16 @@ subroutine reconstruct(X, Xm1, layer, delta, norm)
+         end do
+ 
+         ! Restore all pointers
+-        call VecRestoreArrayF90(delta, deltaPtr, ierr)
++        call VecRestoreArray(delta, deltaPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecRestoreArrayF90(norm, normPtr, ierr)
++        call VecRestoreArray(norm, normPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecRestoreArrayF90(layer, yy, ierr)
++        call VecRestoreArray(layer, yy, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecRestoreArrayF90(XLocal, xxm1, ierr)
++        call VecRestoreArray(XLocal, xxm1, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+     end if
+ 
+@@ -1909,16 +1909,16 @@ subroutine reconstruct2(X, Xm1, layer, delta, norm)
+ 
+     if (myid == 0) then
+         ! Get pointers to arrays
+-        call VecGetArrayF90(delta, deltaPtr, ierr)
++        call VecGetArray(delta, deltaPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(norm, normPtr, ierr)
++        call VecGetArray(norm, normPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(layer, yy, ierr)
++        call VecGetArray(layer, yy, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(XLocal, xxm1, ierr)
++        call VecGetArray(XLocal, xxm1, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+         print *, 'about to do reconstruct'
+ 
+@@ -1945,16 +1945,16 @@ subroutine reconstruct2(X, Xm1, layer, delta, norm)
+         end do
+ 
+         ! Restore all pointers
+-        call VecRestoreArrayF90(delta, deltaPtr, ierr)
++        call VecRestoreArray(delta, deltaPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecRestoreArrayF90(norm, normPtr, ierr)
++        call VecRestoreArray(norm, normPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecRestoreArrayF90(layer, yy, ierr)
++        call VecRestoreArray(layer, yy, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecRestoreArrayF90(XLocal, xxm1, ierr)
++        call VecRestoreArray(XLocal, xxm1, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+     end if
+ 
+diff --git a/src/3D/3D_utilities.F90 b/src/3D/3D_utilities.F90
+index 79c0a99..9b43266 100644
+--- a/src/3D/3D_utilities.F90
++++ b/src/3D/3D_utilities.F90
+@@ -245,10 +245,10 @@ subroutine computeQualityLayer
+     call VecGhostGetLocalForm(X(marchIter - 1), XLm1_local, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(XL_local, xx, ierr)
++    call VecGetArray(XL_local, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(XLm1_local, xxm1, ierr)
++    call VecGetArray(XLm1_local, xxm1, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     do i = 1, nLocalFace
+@@ -272,10 +272,10 @@ subroutine computeQualityLayer
+         minVolume_local = min(minVolume_local, V)
+     end do
+ 
+-    call VecRestoreArrayF90(XL_local, xx, ierr)
++    call VecRestoreArray(XL_local, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(XLm1_local, xx, ierr)
++    call VecRestoreArray(XLm1_local, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     call VecGhostRestoreLocalForm(X(marchIter), XL_local, ierr)
+@@ -599,12 +599,12 @@ subroutine getSurfaceCoordinates(coords, n)
+     real(kind=realType), intent(inout), dimension(n) :: coords
+     integer(kind=intType) :: ierr
+ 
+-    call VecGetArrayF90(X(1), xx, ierr)
++    call VecGetArray(X(1), xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Just copy
+     coords = xx
+-    call VecRestoreArrayF90(X(1), xx, ierr)
++    call VecRestoreArray(X(1), xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine getSurfaceCoordinates
+@@ -620,13 +620,13 @@ subroutine setSurfaceCoordinates(coords, n)
+     real(kind=realType), intent(in), dimension(n) :: coords
+     integer(kind=intType) :: ierr
+ 
+-    call VecGetArrayF90(X(1), xx, ierr)
++    call VecGetArray(X(1), xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Just copy
+     xx = coords
+ 
+-    call VecRestoreArrayF90(X(1), xx, ierr)
++    call VecRestoreArray(X(1), xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine setSurfaceCoordinates
+@@ -749,13 +749,13 @@ subroutine findKStretch(XL, XLm1, XLm2)
+     ! BEGIN EXECUTION
+ 
+     ! Assign pointers
+-    call VecGetArrayF90(XL, xxl, ierr)
++    call VecGetArray(XL, xxl, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(XLm1, xxlm1, ierr)
++    call VecGetArray(XLm1, xxlm1, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(XLm2, xxlm2, ierr)
++    call VecGetArray(XLm2, xxlm2, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Initialize maximum stretch variable
+@@ -778,13 +778,13 @@ subroutine findKStretch(XL, XLm1, XLm2)
+     end do
+ 
+     ! Restore arrays to make petsc happy
+-    call VecRestoreArrayF90(XL, xxl, ierr)
++    call VecRestoreArray(XL, xxl, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(XLm1, xxlm1, ierr)
++    call VecRestoreArray(XLm1, xxlm1, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(XLm2, xxlm2, ierr)
++    call VecRestoreArray(XLm2, xxlm2, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine findKStretch
+diff --git a/src/3D/setup3d.F90 b/src/3D/setup3d.F90
+index 7f2e887..371cdd0 100644
+--- a/src/3D/setup3d.F90
++++ b/src/3D/setup3d.F90
+@@ -1120,7 +1120,7 @@ subroutine setup(fileName, fileType)
+     call create3DPetscVars
+ 
+     ! Copy X-surf into the first grid slot
+-    call VecGetArrayF90(X(1), xx, ierr)
++    call VecGetArray(X(1), xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     do i = 1, nx
+@@ -1129,7 +1129,7 @@ subroutine setup(fileName, fileType)
+         end do
+     end do
+ 
+-    call VecRestoreArrayF90(X(1), xx, ierr)
++    call VecRestoreArray(X(1), xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Update ghost values for the quality calc (this will be the -1 level)
+diff --git a/src/3D/smoothing.F90 b/src/3D/smoothing.F90
+index 374729d..e0609f1 100644
+--- a/src/3D/smoothing.F90
++++ b/src/3D/smoothing.F90
+@@ -107,7 +107,7 @@ subroutine surfaceSmooth(xVec, nSteps, stepSize)
+ 
+         ! Now we can just search our own locally owned nodes and compute
+         ! the required factor.
+-        call VecGetArrayF90(XVec, xx, ierr)
++        call VecGetArray(XVec, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+         do i = 1, nx
+             call n_nearest_to(mytree, xx(3 * i - 2:3 * i), 1, indexes, distances)
+@@ -115,7 +115,7 @@ subroutine surfaceSmooth(xVec, nSteps, stepSize)
+             distFact(i) = min((sqrt(distances(1)) / dstar)**1.5, one)
+         end do
+ 
+-        call VecRestoreArrayF90(XVec, xx, ierr)
++        call VecRestoreArray(XVec, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         call destroy_tree(mytree)
+@@ -137,7 +137,7 @@ subroutine surfaceSmooth(xVec, nSteps, stepSize)
+         call VecGhostGetLocalForm(XVec, XL_local, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(XL_local, xx, ierr)
++        call VecGetArray(XL_local, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         cellCen(:, :) = zero
+@@ -198,7 +198,7 @@ subroutine surfaceSmooth(xVec, nSteps, stepSize)
+         end do
+ 
+         ! Restore everything to prepare for the next iteration
+-        call VecRestoreArrayF90(XL_local, xx, ierr)
++        call VecRestoreArray(XL_local, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         call VecGhostRestoreLocalForm(XVec, XL_local, ierr)
+@@ -415,7 +415,7 @@ subroutine surfaceSmooth2(xVec, nSteps, stepSize)
+ 
+         ! Now we can just search our own locally owned nodes and compute
+         ! the required factor.
+-        call VecGetArrayF90(XVec, xx, ierr)
++        call VecGetArray(XVec, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+         do i = 1, nx
+             call n_nearest_to(mytree, xx(3 * i - 2:3 * i), 1, indexes, distances)
+@@ -423,7 +423,7 @@ subroutine surfaceSmooth2(xVec, nSteps, stepSize)
+             distFact(i) = min((sqrt(distances(1)) / dstar)**1.5, one)
+         end do
+ 
+-        call VecRestoreArrayF90(XVec, xx, ierr)
++        call VecRestoreArray(XVec, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         call destroy_tree(mytree)
+@@ -445,7 +445,7 @@ subroutine surfaceSmooth2(xVec, nSteps, stepSize)
+         call VecGhostGetLocalForm(XVec, XL_local, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+-        call VecGetArrayF90(XL_local, xx, ierr)
++        call VecGetArray(XL_local, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         cellCen(:, :) = zero
+@@ -506,7 +506,7 @@ subroutine surfaceSmooth2(xVec, nSteps, stepSize)
+         end do
+ 
+         ! Restore everything to prepare for the next iteration
+-        call VecRestoreArrayF90(XL_local, xx, ierr)
++        call VecRestoreArray(XL_local, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         call VecGhostRestoreLocalForm(XVec, XL_local, ierr)
+diff --git a/src/3D/writeCGNS.F90 b/src/3D/writeCGNS.F90
+index 52e5268..a86fe5f 100644
+--- a/src/3D/writeCGNS.F90
++++ b/src/3D/writeCGNS.F90
+@@ -100,7 +100,7 @@ subroutine writeCGNS(fileName)
+                 call EChk(ierr, __FILE__, __LINE__)
+ 
+                 if (myid == 0) then
+-                    call VecGetArrayF90(XLocal, xx, ierr)
++                    call VecGetArray(XLocal, xx, ierr)
+                     call EChk(ierr, __FILE__, __LINE__)
+ 
+                     do j = 1, jl
+@@ -109,7 +109,7 @@ subroutine writeCGNS(fileName)
+                             coordArray(i, j, k) = xx(3 * (idGlobal - 1) + iDim)
+                         end do
+                     end do
+-                    call VecRestoreArrayF90(XLocal, xx, ierr)
++                    call VecRestoreArray(XLocal, xx, ierr)
+                     call EChk(ierr, __FILE__, __LINE__)
+                 end if
+             end do
+@@ -136,7 +136,7 @@ subroutine writeCGNS(fileName)
+ 
+             ! Volume is special since there is only 1
+             do k = 1, N
+-                call VecGetArrayF90(metrics(k, iVHist), xxtmp, ierr)
++                call VecGetArray(metrics(k, iVHist), xxtmp, ierr)
+                 call EChk(ierr, __FILE__, __LINE__)
+ 
+                 do j = 1, jl
+@@ -145,7 +145,7 @@ subroutine writeCGNS(fileName)
+                         solArray(i, j, k) = xxtmp(3 * idGlobal)
+                     end do
+                 end do
+-                call VecRestoreArrayF90(metrics(k, iVHist), xxtmp, ierr)
++                call VecRestoreArray(metrics(k, iVHist), xxtmp, ierr)
+                 call EChk(ierr, __FILE__, __LINE__)
+             end do
+             if (myid == 0) then
+@@ -220,7 +220,7 @@ contains
+                 call EChk(ierr, __FILE__, __LINE__)
+ 
+                 if (myid == 0) then
+-                    call VecGetArrayF90(XLocal, xx, ierr)
++                    call VecGetArray(XLocal, xx, ierr)
+                     call EChk(ierr, __FILE__, __LINE__)
+ 
+                     do j = 1, patches(iPatch)%jl
+@@ -230,7 +230,7 @@ contains
+                         end do
+                     end do
+ 
+-                    call VecRestoreArrayF90(XLocal, xx, ierr)
++                    call VecRestoreArray(XLocal, xx, ierr)
+                     call EChk(ierr, __FILE__, __LINE__)
+                 end if
+             end do
+diff --git a/src/3D/writeLayer.F90 b/src/3D/writeLayer.F90
+index 5e22356..62d6b15 100644
+--- a/src/3D/writeLayer.F90
++++ b/src/3D/writeLayer.F90
+@@ -35,7 +35,7 @@ subroutine writeLayerPlot3d(fileName, layer)
+         !    nPatchToWrite = nPatch/2
+         ! end if
+ 
+-        call VecGetArrayF90(xLocal, xx, ierr)
++        call VecGetArray(xLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         ! Open the output file
+@@ -71,7 +71,7 @@ subroutine writeLayerPlot3d(fileName, layer)
+             end do
+         end do
+         close (7)
+-        call VecRestoreArrayF90(XLocal, xx, ierr)
++        call VecRestoreArray(XLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+     end if
+ end subroutine writeLayerPlot3d
+@@ -107,7 +107,7 @@ subroutine writeLayerFE(fileName, layer, partitions)
+ 6       format(I5, I5, I5)
+ 7       format(g21.14)
+ 
+-        call VecGetArrayF90(xLocal, xx, ierr)
++        call VecGetArray(xLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+         ! Open the output file
+         open (unit=7, file=fileName)
+@@ -125,7 +125,7 @@ subroutine writeLayerFE(fileName, layer, partitions)
+         end do
+         close (7)
+ 
+-        call VecRestoreArrayF90(XLocal, xx, ierr)
++        call VecRestoreArray(XLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+     end if
+ end subroutine writeLayerFE
+diff --git a/src/3D/writePlot3d.F90 b/src/3D/writePlot3d.F90
+index af5f709..b7bfe3d 100644
+--- a/src/3D/writePlot3d.F90
++++ b/src/3D/writePlot3d.F90
+@@ -47,7 +47,7 @@ subroutine writePlot3d(fileName)
+                 call EChk(ierr, __FILE__, __LINE__)
+ 
+                 if (myid == 0) then
+-                    call VecGetArrayF90(xLocal, xx, ierr)
++                    call VecGetArray(xLocal, xx, ierr)
+                     call EChk(ierr, __FILE__, __LINE__)
+ 
+                     do j = 1, patches(iPatch)%jl
+@@ -57,7 +57,7 @@ subroutine writePlot3d(fileName)
+                             write (7, 7) xx(3 * (idGlobal - 1) + iDim)
+                         end do
+                     end do
+-                    call VecRestoreArrayF90(XLocal, xx, ierr)
++                    call VecRestoreArray(XLocal, xx, ierr)
+                     call EChk(ierr, __FILE__, __LINE__)
+                 end if
+             end do

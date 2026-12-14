@@ -1,0 +1,59 @@
+"""Render an offline concept page with traceable inputs and real reference CGNS snapshots."""
+from base64 import b64encode
+import json
+import hashlib
+from pathlib import Path
+from quality_evidence import audit
+from sources import REFERENCES
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def encode(src):
+    return b64encode(src.read_bytes()).decode()
+
+
+def render(data, src):
+    evidence = {}
+    views = ROOT / "pyvista_views"
+    # The XD² Lab clip remains the hashed input. Only the preview is rendered.
+    movie = ROOT / "blender_views" / "gust.mp4"
+    for key in ("cylinder", "overlap", "gust", "jetfoil"):
+        folder = ROOT / "verified" / key / "run"
+        manifest = json.loads((folder / "manifest.json").read_text())
+        ref = REFERENCES["cylinder" if key == "overlap" else key][0]
+        if hashlib.sha256(ref.read_bytes()).hexdigest() != manifest["reference"]["sha256"]:
+            raise ValueError(f"Stale reference for {key}")
+        if hashlib.sha256((folder.parent / "replay.py").read_bytes()).hexdigest() != manifest["script_sha256"]:
+            raise ValueError(f"Changed baseline for {key}")
+        sample = manifest["snapshots"][0 if key in ("cylinder","overlap") else 1]
+        evidence[key] = dict(**audit(folder), phase=sample["phase"], file=encode(folder / sample["cgns"]))
+        for field, ext in (("view", "html"), ("animation", "mp4")):
+            asset = views / f"{key}.{ext}"
+            if (field == "view" or key == "gust") and asset.is_file() and asset.stat().st_size:
+                evidence[key][field] = asset.relative_to(ROOT).as_posix()
+        src_key = "cylinder" if key == "overlap" else key
+        stem = {"gust": "Tandem", "jetfoil": "JetFoil", "cylinder": "Cylinder"}[src_key]
+        stills = {"py_render": views / (key+".png"),
+                  "blender_render": ROOT / "blender_views" / (src_key+".png"),
+                  "blend": ROOT / "blender_views" / (stem+".blend")}
+        if all(path.is_file() for path in stills.values()):
+            evidence[key].update({k: v.relative_to(ROOT).as_posix() for k,v in stills.items()})
+        if key == "gust":
+            evidence[key]["blender_video"] = movie.relative_to(ROOT).as_posix()
+            interactive = movie.with_name("Tandem-3D.html")
+            if interactive.is_file():
+                evidence[key]["flight_view"] = interactive.relative_to(ROOT).as_posix()
+    extra = (ROOT/"tools"/"landing.html").read_text()
+    style, html, js = extra.split("<!--PART-->")
+    page = src[:src.index("</style>")] + style + "</style>\n" + html
+    page += src[src.index("<script>"):]
+    page = page.replace("MeshReplay · Moving grids, reproducible scripts", "OversetGym Mesh · From image, video or text to CFD meshes")
+    page = page.replace("mode='numpy',flag=true", "mode='pyhyp',flag=true")
+    page = page.replace("function refresh(){", js + "\nfunction refresh(){")
+    page = page.replace("meta=D.settings", "meta=D.settings;showSource()")
+    page = page.replace("__VIDEO__", encode(movie)).replace("__IMAGE__", encode(REFERENCES["cylinder"][0]))
+    page = page.replace("__PROMPT__", REFERENCES["jetfoil"][0].read_text().strip())
+    page = page.replace("__EVIDENCE__", json.dumps(evidence,separators=(",",":")))
+    page = page.replace("__MESH_DATA__", json.dumps(data,separators=(",",":")).replace("</","<\\/"))
+    (ROOT/"oversetgym.html").write_text(page)

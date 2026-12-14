@@ -1,0 +1,190 @@
+# OversetGym Mesh user guide
+
+[Project overview](README.md) · [Watch the two reference frames and cylinder section](media/tandem.mp4)
+
+**From images, video or text to CFD meshes.**
+
+Get a quality-checked mesh and the Python script to rebuild it. MeshReplay is the script generator and verification layer.
+
+[Open the three worked examples](oversetgym.html) · [Read the quality report](VERIFICATION.md)
+
+| Start with | What the source tells us | What we prescribe |
+| --- | --- | --- |
+| [Dimensioned image](references/cylinder.svg) | Circular section with a diameter of 1 m | Span, outer extent and grid topology |
+| [Flight clip](references/gust.mp4) from [XD² Lab](https://sichenghe.github.io/) | Two swept wings in tandem. The website specifies a 0.9 m separation. | Planform details, gust speed, heave, pitch, bending and twist |
+| [Text request](references/jetfoil.txt) | Blade counts and which components move | Blade profiles, dimensions and rotation law |
+
+Attach a reference to the $mesh-replay skill in Codex or simply describe the case. The agent interprets the input. Inspect the declared assumptions and settings before relying on a dimension or motion. The offline page illustrates three prepared mappings. The web viewer does not upload files or reconstruct unknown 3D geometry.
+
+The flight example embeds the [Blender animation](blender_views/gust.mp4). Play, pause or drag the time slider to compare the video and mesh at the same point in the gust. Choosing **Rigid only** changes the interactive mesh while the video continues to show the flexible wings. The original XD² Lab clip remains the input recorded in the replay script.
+
+The reference download provides a checked pyHyp grid at a fixed phase. The script download uses the selected settings and current phase. The report summarizes the reference run only. Checks apply before connectivity assembly.
+
+Start with two flying wings. Change the distance between them, switch off the tip twist or replay the motion at a different instant. A colleague can regenerate the grid from the same Python file, without an AI session.
+
+[Open the lightweight MeshReplay viewer](index.html) · [First script](examples/gust/replay.py) · [Skill](mesh-replay/SKILL.md)
+
+## Inspect the wing and cylinder meshes
+
+Open the [mesh inspector](blender_views/Tandem-3D.html) in a WebGL 2 browser. It starts paused. **Assembly** shows the moving wing block beside a single fixed ground cylinder. **Cylinder** isolates the actual wall, top and ground faces. **Axial section** cuts the volume through the cylinder axis. Download the local cylinder grid and its script from the side panel.
+
+The [ground cylinder](examples/ground_cylinder/replay.py) is a separate NumPy component with an assumed diameter of 0.53 m and height of 0.62 m. The side has an O-grid with 80 circumferential cells and 24 radial layers. A central square and four curved sectors cover the fluid above the lid. The first cell width is 4 mm on the curved wall and 5 mm normal to the ground and lid. All 13 shared faces match node for node, including the periodic seam. One stationary snapshot contains 100,800 hexahedra in six blocks. Its minimum scaled corner Jacobian is 0.7071. The flat grey plane outside the circular grid is a visual reference. The outer flow domain, hole cutting, donor interpolation and solver boundary conditions remain separate. Wall spacing has not been validated for a particular Reynolds number or target y+.
+
+To compare against the included baseline use Python 3.11.15 and NumPy 2.4.3. In another environment run the script with `--out my-run` and repeat with `--check --out my-run`. The manifest records the Python and NumPy versions.
+
+~~~sh
+python3 examples/ground_cylinder/replay.py --check
+~~~
+
+The [sliding block](examples/sliding_block/replay.py) is a rigid Cartesian grid of 37 × 25 × 15 nodes with 12,096 hexahedra. Its centre travels 2.25 m along a circular arc and the box turns 30° over 150 ms of prescribed motion. All 925 nodes on the underside slide at z = −1.22 m. The stationary cylinder grid clears the box by at least 0.137 m.
+
+Select **Ground** to watch the turn or **Block** to see the local wing motion. Both views use the same wing grids. The wings rise, pitch and flex relative to the box. The leader reaches peak heave at 45 ms and the follower at 105 ms. Their 60 ms delay comes from the 0.9 m spacing and prescribed 15 m/s gust speed. Playback runs once and stops at the end of the arc.
+
+The sliding block downloads contain only the background grid at the selected time, in ground coordinates in either view. Reproduce the packaged 45 ms sample with `python3 examples/sliding_block/replay.py --check`. Across 41 samples the minimum scaled corner Jacobian of the sliding block was 1.0000. The wing motion and the turn are prescribed. The inspector does not solve fluid or flight dynamics or assemble overset connectivity. The original Blender movie retains its local reference view.
+
+To rebuild the offline view from `Tandem.blend`, use Blender 4.5 LTS and Node.js 22. Set `BLENDER` to the executable path if it is outside the usual locations.
+
+~~~sh
+cd tools/tandem_web
+npm ci
+npm test
+npm run build
+~~~
+
+### Record the video
+
+The [movie script](tools/tandem_web/movie.js) steps through the bundled inspector at fixed simulation times and streams each frame to FFmpeg. It uses the same camera and mesh data as the interactive page. Each six-second pass represents 150 ms of prescribed motion. The last four seconds show the cylinder and its axial section.
+
+With Node.js 22, Chrome and FFmpeg installed, run the following from the repository root. Set `CHROME` to the path of your Chromium executable if needed. Recording from the included HTML does not require Blender.
+
+~~~sh
+cd tools/tandem_web
+npm ci
+npm run movie
+./preview.sh
+~~~
+
+These commands regenerate `media/tandem.mp4` and the shorter `media/tandem.gif` used in the README.
+
+## Blender visualization
+
+[Watch the gust](blender_views/gust.mp4) · [Tandem wings](blender_views/Tandem.blend) · [JetFoil](blender_views/JetFoil.blend) · [Cylinder comparison](blender_views/Cylinder.blend)
+
+Open the self-contained scenes in Blender 4.5 LTS. Space plays or pauses the animation. F12 renders the current camera view with Cycles. The desktop viewport uses solid shading for interactive playback.
+
+The wings use 41 verified mesh snapshots as shape keys over frames 1–121. Intermediate frames interpolate linearly. The teal wave shows the prescribed 1−cos gust with an illustrative vertical scale. The thin outer cages show selected grid lines. The JetFoil rotor and hub turn together while the stator and duct stay fixed. The cylinder panels share a spatial scale. All three scenes visualize mesh geometry before hole cutting.
+
+To regenerate after building the reference cases and 41 flight snapshots, run the following from the project folder with Blender and FFmpeg available.
+
+~~~sh
+blender -b --factory-startup --python-exit-code 1 -P tools/blender_flight.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender_cylinder.py
+blender -b --factory-startup --python-exit-code 1 -P tools/blender_fan.py
+tools/blender_movie.sh
+~~~
+
+## PyVista visualization
+
+[Elastic wings](pyvista_views/gust.html) · [Animation](pyvista_views/gust.mp4) · [JetFoil](pyvista_views/jetfoil.html) · [Cylinder](pyvista_views/cylinder.html) · [Cylinder with background](pyvista_views/overlap.html)
+
+The PyVista scenes come directly from the pyHyp CGNS grid coordinates. The interactive HTML files show individual reference frames with orbit and zoom. Keep pyvista_views beside oversetgym.html. The web page also retains the lightweight parameter preview. The movie shows 150 ms of prescribed motion in 41 frames. It runs at eight frames per second for inspection.
+
+On macOS, double-click **Open PyVista.command** for the desktop viewer. Space pauses or resumes, dragging rotates the view, the slider selects the frame and R returns to the starting camera. Without the local CGNS files the launcher opens the browser snapshot.
+
+To rebuild from the compact archive, first run tools/verify_sources.py as described in the verification section. The PyVista viewer uses a separate Python environment with PyVista, h5py and NumPy. HTML export needs trame, trame-vtk and trame-vuetify. Movie export uses imageio and imageio-ffmpeg.
+
+~~~sh
+python3 tools/flight_frames.py
+python3 tools/render_pyvista.py gust
+python3 tools/render_pyvista.py jetfoil
+python3 tools/render_pyvista.py all --export --movie
+~~~
+
+## First run
+
+Open oversetgym.html or index.html in a browser. Select an example and a backend, drag the time slider, then download replay.py into a fresh folder. The viewer renders sampled grids from the recipes. It interpolates between sampled shapes for playback. The script evaluates the full mesh at the selected phase.
+
+For the NumPy option, run the following in the download folder on macOS or Linux.
+
+~~~sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy
+python replay.py
+python replay.py --check
+~~~
+
+Open run/mesh_000.xyz as a formatted multiblock Plot3D grid. Inspect run/manifest.json for settings, versions, units, motion groups, frame times, sampled quality and fingerprints. Change SETTINGS at the top of replay.py and run again with --out trial2. Keep the first run for comparison. Verify the second with --out trial2 --check.
+
+## Ask for a mesh
+
+Copy or link the mesh-replay directory into ~/.codex/skills. Start a new Codex session and try this.
+
+> $mesh-replay Generate two wings 0.9 m apart in a 1−cos gust. Prescribe 13.5 cm of tip bending and 12 degrees of twist. Give me five snapshots and verify the replay.
+
+The skill interprets a request and saves a script. The offline page provides the presets directly. The command line works independently from either interface.
+
+~~~sh
+./mesh cylinder --overset off --out plain
+./mesh cylinder --overset on --out overlapping
+./mesh gust --set wings=2 --set spacing=0.9 --set bend=0.135 --set twist_deg=12 --frames 5 --out flight
+./mesh jetfoil --set blades=45 --set vanes=28 --frames 5 --out fan
+./mesh replay flight/replay.py --check
+~~~
+
+Record how you interpreted a local source with the command below. The CLI records the reference hash and notes inside the generated script and manifest. It uses the explicit parameters supplied by the agent or user. Replay works without the original media.
+
+~~~sh
+./mesh cylinder --set radius=0.5 --reference references/cylinder.svg --observed "Diameter 1 m" --assume "Uniform span 1 m" --out drawing
+./mesh replay drawing/replay.py --check
+~~~
+
+Use --script-only to generate a script for another machine. Lengths are metres, time is seconds and angular settings are degrees. A single snapshot uses phase in [0,1]. Multiple frames include both endpoints. The fan's first and last frames therefore show the same physical position.
+
+## What the three examples teach
+
+| Example | Change one thing | Look for |
+| --- | --- | --- |
+| Cylinder | Toggle overset | Identical wall points. One extended O-grid versus a short collar and a Cartesian background. |
+| Gust | Switch between rigid motion and prescribed bending plus twist | The 0.9 m separation at 15 m/s gives a 60 ms delay. Tip deformation grows quadratically with normalized span. |
+| JetFoil | Drag through one revolution | 45 rotor blocks, 28 stator blocks, a hub, two drums, a duct and a background. Only the rotor, its drum and hub move. |
+
+The gust example uses a translating frame and a finite 1−cos envelope inspired by the OversetGym tandem flight demonstration. The response is prescribed. The fan is a simplified parametric interpretation of the JetFoil demonstration. The duct cutaway affects the display only. The source clip shows a separate simulation. The example meshes contain no flow fields or source CAD.
+
+## Use pyHyp or your own surface
+
+The NumPy backend constructs analytic volume layers for the built-in shapes. The pyHyp backend marches the body surface, then places and deforms copies of the resulting volume. The background and fan rings are analytic. Each frame contains the whole set of blocks in Plot3D and, with pyHyp, CGNS with SI units, names and motion families.
+
+~~~sh
+./mesh gust --backend pyhyp --frames 5 --out marched
+./mesh replay --backend pyhyp marched/replay.py --check
+./mesh surface --input wing.xyz --set distance=0.05 --set first_spacing=0.0005 --set layers=17 --out custom
+~~~
+
+The surface entry point accepts formatted multiblock Plot3D, i-fastest and nk=1, with outward i-cross-j normals. It copies the input beside replay.py. Inspect patch junctions and edge conditions before using an unfamiliar grid. Split collapsed poles and caps first. For a y-span wing use root_y, half_span and axis_x, then prescribe heave, pitch_deg, bend and twist_deg. This default law treats all input patches as one moving body.
+
+Use an environment with compiled pyHyp, cgnsutilities and their dependencies. The launcher detects an optional Apple Silicon build in ~/Library/Caches/MeshReplay. The included tools/bootstrap-mac.sh targets a pre-existing mach-pyhyp conda environment and Homebrew PETSc 3.24, CGNS, Open MPI, libomp and gfortran. It builds pinned pyHyp 2.6.3 in the cache. The accompanying patch updates PETSc Fortran calls for this configuration. It has been exercised on these examples only. Other platforms can use their own pyHyp installation. See the [upstream installation guide](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/install.html).
+
+## Keep the interface small
+
+The editable script defines two operations. The build function returns ordered blocks with unique names, motion groups and reference coordinates shaped (ni, nj, nk, 3). The motion function computes each snapshot from that immutable reference, applying local deformation before rigid placement. New geometry or motion laws can use these functions directly.
+
+Use existing [CGNS conventions](https://cgns.org/standard/SIDS/time.html) for mesh exchange. This release writes one grid per frame. The JSON manifest records the replay environment and results. It is an implementation detail. No new mesh format is required.
+
+The check builds in a temporary directory, compares the manifest and Plot3D hashes, then checks saved CGNS zone coordinates, units and motion families where present. It expects the same script and software environment. Rebuild a local baseline after changing machines or dependencies. It makes no cross-platform bitwise guarantee.
+
+## Scope and verification
+
+These are educational structured grids. Overlap placement leaves hole cutting, donor search, interpolation weights and assembly to a solver or connectivity tool. Open tips, span ends and block interfaces need case-specific treatment. Boundary conditions, wall resolution, aerodynamic loads and structural response are outside this demo. The check requires positive scaled Jacobians at the eight corners of each cell in each exported frame. It does not certify the cell interior, inter-block connectivity or unsampled times.
+
+~~~sh
+./mesh replay tests/test_mesh.py
+tests/replay.sh numpy /tmp/mesh-numpy-new
+tests/replay.sh pyhyp /tmp/mesh-pyhyp-new
+# In a fresh unpacked archive, create the reference set before rebuilding the full page.
+./mesh replay tools/verify_sources.py verified
+./mesh replay tools/quality_evidence.py
+./mesh replay --backend pyhyp tools/build_demo.py
+~~~
+
+The last command regenerates the offline viewer and bundled NumPy examples from the templates. The pyHyp test also runs cgnscheck when available. See [verification results](VERIFICATION.md).

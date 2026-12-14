@@ -1,0 +1,1 @@
+Mesh a ducted fan with 45 rotating blades and 28 stationary vanes. Turn the hub with the rotor and keep the duct fixed.

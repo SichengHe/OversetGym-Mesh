@@ -1,0 +1,97 @@
+{
+  "mesh_replay": "0.2",
+  "settings": {
+    "case": "ground_cylinder",
+    "x": -1.32,
+    "y": -1.1,
+    "ground_z": -1.22,
+    "height": 0.62,
+    "outer_radius": 0.55,
+    "cap_height": 0.17,
+    "quarter_cells": 20,
+    "sector_cells": 12,
+    "lid_index": 32,
+    "cap_cells": 12,
+    "wall_spacing": 0.004,
+    "vertical_spacing": 0.005,
+    "backend": "numpy",
+    "overset": true,
+    "radius": 0.265,
+    "layers": 25,
+    "phase": 0.0,
+    "frames": 1
+  },
+  "python": "3.11.15",
+  "numpy": "2.4.3",
+  "script_sha256": "2eda0a5bb8e3d6424e3f1dd4515150a6f52b81e66bd055dabcd5871ac549ff5a",
+  "units": "m",
+  "blocks": [
+    {
+      "name": "collar",
+      "group": "fixed",
+      "shape": [
+        81,
+        45,
+        25
+      ]
+    },
+    {
+      "name": "cap_east",
+      "group": "fixed",
+      "shape": [
+        13,
+        21,
+        13
+      ]
+    },
+    {
+      "name": "cap_north",
+      "group": "fixed",
+      "shape": [
+        13,
+        21,
+        13
+      ]
+    },
+    {
+      "name": "cap_west",
+      "group": "fixed",
+      "shape": [
+        13,
+        21,
+        13
+      ]
+    },
+    {
+      "name": "cap_south",
+      "group": "fixed",
+      "shape": [
+        13,
+        21,
+        13
+      ]
+    },
+    {
+      "name": "cap_core",
+      "group": "fixed",
+      "shape": [
+        21,
+        21,
+        13
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "phase": 0.0,
+      "file": "mesh_000.xyz",
+      "sha256": "36b3bc1fbcf22aa996fac231509015c03896e57a76005b4e05a38dcb50e592c2",
+      "min_scaled_jacobian": 0.7071067811865475,
+      "worst_block": "cap_east"
+    }
+  ],
+  "connectivity": "pending hole cutting and donor search",
+  "notes": "Stationary ground-mounted cylinder component. Fluid fills the annulus and the five blocks above the lid. The outer and upper faces are open. No boundary tags, hole cutting, interpolation data or flow validation.",
+  "cells": 100800,
+  "matched_interfaces": 13
+}
