@@ -48,9 +48,9 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 #sample{grid-column:1/-1}#download{width:100%}.intro p{font-size:14px}nav button{font-size:13px;padding:8px 10px}#detail{max-width:140px;font-size:11px}#hint{max-width:none}header .minor{font-size:11px}.drawing{min-height:280px}.export{padding:12px}.spacer{display:none}.export .seg{min-width:135px}}
 <!--PART-->
 <main>
-<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg><span>OversetGym <b>Mesh</b></span></div><span class="minor">Offline examples &nbsp; / &nbsp; v0.2</span></header>
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg><span>OversetGym <b>Mesh</b></span></div><a class="minor" href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/MACH.md" target="_blank" rel="noopener">ADflow guide ↗</a></header>
 <section class="intro"><h1>From <em>images, video or text</em> to CFD meshes.</h1>
-<p>Get a quality-checked mesh and the Python script to rebuild it. Inspect cell shape, wall alignment and layer growth.</p></section>
+<p>Build a volume mesh with MACH-Aero. Check every cell and keep the Python script that made it.</p></section>
 <div class="examples">
 <nav aria-label="Source examples"><button data-case="cylinder">Image <span> / Cylinder</span></button><button data-case="gust">Video <span> / Wings in a gust</span></button><button data-case="jetfoil">Text <span> / JetFoil</span></button></nav>
 <div id="pvRef" class="off">
@@ -72,7 +72,7 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <section class="plot"><div class="drawing"><canvas aria-label="Interactive sampled volume mesh" id="canvas"></canvas><div class="top row"><div id="legend" class="row"></div><button class="outline" id="reset">Reset view</button></div><div class="note" id="note"></div></div>
 <div class="bar" id="controls"><button id="play">Pause</button><input type="range" aria-label="Motion phase" id="phase" min="0" max="1" step=".001" value=".3"><output id="time">0.300</output></div>
 <div class="bar off" id="static">Cross-section at midspan &nbsp;·&nbsp; <span class="minor">Scaled to fit</span></div></section>
-<div class="export"><div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>pyHyp</button></div></div><p id="detail"></p><div class="spacer"></div><div><div id="facts"></div><p id="hint"></p></div><button id="download">↓ &nbsp; Download replay.py</button></div>
+<div class="export"><div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>MACH</button></div></div><p id="detail"></p><div class="spacer"></div><div><div id="facts"></div><p id="hint"></p></div><button id="download">↓ &nbsp; Download replay.py</button></div>
 </div>
 <div class="report">
 <div><b class="pass">✓ &nbsp; Replay verified</b><small id="bench"></small></div>
@@ -83,7 +83,7 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 </div>
 <p class="minor" id="quality"></p>
 <section id="renders" hidden>
-<h2>One mesh, two views</h2><p id="renderNote" class="minor"></p>
+<h2>PyHyp reference views</h2><p id="renderNote" class="minor"></p>
 <div class="pair">
 <figure><a id="pvFull" target="_blank" rel="noopener"><img id="pyStill" loading="lazy" alt="PyVista grid inspection view"></a>
 <figcaption><span>PyVista</span><a id="pvClip" target="_blank" rel="noopener">Watch animation ↗</a></figcaption></figure>
@@ -91,7 +91,7 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <figcaption><span>Blender</span><a id="blClip" target="_blank" rel="noopener">Watch animation ↗</a><a id="blScene" download>Get .blend ↓</a></figcaption></figure>
 </div>
 </section>
-<div class="run"><div><h2>Try your own input in Codex</h2><p>Attach an image or video, or describe a case to <b>$mesh-replay</b>. The skill interprets the reference and records its assumptions. This page presents three worked examples.</p><p id="how"></p></div><div class="code row"><pre id="cmd"></pre><button id="copy">Copy</button></div></div>
+<div class="run"><div><h2>Try your own input in Codex</h2><p>Attach an image or video, or describe a case to <b>$mesh-replay</b>. The skill records the input and assumptions. The cylinder example can continue to a steady Euler simulation in the MACH image.</p><p id="how"></p></div><div class="code row"><pre id="cmd"></pre><button id="copy">Copy</button></div></div>
 <footer><span id="limit"></span><a id="sourceLink" href="references/gust.mp4" target="_blank" rel="noopener">Original flight video · XD² Lab ↗</a></footer>
 <div hidden id="prompt"></div><div hidden id="context"></div></main>
 <!--PART-->
@@ -128,11 +128,11 @@ function showSource(){
  $('sourceLink').hidden=kind!=='gust'
  $('evidence').textContent=notes[kind][0]
  $('assume').textContent=kind==='gust'&&!flag?'The mesh now shows pitch and heave only. The video keeps the flexible wings for comparison.':notes[kind][1]
- $('bench').textContent='pyHyp reference · '+q.frames+' frame'+(q.frames===1?'':'s')+(kind==='gust'?' · elastic':'')
+ $('bench').textContent='MACH reference · '+q.frames+' frame'+(q.frames===1?'':'s')+(kind==='gust'?' · elastic':'')
  $('jac').textContent=q.jacobian.toFixed(3)
  $('angle').textContent=q.wall_angle_deg<.01?'< 0.01°':q.wall_angle_deg.toFixed(1)+'°'
  $('ratio').textContent=q.growth.toFixed(2)+'×'
- $('quality').textContent='Reference run only. Jacobians cover all cell corners. Angles and layer ratios cover the marched body grids. '+(kind==='cylinder'?'The CGNS sample is static.':'The CGNS sample is at 25% of the motion interval.')
+ $('quality').textContent='MACH reference run. Jacobians cover every cell corner. Angles and layer ratios cover the marched grids. '+(kind==='cylinder'?'The CGNS sample is static.':'The CGNS sample is at 25% of the motion interval.')
  if(keyUsed!==key){
    if(url)URL.revokeObjectURL(url)
    url=URL.createObjectURL(new Blob([Uint8Array.from(atob(q.file),c=>c.charCodeAt(0))],{type:'application/octet-stream'}))

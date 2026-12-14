@@ -1,5 +1,5 @@
 interface:
   display_name: "OversetGym Mesh"
-  short_description: "Build CFD meshes from sketches, clips or text"
+  short_description: "Build and check MACH meshes from images, video or text"
   brand_color: "#1254C4"
-  default_prompt: "Use $mesh-replay to interpret my sketch, video or description, state the assumptions, build a CFD mesh and verify the replay."
+  default_prompt: "Use $mesh-replay to interpret my sketch, video or description, state the assumptions, build a MACH mesh, summarize its quality and verify replay."

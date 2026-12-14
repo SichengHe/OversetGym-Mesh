@@ -13,7 +13,7 @@ for name in cylinder overlap gust jetfoil; do
     esac
     ./mesh "$@" --backend "$backend" --out "$dest/$name"
     ./mesh replay --backend "$backend" "$dest/$name/replay.py" --check
-    if [ "$backend" = pyhyp ] && command -v cgnscheck >/dev/null; then
+    if [ "$backend" != numpy ] && command -v cgnscheck >/dev/null; then
       for file in "$dest/$name"/run/*.cgns; do
         log=$(cgnscheck "$file")
         if printf '%s\n' "$log" | grep -Eiq 'WARNING|ERROR'; then

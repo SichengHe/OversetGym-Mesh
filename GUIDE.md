@@ -1,6 +1,6 @@
 # OversetGym Mesh user guide
 
-[Project overview](README.md) · [Watch the two reference frames and cylinder section](media/tandem.mp4)
+[Project overview](README.md) · [MACH image and ADflow walkthrough](MACH.md) · [Watch the two reference frames and cylinder section](media/tandem.mp4)
 
 **From images, video or text to CFD meshes.**
 
@@ -18,7 +18,7 @@ Attach a reference to the $mesh-replay skill in Codex or simply describe the cas
 
 The flight example embeds the [Blender animation](blender_views/gust.mp4). Play, pause or drag the time slider to compare the video and mesh at the same point in the gust. Choosing **Rigid only** changes the interactive mesh while the video continues to show the flexible wings. The original XD² Lab clip remains the input recorded in the replay script.
 
-The reference download provides a checked pyHyp grid at a fixed phase. The script download uses the selected settings and current phase. The report summarizes the reference run only. Checks apply before connectivity assembly.
+The reference download provides a checked MACH grid at a fixed phase. The earlier Blender and PyVista views use the original pyHyp grids with analytic motion. The new MACH script uses IDWarp for elastic deformation. The script download uses the selected settings and current phase. The report summarizes the reference run only. Checks apply before connectivity assembly.
 
 Start with two flying wings. Change the distance between them, switch off the tip twist or replay the motion at a different instant. A colleague can regenerate the grid from the same Python file, without an AI session.
 
@@ -115,7 +115,7 @@ python3 tools/render_pyvista.py all --export --movie
 
 Open oversetgym.html or index.html in a browser. Select an example and a backend, drag the time slider, then download replay.py into a fresh folder. The viewer renders sampled grids from the recipes. It interpolates between sampled shapes for playback. The script evaluates the full mesh at the selected phase.
 
-For the NumPy option, run the following in the download folder on macOS or Linux.
+For the default MACH option, follow the [image instructions](MACH.md). The cylinder with overset off also has a steady Euler driver. For the NumPy preview, run the following in the download folder on macOS or Linux.
 
 ~~~sh
 python3 -m venv .venv
@@ -140,14 +140,14 @@ The skill interprets a request and saves a script. The offline page provides the
 ./mesh cylinder --overset on --out overlapping
 ./mesh gust --set wings=2 --set spacing=0.9 --set bend=0.135 --set twist_deg=12 --frames 5 --out flight
 ./mesh jetfoil --set blades=45 --set vanes=28 --frames 5 --out fan
-./mesh replay flight/replay.py --check
+./mesh replay --backend mach flight/replay.py --check
 ~~~
 
 Record how you interpreted a local source with the command below. The CLI records the reference hash and notes inside the generated script and manifest. It uses the explicit parameters supplied by the agent or user. Replay works without the original media.
 
 ~~~sh
 ./mesh cylinder --set radius=0.5 --reference references/cylinder.svg --observed "Diameter 1 m" --assume "Uniform span 1 m" --out drawing
-./mesh replay drawing/replay.py --check
+./mesh replay --backend mach drawing/replay.py --check
 ~~~
 
 Use --script-only to generate a script for another machine. Lengths are metres, time is seconds and angular settings are degrees. A single snapshot uses phase in [0,1]. Multiple frames include both endpoints. The fan's first and last frames therefore show the same physical position.
@@ -164,21 +164,21 @@ The gust example uses a translating frame and a finite 1−cos envelope inspired
 
 ## Use pyHyp or your own surface
 
-The NumPy backend constructs analytic volume layers for the built-in shapes. The pyHyp backend marches the body surface, then places and deforms copies of the resulting volume. The background and fan rings are analytic. Each frame contains the whole set of blocks in Plot3D and, with pyHyp, CGNS with SI units, names and motion families.
+The default `mach` backend uses pyHyp for body grids, cgnsutilities for Cartesian backgrounds and CGNS, and IDWarp for elastic motion. It prescribes wall displacement and lets IDWarp propagate it into the volume before rigid placement. The CLI retains `--backend pyhyp` for the original analytic deformation and `--backend numpy` for a portable Plot3D preview. Neither preview path uses IDWarp.
 
 ~~~sh
-./mesh gust --backend pyhyp --frames 5 --out marched
-./mesh replay --backend pyhyp marched/replay.py --check
+./mesh gust --frames 5 --out marched
+./mesh replay --backend mach marched/replay.py --check
 ./mesh surface --input wing.xyz --set distance=0.05 --set first_spacing=0.0005 --set layers=17 --out custom
 ~~~
 
 The surface entry point accepts formatted multiblock Plot3D, i-fastest and nk=1, with outward i-cross-j normals. It copies the input beside replay.py. Inspect patch junctions and edge conditions before using an unfamiliar grid. Split collapsed poles and caps first. For a y-span wing use root_y, half_span and axis_x, then prescribe heave, pitch_deg, bend and twist_deg. This default law treats all input patches as one moving body.
 
-Use an environment with compiled pyHyp, cgnsutilities and their dependencies. The launcher detects an optional Apple Silicon build in ~/Library/Caches/MeshReplay. The included tools/bootstrap-mac.sh targets a pre-existing mach-pyhyp conda environment and Homebrew PETSc 3.24, CGNS, Open MPI, libomp and gfortran. It builds pinned pyHyp 2.6.3 in the cache. The accompanying patch updates PETSc Fortran calls for this configuration. It has been exercised on these examples only. Other platforms can use their own pyHyp installation. See the [upstream installation guide](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/install.html).
+Use the [official container](MACH.md) or an environment with compiled pyHyp, IDWarp and cgnsutilities. The launcher detects an optional Apple Silicon build in ~/Library/Caches/MeshReplay. The included tools/bootstrap-mac.sh targets a pre-existing mach-pyhyp conda environment and Homebrew PETSc 3.24, CGNS, Open MPI, libomp and gfortran. It builds pyHyp 2.6.3 and IDWarp 2.6.4 in the user cache. The accompanying patches adapt PETSc Fortran calls and the macOS linker. This optional build covers meshing only. ADflow is a separate dependency. It has been exercised on these examples only. Other platforms can use their own pyHyp installation. See the [upstream installation guide](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/install.html).
 
 ## Keep the interface small
 
-The editable script defines two operations. The build function returns ordered blocks with unique names, motion groups and reference coordinates shaped (ni, nj, nk, 3). The motion function computes each snapshot from that immutable reference, applying local deformation before rigid placement. New geometry or motion laws can use these functions directly.
+The editable script defines two operations. The build function returns ordered blocks with unique names, motion groups and reference coordinates shaped (ni, nj, nk, 3). Motion starts from that immutable reference. For elastic MACH cases, mach_motion sends only the wall positions to IDWarp before applying rigid placement. New geometry or motion laws can use these functions directly.
 
 Use existing [CGNS conventions](https://cgns.org/standard/SIDS/time.html) for mesh exchange. This release writes one grid per frame. The JSON manifest records the replay environment and results. It is an implementation detail. No new mesh format is required.
 
@@ -186,16 +186,17 @@ The check builds in a temporary directory, compares the manifest and Plot3D hash
 
 ## Scope and verification
 
-These are educational structured grids. Overlap placement leaves hole cutting, donor search, interpolation weights and assembly to a solver or connectivity tool. Open tips, span ends and block interfaces need case-specific treatment. Boundary conditions, wall resolution, aerodynamic loads and structural response are outside this demo. The check requires positive scaled Jacobians at the eight corners of each cell in each exported frame. It does not certify the cell interior, inter-block connectivity or unsampled times.
+These are educational structured grids. Overlap placement leaves hole cutting, donor search, interpolation weights and assembly to a solver or connectivity tool. Open tips, span ends and block interfaces need case-specific treatment. The single-grid MACH cylinder has Euler boundary conditions. Wall resolution, aerodynamic loads and structural response still require case-specific verification. The check requires positive scaled Jacobians at the eight corners of each cell in each exported frame. It does not certify the cell interior, inter-block connectivity or unsampled times.
 
 ~~~sh
-./mesh replay tests/test_mesh.py
+./mesh replay --backend mach -m unittest discover -s tests
 tests/replay.sh numpy /tmp/mesh-numpy-new
 tests/replay.sh pyhyp /tmp/mesh-pyhyp-new
 # In a fresh unpacked archive, create the reference set before rebuilding the full page.
 ./mesh replay tools/verify_sources.py verified
+./mesh replay tools/verify_sources.py --backend mach verified/mach
 ./mesh replay tools/quality_evidence.py
-./mesh replay --backend pyhyp tools/build_demo.py
+./mesh replay --backend mach tools/build_demo.py
 ~~~
 
-The last command regenerates the offline viewer and bundled NumPy examples from the templates. The pyHyp test also runs cgnscheck when available. See [verification results](VERIFICATION.md).
+The last command regenerates the offline viewer and bundled MACH examples from the templates. The pyHyp test also runs cgnscheck when available. See [verification results](VERIFICATION.md).

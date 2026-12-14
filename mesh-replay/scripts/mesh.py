@@ -29,6 +29,10 @@ def recipe(case, backend="numpy", changes=(), reference=None):
     top = ('"""Edit SETTINGS and run python replay.py. Verify with python replay.py --check."""\n'
            'SETTINGS = {\n' + "".join(f'    "{k}": {v!r},\n' for k, v in settings.items()) + '}\n')
     core = (HERE / "runtime.py").read_text()
+    if backend == "mach":
+        core = core.replace("# MACH HELPERS", (HERE / "mach.py").read_text())
+        if case == "cylinder":
+            body += "\n\n" + (HERE / "euler.py").read_text()
     head, tail = core.split("# CASE FUNCTIONS")
     if reference:
         top += f"REFERENCE = {reference!r}\n"
@@ -61,16 +65,17 @@ def main():
     ap.add_argument("--assume", default="", help="parameters prescribed or inferred by the modeller")
     ap.add_argument("--input", type=Path, help="formatted multiblock Plot3D surface, nk=1")
     ap.add_argument("--out", type=Path, help="new folder, default ./<case>")
-    ap.add_argument("--backend", choices=("numpy", "pyhyp"))
+    ap.add_argument("--backend", choices=("mach", "numpy", "pyhyp"), default="mach",
+                    help="MACH-Aero (default), NumPy preview, or pyHyp with analytic motion")
     ap.add_argument("--overset", choices=("on", "off"), help="cylinder only")
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     ap.add_argument("--frames", type=int, default=1, help="equally spaced snapshots on [0,1] if >1")
     ap.add_argument("--script-only", action="store_true")
     args = ap.parse_args()
-    backend = args.backend or ("pyhyp" if args.case == "surface" else "numpy")
+    backend = args.backend
     if args.case == "surface":
-        if backend != "pyhyp" or not args.input or not args.input.is_file():
-            ap.error("surface requires --input file.xyz and the pyhyp backend")
+        if backend == "numpy" or not args.input or not args.input.is_file():
+            ap.error("surface requires --input file.xyz and the mach or pyhyp backend")
     elif args.input:
         ap.error("--input is for surface only")
     if args.overset:
@@ -102,6 +107,10 @@ def main():
     if not args.script_only:
         code = subprocess.call([sys.executable, str(script)], cwd=out)
         if not (out / "run" / "manifest.json").is_file():
+            if backend == "mach":
+                print("MACH needs compiled dependencies. In the same folder with Docker, run "
+                      "'./mesh image replay <case>/replay.py' with the saved script. "
+                      "For a separate preview use --backend numpy on a built-in case.", file=sys.stderr)
             sys.exit("Mesh run failed. See the log above and inspect " + str(script))
         sys.exit(code)
 

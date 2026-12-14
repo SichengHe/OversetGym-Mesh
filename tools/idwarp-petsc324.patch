@@ -1,0 +1,446 @@
+diff --git a/src/IO/writeCGNS.F90 b/src/IO/writeCGNS.F90
+index 5803cca..38349ab 100644
+--- a/src/IO/writeCGNS.F90
++++ b/src/IO/writeCGNS.F90
+@@ -30,7 +30,7 @@ subroutine writeCGNS(cgns_file)
+     ! Only do writing on root proc:
+     rootProc: if (myid == 0) then
+ 
+-        call VecGetArrayF90(XvLocal, xx, ierr)
++        call VecGetArray(XvLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         ! Open and get the number of zones:
+@@ -79,7 +79,7 @@ subroutine writeCGNS(cgns_file)
+         call cg_close_f(cg, ierr)
+         if (ierr .eq. CG_ERROR) call cg_error_exit_f
+ 
+-        call VecRestoreArrayF90(XvLocal, xx, ierr)
++        call VecRestoreArray(XvLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+     end if rootProc
+diff --git a/src/IO/writePlot3d.F90 b/src/IO/writePlot3d.F90
+index 1894e06..f2be39e 100644
+--- a/src/IO/writePlot3d.F90
++++ b/src/IO/writePlot3d.F90
+@@ -29,7 +29,7 @@ subroutine writePlot3d(plot3d_file)
+     ! Only do writing on root proc:
+     rootProc: if (myid == 0) then
+ 
+-        call VecGetArrayF90(XvLocal, xx, ierr)
++        call VecGetArray(XvLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         ! Open the new file
+@@ -79,7 +79,7 @@ subroutine writePlot3d(plot3d_file)
+             deallocate (coorX, coorY, coorZ)
+         end do
+ 
+-        call VecRestoreArrayF90(XvLocal, xx, ierr)
++        call VecRestoreArray(XvLocal, xx, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         ! Close the output file
+diff --git a/src/f2py/Makefile b/src/f2py/Makefile
+index ccae716..b8952ce 100644
+--- a/src/f2py/Makefile
++++ b/src/f2py/Makefile
+@@ -54,8 +54,8 @@ all:
+         # $(FF90) $(FF90_ALL_FLAGS) -I$(MAIN_DIR)/mod -c libidwarp-f2pywrappers.f
+ 	$(FF90) $(FF90_ALL_FLAGS) -I$(MAIN_DIR)/mod -c libidwarp-f2pywrappers2.f90
+ 
+-	$(FF90) -shared $(PYTHON_OBJECTS) $(LINKER_ALL_FLAGS) -o libidwarp.so
+-	$(PYTHON) importTest.py libidwarp.so
++	gfortran -shared $(PYTHON_OBJECTS) $(LINKER_ALL_FLAGS) -o libidwarp.so
++	DYLD_LIBRARY_PATH=/opt/homebrew/opt/open-mpi/lib:/opt/homebrew/opt/libomp/lib $(PYTHON) importTest.py libidwarp.so
+ 	mv libidwarp.so ../../idwarp
+ 
+ # Clean up temporary files
+diff --git a/src/modules/kd_tree.F90 b/src/modules/kd_tree.F90
+index f41da44..128cefc 100644
+--- a/src/modules/kd_tree.F90
++++ b/src/modules/kd_tree.F90
+@@ -1565,14 +1565,14 @@ Contains
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         ! Extract a pointer from Xs to use in the main routine
+-        call VecGetArrayF90(XsLocal, XsPtr, ierr)
++        call VecGetArray(XsLocal, XsPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         call computeNodalProperties(tp, .True.)
+         call determineCorners(tp)
+ 
+         ! Restore all the arrays
+-        call VecRestoreArrayF90(XsLocal, XsPtr, ierr)
++        call VecRestoreArray(XsLocal, XsPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+     end subroutine initNodalProperties
+diff --git a/src/warp/getCommonVolumeCoordinates.F90 b/src/warp/getCommonVolumeCoordinates.F90
+index 8186ee1..e103f25 100644
+--- a/src/warp/getCommonVolumeCoordinates.F90
++++ b/src/warp/getCommonVolumeCoordinates.F90
+@@ -20,13 +20,13 @@ subroutine getCommonVolumeCoordinates(gridNodes, nDOF)
+                        INSERT_VALUES, SCATTER_REVERSE, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(commonGridVec, xx, ierr)
++    call VecGetArray(commonGridVec, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Perform the actual copy
+     gridNodes = xx
+ 
+-    call VecRestoreArrayF90(Xv, xx, ierr)
++    call VecRestoreArray(commonGridVec, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine getCommonVolumeCoordinates
+@@ -42,13 +42,13 @@ subroutine setCommonVolumeCoordinates(gridNodes, nDOF)
+     real(kind=realType), pointer, dimension(:) :: xx
+     integer(kind=intType) :: ierr
+ 
+-    call VecGetArrayF90(commonGridVec, xx, ierr)
++    call VecGetArray(commonGridVec, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Perform actual copy
+     xx = gridNodes
+ 
+-    call VecRestoreArrayF90(commonGridVec, xx, ierr)
++    call VecRestoreArray(commonGridVec, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Now do the vecScatter: warp_to_common in REVERSE
+diff --git a/src/warp/getVolumeCoordinates.F90 b/src/warp/getVolumeCoordinates.F90
+index 10cbb3e..f6f41e3 100644
+--- a/src/warp/getVolumeCoordinates.F90
++++ b/src/warp/getVolumeCoordinates.F90
+@@ -11,13 +11,13 @@ subroutine getVolumeCoordinates(gridNodes, nDOF)
+     integer(kind=intType) :: ierr
+ 
+     ! No error checking here!
+-    call VecGetArrayF90(Xv, xx, ierr)
++    call VecGetArray(Xv, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Perform copy
+     gridNodes = xx
+ 
+-    call VecRestoreArrayF90(Xv, xx, ierr)
++    call VecRestoreArray(Xv, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine getVolumeCoordinates
+@@ -34,13 +34,13 @@ subroutine setVolumeCoordinates(gridNodes, nDOF)
+     integer(kind=intType) :: ierr
+ 
+     ! No error checking here!
+-    call VecGetArrayF90(Xv, xx, ierr)
++    call VecGetArray(Xv, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Perform copy
+     xx = gridNodes
+ 
+-    call VecRestoreArrayF90(Xv, xx, ierr)
++    call VecRestoreArray(Xv, xx, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine setVolumeCoordinates
+diff --git a/src/warp/initializeWarping.F90 b/src/warp/initializeWarping.F90
+index 26680e1..6bbf7e0 100644
+--- a/src/warp/initializeWarping.F90
++++ b/src/warp/initializeWarping.F90
+@@ -18,7 +18,9 @@ subroutine initializeWarping(pts, uniquePts, link, faceSizes, faceConn, &
+     ! Working
+     integer(kind=intType) :: nNodesTotal, ierr, iStart, iEnd, iProc
+     integer(kind=intType) :: i, j, ii, kk
+-    real(kind=realType), dimension(:), allocatable :: costs, procEndCosts, cumNodesProc
++    real(kind=realType), dimension(:), allocatable :: costs, procEndCosts, scatterBuffer
++    integer(kind=intType), dimension(:), allocatable :: cumNodesProc
++    integer(kind=intType), dimension(:), pointer :: ranges
+     integer(kind=intType), dimension(:), allocatable :: procSplits, procSplitsLocal
+     real(kind=realType), dimension(:), allocatable :: denominator0Copy
+     real(kind=realtype) :: costOffset, totalCost, averageCost, c, tmp, r(3)
+@@ -75,7 +77,7 @@ subroutine initializeWarping(pts, uniquePts, link, faceSizes, faceConn, &
+     ! 3. Load balance file name is supplied and exists. Load and check a few
+     !    If they don't match, do regular dry run
+ 
+-    call VecGetArrayF90(commonGridVec, Xv0Ptr, ierr)
++    call VecGetArray(commonGridVec, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Allocate the denominator estimate and costs. These may be loaded
+@@ -89,11 +91,11 @@ subroutine initializeWarping(pts, uniquePts, link, faceSizes, faceConn, &
+     ! determine where to write things.
+     allocate (cumNodesProc(0:nProc))
+ 
+-    call VecGetOwnershipRanges(commonGridVec, cumNodesProc, ierr)
++    call VecGetOwnershipRanges(commonGridVec, ranges, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Divide that by 3 since that includes the 3 dof per popint
+-    cumNodesProc = cumNodesProc / 3
++    cumNodesProc = ranges / 3
+ 
+     if (trim(restartFile) == "") then
+         loadFile = .False.
+@@ -312,7 +314,7 @@ subroutine initializeWarping(pts, uniquePts, link, faceSizes, faceConn, &
+     end if
+ 
+     ! Don't forget to restore arrays!
+-    call VecRestoreArrayF90(commonGridVec, Xv0Ptr, ierr)
++    call VecRestoreArray(commonGridVec, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Now put the costs in cumulative format
+@@ -471,7 +473,8 @@ subroutine initializeWarping(pts, uniquePts, link, faceSizes, faceConn, &
+     call VecPlaceArray(commonGridVec, denominator0Copy, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecPlaceArray(Xv, numerator, ierr)
++    allocate (scatterBuffer(newDOFProc))
++    call VecPlaceArray(Xv, scatterBuffer, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Actual scatter
+@@ -490,15 +493,15 @@ subroutine initializeWarping(pts, uniquePts, link, faceSizes, faceConn, &
+     call VecResetArray(Xv, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    ! Copy denominator0 out of 'numerator'
++    ! Copy denominator0 out of the PETSc rank-one scatter buffer
+     do i = 1, newDOFProc / 3
+-        denominator0(i) = numerator(1, i)
++        denominator0(i) = scatterBuffer(3 * i - 2)
+     end do
+     warpMeshDOF = newDOFProc
+     commonMeshDOF = nVol * 3
+ 
+     ! Deallocate the memory from this subroutine
+-    deallocate (cumNodesProc)
++    deallocate (cumNodesProc, scatterBuffer)
+     deallocate (costs, procEndCosts, procSplits, procSplitsLocal, denominator0Copy)
+ 
+     if (myid == 0) then
+diff --git a/src/warp/setExternalMeshIndices.F90 b/src/warp/setExternalMeshIndices.F90
+index 8d395aa..0720c4f 100644
+--- a/src/warp/setExternalMeshIndices.F90
++++ b/src/warp/setExternalMeshIndices.F90
+@@ -29,7 +29,7 @@ subroutine setExternalMeshIndices(ndof_solver, solver_indices)
+     ! Create an 'empty' PETSc vector. This will have an array
+     ! vecPlace'd in them for doing the actual scatters.
+     call VecCreateMPIWithArray(WARP_COMM_WORLD, 1, ndof_solver, PETSC_DECIDE, &
+-                               PETSC_NULL_SCALAR, solverGridVec, ierr)
++                               PETSC_NULL_SCALAR_ARRAY, solverGridVec, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! ~~~~~~~~ Common to Solver Scatter~~~~~~~~~
+diff --git a/src/warp/verifyWarpDeriv.F90 b/src/warp/verifyWarpDeriv.F90
+index 0929421..0071ab0 100644
+--- a/src/warp/verifyWarpDeriv.F90
++++ b/src/warp/verifyWarpDeriv.F90
+@@ -53,14 +53,14 @@ subroutine verifyWarpDeriv(dXv_f, ndof_warp, dof_start, dof_end, h)
+         ! add h to dof
+         if (dof >= istart .and. dof < iend) then
+ #if PETSC_VERSION_GE(3,14,0)
+-            call VecGetValues(Xs, 1, dof, orig_value, ierr)
++            call VecGetValues(Xs, 1, [dof], orig_value, ierr)
+ #else
+             call VecGetValues(Xs, 1, (/dof/), orig_value, ierr)
+ #endif
+             call EChk(ierr, __FILE__, __LINE__)
+ 
+             val = orig_value(1) + h
+-            call VecSetValue(Xs, (/dof/), val, INSERT_VALUES, ierr)
++            call VecSetValue(Xs, dof, val, INSERT_VALUES, ierr)
+             call EChk(ierr, __FILE__, __LINE__)
+         end if
+ 
+@@ -72,18 +72,18 @@ subroutine verifyWarpDeriv(dXv_f, ndof_warp, dof_start, dof_end, h)
+         call warpMesh()
+ 
+         ! Copy what is is Xv into Xplus
+-        call VecGetArrayF90(Xv, XvPtr, ierr)
++        call VecGetArray(Xv, XvPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         xplus = XvPtr
+ 
+-        call VecRestoreArrayF90(Xv, XvPtr, ierr)
++        call VecRestoreArray(Xv, XvPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         ! Subtract 2h from dof to get x(dof)-h
+         if (dof >= istart .and. dof < iend) then
+             val = orig_value(1) - h
+-            call VecSetValue(Xs, (/dof/), val, INSERT_VALUES, ierr)
++            call VecSetValue(Xs, dof, val, INSERT_VALUES, ierr)
+             call EChk(ierr, __FILE__, __LINE__)
+         end if
+ 
+@@ -96,17 +96,17 @@ subroutine verifyWarpDeriv(dXv_f, ndof_warp, dof_start, dof_end, h)
+         call warpMesh()
+ 
+         ! Copy what is is Xv into Xminus
+-        call VecGetArrayF90(Xv, XvPtr, ierr)
++        call VecGetArray(Xv, XvPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         xminus = XvPtr
+ 
+-        call VecRestoreArrayF90(Xv, XvPtr, ierr)
++        call VecRestoreArray(Xv, XvPtr, ierr)
+         call EChk(ierr, __FILE__, __LINE__)
+ 
+         ! reset the original value
+         if (dof >= istart .and. dof < iend) then
+-            call VecSetValue(Xs, (/dof/), orig_value(1), INSERT_VALUES, ierr)
++            call VecSetValue(Xs, dof, orig_value(1), INSERT_VALUES, ierr)
+             call EChk(ierr, __FILE__, __LINE__)
+         end if
+ 
+@@ -129,7 +129,7 @@ subroutine verifyWarpDeriv(dXv_f, ndof_warp, dof_start, dof_end, h)
+ 
+         if (dof >= istart .and. dof < iend) then
+ #if PETSC_VERSION_GE(3,14,0)
+-            call VecGetValues(dXs, 1, dof, ADvalue, ierr)
++            call VecGetValues(dXs, 1, [dof], ADvalue, ierr)
+ #else
+             call VecGetValues(dXs, 1, (/dof/), ADvalue, ierr)
+ #endif
+diff --git a/src/warp/warpDeriv.F90 b/src/warp/warpDeriv.F90
+index 469f44e..836dd79 100644
+--- a/src/warp/warpDeriv.F90
++++ b/src/warp/warpDeriv.F90
+@@ -29,17 +29,17 @@ subroutine warpDeriv(dXv_f, ndof_warp)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract a pointer from Xs to use in the main routine
+-    call VecGetArrayF90(XsLocal, XsPtr, ierr)
++    call VecGetArray(XsLocal, XsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract the pointers for the volume nodes that we wish to operate on
+-    call VecGetArrayF90(Xv0, Xv0Ptr, ierr)
++    call VecGetArray(Xv0, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(Xv, XvPtr, ierr)
++    call VecGetArray(Xv, XvPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(dXs, dXsPtr, ierr)
++    call VecGetArray(dXs, dXsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Allocate the extra data we need for the warping derivative:
+@@ -116,16 +116,16 @@ subroutine warpDeriv(dXv_f, ndof_warp)
+     deallocate (XvPtrb, XsPtrb)
+ 
+     ! Restore all the arrays
+-    call VecRestoreArrayF90(XsLocal, XsPtr, ierr)
++    call VecRestoreArray(XsLocal, XsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(Xv0, Xv0Ptr, ierr)
++    call VecRestoreArray(Xv0, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(Xv, XvPtr, ierr)
++    call VecRestoreArray(Xv, XvPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(dXs, dXsPtr, ierr)
++    call VecRestoreArray(dXs, dXsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ #endif
+ end subroutine warpDeriv
+diff --git a/src/warp/warpDerivFwd.F90 b/src/warp/warpDerivFwd.F90
+index fc58025..4e87780 100644
+--- a/src/warp/warpDerivFwd.F90
++++ b/src/warp/warpDerivFwd.F90
+@@ -45,20 +45,20 @@ subroutine warpDerivFwd(Xsdot, cDof, Xvdot, meshDOF)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract a pointer from XsLocal and XsLoacld to use in the main routine
+-    call VecGetArrayF90(XsLocal, XsPtr, ierr)
++    call VecGetArray(XsLocal, XsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(dXsLocal, XsPtrd, ierr)
++    call VecGetArray(dXsLocal, XsPtrd, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract the pointers for the volume nodes that we wish to operate on
+-    call VecGetArrayF90(Xv0, Xv0Ptr, ierr)
++    call VecGetArray(Xv0, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     call allocDerivValues(mytrees(1)%tp)
+     call zeroDeriv(mytrees(1)%tp%root)
+ 
+-    nVol = size(XvPtr) / 3
++    nVol = size(Xv0Ptr) / 3
+     call computeNodalProperties_d(mytrees(1)%tp, .False.)
+     mytrees(1)%tp%Ldef = mytrees(1)%tp%Ldef0 * LdefFact
+     mytrees(1)%tp%alphaToBexp = alpha**bExp
+@@ -99,13 +99,13 @@ subroutine warpDerivFwd(Xsdot, cDof, Xvdot, meshDOF)
+     end do updateLoop
+ 
+     ! Restore all the arrays
+-    call VecRestoreArrayF90(XsLocal, XsPtr, ierr)
++    call VecRestoreArray(XsLocal, XsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(dXsLocal, dXsPtr, ierr)
++    call VecRestoreArray(dXsLocal, XsPtrd, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(Xv0, Xv0Ptr, ierr)
++    call VecRestoreArray(Xv0, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ #endif
+ end subroutine warpDerivFwd
+diff --git a/src/warp/warpMesh.F90 b/src/warp/warpMesh.F90
+index fe9e62e..5c70a85 100644
+--- a/src/warp/warpMesh.F90
++++ b/src/warp/warpMesh.F90
+@@ -24,14 +24,14 @@ subroutine warpMesh()
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract a pointer from Xs to use in the main routine
+-    call VecGetArrayF90(XsLocal, XsPtr, ierr)
++    call VecGetArray(XsLocal, XsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     ! Extract the pointers for the volume nodes that we wish to operate on
+-    call VecGetArrayF90(Xv0, Xv0Ptr, ierr)
++    call VecGetArray(Xv0, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecGetArrayF90(Xv, XvPtr, ierr)
++    call VecGetArray(Xv, XvPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+     nVol = size(XvPtr) / 3
+@@ -70,13 +70,13 @@ subroutine warpMesh()
+     end do updateLoop
+ 
+     ! Restore all the arrays
+-    call VecRestoreArrayF90(XsLocal, XsPtr, ierr)
++    call VecRestoreArray(XsLocal, XsPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(Xv0, Xv0Ptr, ierr)
++    call VecRestoreArray(Xv0, Xv0Ptr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+-    call VecRestoreArrayF90(Xv, XvPtr, ierr)
++    call VecRestoreArray(Xv, XvPtr, ierr)
+     call EChk(ierr, __FILE__, __LINE__)
+ 
+ end subroutine warpMesh

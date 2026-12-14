@@ -9,7 +9,7 @@
 <p align="center">
   <a href="#try-it">Quick start</a> ·
   <a href="./media/tandem.mp4?raw=true">Video</a> ·
-  <a href="./GUIDE.md">Guide</a> ·
+  <a href="./MACH.md">ADflow</a> ·
   <a href="./VERIFICATION.md">Verification</a> ·
   <a href="./mesh-replay/SKILL.md">Skill</a>
 </p>
@@ -17,6 +17,10 @@
 ---
 
 **OversetGym Mesh** is a Python tool for building, moving, and checking structured CFD meshes. With the [Codex skill](./mesh-replay/SKILL.md), you can start with a sketch, a video, or a written request. You get a mesh **and the Python script that made it**.
+
+**Prompt → Mesh → CFD → Optimization**
+
+Our focus is **Prompt → Mesh**. A drawing might give you a cylinder diameter and leave the span, grid topology, and wall spacing unspecified. The script makes these choices explicit so a colleague can review them, change them, and regenerate the grid.
 
 Suppose you have a [video of two wings flying through a gust](./references/gust.mp4). What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the generated script](./examples/gust/replay.py). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
 
@@ -29,35 +33,39 @@ Suppose you have a [video of two wings flying through a gust](./references/gust.
   <a href="./GUIDE.md#inspect-the-wing-and-cylinder-meshes">Inspect in 3D</a>
 </p>
 
-*The computational domain turns 30° and sweeps over a fixed cylinder. As the wings pitch and flex overhead, the background grid marks nodes inside the cylinder as inactive. The full video shows the same prescribed motion in both reference frames.*
+*The computational domain turns 30° and sweeps over a fixed cylinder. In this [visual example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) the wings use prescribed motion and the moving grid blanks nodes inside the cylinder. The MACH workflow below uses IDWarp for the volume deformation.*
 
-The built-in cases run with **Python and NumPy**. For volume meshing from your own structured surface, you can use [pyHyp](https://github.com/mdolab/pyhyp). Both backends write multiblock Plot3D files. The pyHyp backend also writes CGNS.
+The default workflow uses [MACH-Aero](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/). We supply the structured surface, [pyHyp](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/) generates the volume mesh, [IDWarp](https://mdolab-idwarp.readthedocs-hosted.com/en/latest/tutorial.html) propagates prescribed wall deformation into the volume, and [cgnsutilities](https://github.com/mdolab/cgnsutilities) builds Cartesian backgrounds and writes CGNS. Every saved frame includes [mesh quality measurements](./VERIFICATION.md).
 
 ## Try it
 
-After [downloading the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip), open `oversetgym.html` in a browser. You can change the geometry, inspect the grid, and download a standalone script. Open `blender_views/Tandem-3D.html` to orbit the scene above or switch between **Ground** and **Domain**.
+[Download the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) and open `oversetgym.html` in a browser. Pick a case, move the time slider, and download the Python script. To inspect the scene above, open `blender_views/Tandem-3D.html` and switch between **Ground** and **Domain**.
 
-To build your first mesh from a terminal on macOS or Linux, run these commands from the repository root.
+With [Docker and the MACH image](./MACH.md), run these commands from the repository root.
+
+```sh
+./mesh image gust --frames 5 --out flight
+./mesh image replay flight/replay.py --check
+```
+
+This produces five snapshots of the two wings and their background grid in the local frame. Each contains **36,672 hexahedral cells**. The second command rebuilds the mesh and checks the saved files. Open `flight/run/manifest.json` for the worst block and [quality metrics](./VERIFICATION.md) at each time.
+
+For a first CFD case, start with the [single-grid cylinder](./MACH.md). Its script also defines the boundary conditions and an optional steady Euler run. The longer-term goal is to reuse the mesh in an ADflow adjoint loop with pyGeo design variables and pyOptSparse. Optimization is future work.
+
+<details>
+<summary>Try the geometry and motion with Python and NumPy only</summary>
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install numpy
-
-./mesh gust --frames 5 --out flight
-python flight/replay.py --check
+./mesh gust --backend numpy --frames 5 --out preview
+python preview/replay.py --check
 ```
 
-This gives you five snapshots of the two wings and their background grid in the block frame. Each snapshot contains **36,672 hexahedral cells**. The check rebuilds them in a temporary directory and compares the results with the files in `flight/run/`.
+This lightweight preview uses analytic layers and prescribed motion, and writes Plot3D. You can send the generated script to a colleague who has NumPy.
 
-Now edit `spacing` in `flight/replay.py` and save the wider formation separately.
-
-```sh
-python flight/replay.py --out wider
-python flight/replay.py --out wider --check
-```
-
-You can send a colleague just `replay.py`. They can regenerate this example with NumPy, without the video, a model, or this repository.
+</details>
 
 ## What can I start with?
 

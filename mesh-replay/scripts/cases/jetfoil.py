@@ -34,12 +34,19 @@ def build(p, work):
         for j in range(count):
             blocks.append((f"{row}_{j+1:02d}", row, rotate(template, TAU*j/count)))
     u = np.linspace(0., 1., 17)
+    def annulus(name, xs, radii, depth, hub=False):
+        if p["backend"] != "mach":
+            return ring(xs, radii, depth, hub)
+        t = np.linspace(0., TAU, 81)[:, None]
+        patch = xyz(xs[None, :], radii[None, :]*np.cos(t), radii[None, :]*np.sin(t))
+        # Each stationary or rotating wall uses its own local marching direction.
+        return march([patch], dict(p, layers=6), work, name, depth, None if hub else "xConst")[0]
     blocks.extend([
-        ("hub", "rotor", ring(-.62+.41*u, .035+.435*np.sqrt(1-(1-u)**2), .045, hub=True)),
-        ("rotor_drum", "rotor", ring(-.24+.25*u, .47+0*u, .05)),
-        ("stator_drum", "stator", ring(-.01+.27*u, .47+0*u, .05)),
-        ("duct", "fixed", ring(-.39+.78*u, .947+.042*(2*u-1)**4, .103)),
-        ("background", "fixed", box((-1.45,2.,23), (-1.55,1.55,27), (-1.55,1.55,27))),
+        ("hub", "rotor", annulus("hub", -.62+.41*u, .035+.435*np.sqrt(1-(1-u)**2), .045, hub=True)),
+        ("rotor_drum", "rotor", annulus("rotor_drum", -.24+.25*u, .47+0*u, .05)),
+        ("stator_drum", "stator", annulus("stator_drum", -.01+.27*u, .47+0*u, .05)),
+        ("duct", "fixed", annulus("duct", -.39+.78*u, .947+.042*(2*u-1)**4, .103)),
+        ("background", "fixed", background(p, (-1.45,2.,23), (-1.55,1.55,27), (-1.55,1.55,27))),
     ])
     return blocks
 

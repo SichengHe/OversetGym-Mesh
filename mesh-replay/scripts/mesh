@@ -1,14 +1,29 @@
 #!/bin/sh
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
-mode=numpy
+if [ "${1:-}" = image ]; then
+  shift
+  image="${MACH_IMAGE:-mdolab/public:u24-gcc-ompi-stable}"
+  command -v docker >/dev/null || { echo "Docker is required for ./mesh image. Use ./mesh directly in a MACH environment." >&2; exit 1; }
+  exec docker run --rm \
+    --mount "type=bind,src=$here,target=/opt/mesh-replay,readonly" \
+    --mount "type=bind,src=$PWD,target=/home/mdolabuser/mount" \
+    --workdir /home/mdolabuser/mount "$image" /bin/bash -c \
+    '. "${BASHRC_MDOLAB:?Missing MACH environment}" && exec /bin/sh /opt/mesh-replay/mesh "$@"' mesh "$@"
+fi
+mode=mach
+if [ "${1:-}" = replay ]; then mode=numpy; fi
+next=
 for arg in "$@"; do
-  case "$arg" in pyhyp|--backend=pyhyp|surface) mode=pyhyp;; esac
+  if [ "$next" = backend ]; then mode="$arg"; next=; continue; fi
+  case "$arg" in --backend) next=backend;; --backend=*) mode=${arg#--backend=};; esac
 done
 cache="$HOME/Library/Caches/MeshReplay/pyhyp-2.6.3"
 envdir="${MESH_PYHYP_ENV:-$HOME/miniconda3/envs/mach-pyhyp}"
-if [ "$mode" = pyhyp ] && [ -f "$cache/pyhyp/hyp.so" ] && [ -x "$envdir/bin/python" ]; then
+if [ "$mode" != numpy ] && [ -f "$cache/pyhyp/hyp.so" ] && [ -x "$envdir/bin/python" ]; then
   export PYTHONPATH="$cache${PYTHONPATH:+:$PYTHONPATH}"
+  warp="$HOME/Library/Caches/MeshReplay/idwarp-2.6.4"
+  if [ -f "$warp/idwarp/libidwarp.so" ]; then export PYTHONPATH="$warp:$PYTHONPATH"; fi
   export DYLD_LIBRARY_PATH=/opt/homebrew/opt/open-mpi/lib:/opt/homebrew/opt/libomp/lib
   runner="$envdir/bin/python"
 else
@@ -20,6 +35,7 @@ fi
 if [ "${1:-}" = replay ]; then
   shift
   if [ "${1:-}" = --backend ]; then shift 2; fi
+  case "${1:-}" in --backend=*) shift;; esac
   exec "$runner" "$@"
 fi
 exec "$runner" "$here/mesh.py" "$@"

@@ -19,7 +19,7 @@ def render(data, src):
     # The XD² Lab clip remains the hashed input. Only the preview is rendered.
     movie = ROOT / "blender_views" / "gust.mp4"
     for key in ("cylinder", "overlap", "gust", "jetfoil"):
-        folder = ROOT / "verified" / key / "run"
+        folder = ROOT / "verified" / "mach" / key / "run"
         manifest = json.loads((folder / "manifest.json").read_text())
         ref = REFERENCES["cylinder" if key == "overlap" else key][0]
         if hashlib.sha256(ref.read_bytes()).hexdigest() != manifest["reference"]["sha256"]:
@@ -49,7 +49,7 @@ def render(data, src):
     page = src[:src.index("</style>")] + style + "</style>\n" + html
     page += src[src.index("<script>"):]
     page = page.replace("MeshReplay · Moving grids, reproducible scripts", "OversetGym Mesh · From image, video or text to CFD meshes")
-    page = page.replace("mode='numpy',flag=true", "mode='pyhyp',flag=true")
+    page = page.replace("mode='numpy',flag=true", "mode='mach',flag=true")
     page = page.replace("function refresh(){", js + "\nfunction refresh(){")
     page = page.replace("meta=D.settings", "meta=D.settings;showSource()")
     page = page.replace("__VIDEO__", encode(movie)).replace("__IMAGE__", encode(REFERENCES["cylinder"][0]))

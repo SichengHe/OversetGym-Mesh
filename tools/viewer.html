@@ -14,7 +14,7 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 @media(max-width:850px){main{padding:0 17px}.intro{padding:23px 0}.intro p{font-size:15px}.stage{grid-template-columns:1fr}.drawing{min-height:clamp(290px,58vw,425px)}aside{border-left:0;border-top:1px solid #dfe5ec;padding:20px}.run{grid-template-columns:1fr;gap:14px}nav{gap:0;justify-content:start}nav button{padding:9px 11px;font-size:13px}nav span{display:none}.top{left:11px;right:11px;top:10px}.bar{padding:10px;gap:8px}.kicker{font-size:10px}.note{font-size:11px;left:12px;bottom:7px}.logo{font-size:18px}.minor{font-size:12px}header{height:59px}footer{align-items:start;flex-direction:column}.chip{font-size:11px}}
 </style>
 <main>
-<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg>MeshReplay</div><span class="minor">Offline demo &nbsp; / &nbsp; v0.2</span></header>
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg>MeshReplay</div><span class="minor">Offline demo &nbsp; / &nbsp; v0.3</span></header>
 <section class="intro"><div class="kicker">Structured mesh generation &amp; motion</div><h1>Describe the mesh. Keep the script.</h1><p>Start with a working example. Change the geometry or motion in Python and replay every step.</p></section>
 <nav aria-label="Examples"><button data-case="cylinder"><span>01</span>Cylinder</button><button data-case="gust"><span>02</span>Wings in a gust</button><button data-case="jetfoil"><span>03</span>JetFoil</button></nav>
 <div class="stage">
@@ -25,7 +25,7 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 <div><div class="label" id="tag"></div><h2 id="title"></h2></div>
 <p id="prompt"></p><p id="context" class="minor"></p>
 <div><div class="label" id="setting"></div><div id="switch" class="seg"><button></button><button></button></div></div>
-<div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>pyHyp</button></div><p id="detail"></p></div>
+<div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>MACH</button></div><p id="detail"></p></div>
 <div id="facts"></div>
 <button id="download">↓ &nbsp; Download replay.py</button>
 <p id="hint"></p>
@@ -70,15 +70,15 @@ function reset(){yaw=kind==='gust'?.6:-1.08;elev=kind==='gust'?.76:.37;draw()}
 function refresh(){
  const s=info[kind],cyl=kind==='cylinder',jet=kind==='jetfoil'
  D=library[mode][cyl&&flag?'overlap':kind];meta=D.settings
- press(all('nav button'),['cylinder','gust','jetfoil'].indexOf(kind));press(all('#mode button'),+(mode==='pyhyp'))
+ press(all('nav button'),['cylinder','gust','jetfoil'].indexOf(kind));press(all('#mode button'),+(mode==='mach'))
  $('tag').textContent=s[0];$('title').textContent=s[1];$('prompt').textContent=s[2]
  option();$('controls').classList.toggle('off',cyl);$('static').classList.toggle('off',!cyl);$('reset').classList.toggle('off',cyl)
- $('detail').textContent=mode==='numpy'?'Analytic layers. Exports Plot3D using NumPy.':'CGNS and Plot3D. Requires pyHyp and cgnsutilities.'
+ $('detail').textContent=mode==='numpy'?'Analytic layers. Exports Plot3D using NumPy.':'pyHyp + cgnsutilities'+(kind==='gust'&&flag?' + IDWarp':'')+'. CGNS and Plot3D.'
  $('facts').innerHTML='<span>'+D.count+' block'+(D.count>1?'s':'')+'</span><span>'+D.cells.toLocaleString('en-US')+' cells</span>'
  $('hint').textContent=cyl?'Includes the selected topology and a replay check.':'One snapshot. Set frames to 21 for a sequence.'
  $('how').textContent='Save replay.py in an empty folder. The first run writes the mesh and manifest. The check rebuilds both and compares the results.'
- $('limit').textContent=(meta.overset?'Overlap only. Hole cutting and donor search are pending. ':'Open span ends. ')+(jet?'Blade ends are open.':cyl?'':'Wing tips are open.')
- $('cmd').textContent=(mode==='numpy'?'python3 -m venv .venv\n. .venv/bin/activate\npython -m pip install numpy\n':'# In your pyHyp environment\n')+'python3 replay.py\npython3 replay.py --check'
+ $('limit').textContent=(meta.overset?'Overlap only. Hole cutting and donor search are pending. ':(cyl&&mode==='mach'?'Euler wall, farfield and span symmetry. ':'Open span ends. '))+(jet?'Blade ends are open.':cyl?'':'Wing tips are open.')
+ $('cmd').textContent=(mode==='numpy'?'python3 -m venv .venv\n. .venv/bin/activate\npython -m pip install numpy\n':'# In a MACH-Aero environment\n')+'python3 replay.py\npython3 replay.py --check'+(cyl&&!flag&&mode==='mach'?'\n# Optional steady Euler simulation\npython3 replay.py --simulate':'')
  $('note').textContent=cyl?(flag?'Overlapping O-grid and Cartesian background':'Single body-fitted O-grid'):(jet?'Drag to orbit · 1 revolution':'Drag to orbit · 1−cos gust moving downstream')
  $('legend').innerHTML=(cyl?[[blue,'O-grid'],...(flag?[['#7891a6','Background']]:[])]:jet?[[orange,'Rotor'],[blue,'Stator'],[green,'Hub']]:[[blue,'Leader'],[orange,'Follower'],[green,'Gust']]).map(([color,text])=>'<span class="chip" style="--c:'+color+'">'+text+'</span>').join('')
  $('context').textContent=s[6];$('play').textContent=run?'Pause':'Play'
@@ -86,7 +86,7 @@ function refresh(){
 }
 all('nav button').forEach(b=>b.onclick=()=>{kind=b.dataset.case;flag=kind!=='cylinder';phase=kind==='jetfoil'?.1:kind==='gust'?.3:0;refresh();reset();seekMovie();playMotion(run)})
 all('#switch button').forEach((b,i)=>b.onclick=()=>{flag=!!i;refresh()})
-all('#mode button').forEach((b,i)=>b.onclick=()=>{mode=i?'pyhyp':'numpy';refresh()})
+all('#mode button').forEach((b,i)=>b.onclick=()=>{mode=i?'mach':'numpy';refresh()})
 $('play').onclick=()=>playMotion(!run)
 $('phase').oninput=e=>{playMotion(false);phase=+e.target.value;seekMovie();draw()}
 $('reset').onclick=reset

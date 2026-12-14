@@ -64,6 +64,13 @@ def collar_metrics(x):
 def audit(folder):
     manifest = json.loads((folder / "manifest.json").read_text())
     blocks, frames = manifest["blocks"], manifest["snapshots"]
+    if manifest["settings"]["backend"] == "mach":
+        metrics = [q for f in frames for q in f["quality"].values() if "max_wall_angle_deg" in q]
+        return dict(jacobian=min(f["min_scaled_jacobian"] for f in frames),
+                    wall_angle_deg=max(q["max_wall_angle_deg"] for q in metrics),
+                    growth=max(q["max_layer_growth"] for q in metrics),
+                    frames=len(frames), cells=sum(math.prod(n-1 for n in b["shape"]) for b in blocks),
+                    blocks=len(blocks))
     if manifest["settings"]["backend"] != "pyhyp":
         raise ValueError(f"Expected pyHyp reference data in {folder}")
     metrics = [collar_metrics(x) for frame in frames

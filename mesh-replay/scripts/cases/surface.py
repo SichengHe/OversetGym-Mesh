@@ -6,7 +6,7 @@ NOTES = "User-supplied structured surface. Check normal direction, patch edges a
 
 
 def build(p, work):
-    if p["backend"] != "pyhyp" or min(p["distance"], p["first_spacing"]) <= 0:
+    if p["backend"] not in ("pyhyp", "mach") or min(p["distance"], p["first_spacing"]) <= 0:
         raise ValueError("Supply positive distance and first_spacing with pyhyp")
     values = (HOME / "surface.xyz").read_text().split()
     n = int(values[0])
@@ -33,15 +33,28 @@ def build(p, work):
     return [(f"zone_{i+1}", "body", grid) for i, grid in enumerate(grids)]
 
 
-def motion(p, group, ref, phase):
-    # Optional shared motion of all input patches, span along y, vertical along z.
+def elastic(p, ref, g):
     if p["half_span"] <= 0:
         raise ValueError("half_span must be positive")
-    if not any(p[k] for k in ("heave", "pitch_deg", "bend", "twist_deg")):
-        return ref
-    g = .5 - .5*np.cos(TAU*phase)
     weight = ((ref[..., 1] - p["root_y"]) / p["half_span"])**2
     axis = np.array([p["axis_x"], 0., 0.])
     x = rotate(ref - axis, np.deg2rad(p["twist_deg"]) * g * weight, axis=1)
     x[..., 2] += g * p["bend"] * weight
-    return rotate(x, np.deg2rad(p["pitch_deg"]) * g, axis=1) + axis + [0., 0., g*p["heave"]]
+    return x + axis
+
+
+def place(p, x, g):
+    axis = np.array([p["axis_x"], 0., 0.])
+    return rotate(x - axis, np.deg2rad(p["pitch_deg"]) * g, axis=1) + axis + [0., 0., g*p["heave"]]
+
+
+def motion(p, group, ref, phase):
+    g = .5 - .5*np.cos(TAU*phase)
+    return place(p, elastic(p, ref, g), g)
+
+
+def mach_motion(p, blocks, phase, warp):
+    g = .5 - .5*np.cos(TAU*phase)
+    refs = [ref for _, _, ref in blocks]
+    volumes = warp([elastic(p, ref[:, :, 0], g) for ref in refs]) if g else refs
+    return {block[0]: place(p, x, g) for block, x in zip(blocks, volumes)}

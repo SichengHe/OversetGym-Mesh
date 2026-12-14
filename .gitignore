@@ -5,6 +5,11 @@ __pycache__/
 verified/
 *.blend[0-9]*
 /flight/
+/cyl/
+/preview/
+/formation/
+/fan/
+/custom/
 **/run/*
 !examples/ground_cylinder/run/manifest.json
 !examples/ground_cylinder/run/mesh_000.xyz

@@ -1,6 +1,7 @@
 {"overset": False, "radius": 0.5, "layers": 25, "phase": 0.0, "frames": 1}
 # ---
-NOTES = "Finite span cylinder with open ends. The outer boundary changes with the topology."
+NOTES = ("Euler cylinder with an inviscid wall, farfield, two symmetry planes and a connected O-grid seam."
+         if cylinder_euler() else "Finite span cylinder with open ends. The outer boundary changes with the topology.")
 
 
 def build(p, work):
@@ -15,7 +16,7 @@ def build(p, work):
                      p, work, "cylinder", "zSymm", d)
     blocks = [("cylinder", "body", collar)]
     if p["overset"]:
-        blocks.append(("background", "fixed", box((-8*r, 8*r, 57), (-8*r, 8*r, 57), (-r, r, 5))))
+        blocks.append(("background", "fixed", background(p, (-8*r, 8*r, 57), (-8*r, 8*r, 57), (-r, r, 5))))
     return blocks
 
 

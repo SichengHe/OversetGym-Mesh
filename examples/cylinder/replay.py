@@ -1,7 +1,7 @@
 """Edit SETTINGS and run python replay.py. Verify with python replay.py --check."""
 SETTINGS = {
     "case": 'cylinder',
-    "backend": 'numpy',
+    "backend": 'mach',
     "overset": False,
     "radius": 0.5,
     "layers": 25,
@@ -33,6 +33,12 @@ def xyz(x, y, z):
 
 def box(*ranges):
     return xyz(*np.meshgrid(*(np.linspace(*axis) for axis in ranges), indexing="ij"))
+
+
+def background(p, *ranges):
+    if p["backend"] == "mach":
+        return mach_cartesian(ranges)
+    return box(*ranges)
 
 
 def rotate(a, angle, axis=0):
@@ -79,7 +85,10 @@ def march(patches, p, directory, label, distance, edge=None):
 def cgns_digest(path):
     # CGNS/HDF5 container metadata can change even when the coordinates are identical.
     from cgnsutilities.cgnsutilities import readGrid
-    return coordinate_digest((b.name, b.coords) for b in readGrid(str(path)).blocks)
+    grid = readGrid(str(path))
+    if cylinder_euler():
+        cylinder_boundaries(grid)
+    return coordinate_digest((b.name, b.coords) for b in grid.blocks)
 
 
 def coordinate_digest(zones):
@@ -120,6 +129,8 @@ def cgns_tags(path, members, write=False):
             call(lib.cg_units_read, *(ct.byref(a) for a in values))
             if idx.value != 2 or tuple(a.value for a in values) != units:
                 raise ValueError("CGNS units differ from the script")
+        if cylinder_euler():
+            cylinder_families(lib, call, ct, f, write)
         for name, group in members.items():
             call(lib.cg_gopath, f, root + b"/" + name.encode())
             family = ("motion_"+group).encode()
@@ -148,11 +159,17 @@ def cgns_tags(path, members, write=False):
         call(lib.cg_close, f)
 
 
+def cylinder_euler():
+    return SETTINGS["backend"] == "mach" and SETTINGS["case"] == "cylinder" and not SETTINGS["overset"]
+
+
 def write_cgns(path, members, arrays):
     from cgnsutilities.cgnsutilities import Block, Grid
     grid = Grid()
     for name, x in zip(members, arrays):
         grid.addBlock(Block(name, np.asarray(x.shape[:3], dtype=np.int32), x))
+    if cylinder_euler():
+        cylinder_boundaries(grid, assign=True)
     grid.writeToCGNS(str(path))
     cgns_tags(path, members, write=True)
     cgns_tags(path, members)
@@ -162,8 +179,120 @@ def write_cgns(path, members, arrays):
     return digest
 
 
+# These functions travel with the generated script, including in a MACH image.
+def mach_cartesian(ranges):
+    from cgnsutilities.cgnsutilities import simpleCart
+    lo, hi, nodes = zip(*ranges)
+    # At mgcycle=1 simpleCart uses floor(length / dh) + 1 cells.
+    dh = [(b-a)/(n-1.5) for a, b, n in ranges]
+    grid, _ = simpleCart(list(lo), list(hi), dh, 0., 0, [], 1, None)
+    if grid.shape[:3] != nodes:
+        raise ValueError("Unexpected simpleCart dimensions")
+    return grid
 
-NOTES = "Finite span cylinder with open ends. The outer boundary changes with the topology."
+
+CYLINDER_BCS = [(0, "bcwallinviscid", "body_wall"), (1, "bcfarfield", "farfield"),
+                (4, "bcsymmetryplane", "span_low"), (5, "bcsymmetryplane", "span_high")]
+
+
+def cylinder_families(lib, call, ct, f, write):
+    from cgnsutilities.cgnsutilities import BCSTANDARD
+    count, index, bc = ct.c_int(), ct.c_int(), ct.c_int()
+    found = {}
+    for _, kind, name in CYLINDER_BCS:
+        if write:
+            call(lib.cg_family_write, f, 1, name.encode(), ct.byref(index))
+            call(lib.cg_fambc_write, f, 1, index, b"FamilyBC", BCSTANDARD[kind], ct.byref(bc))
+    call(lib.cg_nfamilies, f, 1, ct.byref(count))
+    for i in range(1, count.value + 1):
+        family, label = ct.create_string_buffer(33), ct.create_string_buffer(33)
+        call(lib.cg_family_read, f, 1, i, family, ct.byref(index), ct.byref(ct.c_int()))
+        if index.value == 1:
+            call(lib.cg_fambc_read, f, 1, i, 1, label, ct.byref(bc))
+            found[family.value.decode()] = bc.value
+    if found != {name: BCSTANDARD[kind] for _, kind, name in CYLINDER_BCS}:
+        raise ValueError("Unexpected Euler boundary families")
+
+
+def cylinder_boundaries(grid, assign=False):
+    """One closed O-grid. Only this topology is passed to the Euler example."""
+    from cgnsutilities.cgnsutilities import Boco, getPointRange
+    if len(grid.blocks) != 1 or grid.blocks[0].name != "cylinder":
+        raise ValueError("Expected one cylinder block")
+    block = grid.blocks[0]
+    ranges = [np.asarray(getPointRange(f, block.dims), dtype=np.int32) for f in range(6)]
+    if assign:
+        grid.connect(tol=1.e-9)
+        for f, _, name in CYLINDER_BCS:
+            block.addBoco(Boco(name, "familyspecified", ranges[f], name))
+    if len(block.bocos) != 4 or len(block.B2Bs) != 2:
+        raise ValueError("Incomplete cylinder boundary coverage")
+    for f, _, name in CYLINDER_BCS:
+        if not any(b.internalType == "familyspecified" and b.family == name and np.array_equal(b.ptRange, ranges[f])
+                   for b in block.bocos):
+            raise ValueError("Missing cylinder boundary " + name)
+    for f, donor in ((2, 3), (3, 2)):
+        if not any(c.donorName == block.name and np.array_equal(c.ptRange, ranges[f])
+                   and np.array_equal(c.donorRange, ranges[donor]) and np.array_equal(c.transform, [1,2,3])
+                   for c in block.B2Bs):
+            raise ValueError("Missing reciprocal cylinder seam")
+    if not np.allclose(block.coords[0], block.coords[-1], rtol=0, atol=1.e-9):
+        raise ValueError("Cylinder seam coordinates differ")
+
+
+def prepare_mach(p, blocks, work, info):
+    """Use one reference mesh for identical wings and a joint warp for imported patches."""
+    info["volume_mesher"] = "pyHyp"
+    if any(name == "background" for name, _, _ in blocks):
+        info["background_mesher"] = "cgnsutilities.simpleCart"
+    if p["case"] == "cylinder" and not p["overset"]:
+        info["boundary_profile"] = "cylinder_euler"
+        info["connectivity"] = "reciprocal i seam, inviscid wall, farfield, two span symmetry planes"
+    if p["case"] not in ("gust", "surface") or not (p["bend"] or p["twist_deg"]):
+        return None
+
+    import idwarp
+    from mpi4py import MPI
+    from cgnsutilities.cgnsutilities import Block, Grid, readGrid
+    info["idwarp"] = idwarp.__version__
+    info["deformation"] = "IDWarp from k=0 wall displacements"
+    zones = blocks[:1] if p["case"] == "gust" else blocks
+    grid, pts, faces = Grid(), [], []
+    offset = 0
+    for name, _, ref in zones:
+        grid.addBlock(Block(name, np.asarray(ref.shape[:3], dtype=np.int32), ref))
+        ni, nj = ref.shape[:2]
+        pts.append(ref[:, :, 0].reshape(-1, 3))
+        ids = np.arange(ni * nj, dtype=np.int32).reshape(ni, nj) + offset
+        faces.append(np.stack([ids[:-1, :-1], ids[1:, :-1], ids[1:, 1:], ids[:-1, 1:]], -1).reshape(-1, 4))
+        offset += ni * nj
+    source = work / "idwarp_reference.cgns"
+    target = work / "idwarp_current.cgns"
+    grid.writeToCGNS(str(source))
+    warper = idwarp.USMesh(options={"gridFile": str(source), "fileType": "CGNS", "symmetryPlanes": []},
+                            comm=MPI.COMM_SELF)
+    quads = np.vstack(faces)
+    warper.setSurfaceDefinition(np.vstack(pts), quads.ravel(), np.full(len(quads), 4, dtype=np.int32))
+
+    def warp(walls):
+        warper.setSurfaceCoordinates(np.vstack([w.reshape(-1, 3) for w in walls]))
+        warper.warpMesh()
+        warper.writeGrid(str(target))
+        warped = {b.name: b.coords.copy() for b in readGrid(str(target)).blocks}
+        target.unlink()
+        volumes = [warped[name] for name, _, _ in zones]
+        for wall, volume in zip(walls, volumes):
+            if not np.allclose(volume[:, :, 0], wall, rtol=1e-9, atol=1e-10):
+                raise ValueError("IDWarp did not reproduce the prescribed surface coordinates")
+        return volumes
+
+    return warp
+
+
+
+
+NOTES = ("Euler cylinder with an inviscid wall, farfield, two symmetry planes and a connected O-grid seam."
+         if cylinder_euler() else "Finite span cylinder with open ends. The outer boundary changes with the topology.")
 
 
 def build(p, work):
@@ -178,7 +307,7 @@ def build(p, work):
                      p, work, "cylinder", "zSymm", d)
     blocks = [("cylinder", "body", collar)]
     if p["overset"]:
-        blocks.append(("background", "fixed", box((-8*r, 8*r, 57), (-8*r, 8*r, 57), (-r, r, 5))))
+        blocks.append(("background", "fixed", background(p, (-8*r, 8*r, 57), (-8*r, 8*r, 57), (-r, r, 5))))
     return blocks
 
 
@@ -186,25 +315,149 @@ def motion(p, group, ref, phase):
     return ref
 
 
+def simulate_cylinder(grid_file, output, p):
+    """Small serial Euler handoff. The mesh and its BC families were checked before this call."""
+    from adflow import ADFLOW
+    from baseclasses import AeroProblem
+    from mpi4py import MPI
+    if p["overset"] or p["case"] != "cylinder" or p["backend"] != "mach":
+        raise ValueError("Expected a single body-fitted MACH cylinder")
+    diameter = 2.*p["radius"]
+    problem = AeroProblem(name="cylinder", mach=0.2, altitude=0., alpha=0.,
+                          areaRef=diameter**2, chordRef=diameter, evalFuncs=["cl", "cd"])
+    output.mkdir(parents=True)
+    options = dict(gridFile=str(grid_file), outputDirectory=str(output),
+                   equationType="Euler", liftIndex=2, MGCycle="sg", nCycles=500,
+                   L2Convergence=1.e-8, useANKSolver=True, useNKSolver=True,
+                   monitorvariables=["resrho", "cl", "cd"],
+                   writeSurfaceSolution=True, writeVolumeSolution=True)
+    solver = ADFLOW(options=options, comm=MPI.COMM_SELF)
+    solver(problem)
+    if problem.fatalFail or problem.solveFailed:
+        raise RuntimeError("ADflow reported an unsuccessful solve. Inspect the residual history.")
+    funcs = {}
+    solver.evalFunctions(problem, funcs)
+    values = {k: float(funcs["cylinder_" + k]) for k in ("cl", "cd")}
+    initial, start, final = map(float, solver.getResNorms())
+    if not np.isfinite([initial, start, final, *values.values()]).all():
+        raise RuntimeError("Nonfinite residual or coefficient")
+    if initial <= 0 or final < 0 or final/initial > options["L2Convergence"]:
+        raise RuntimeError("Solver did not meet the requested relative residual. Inspect the run log.")
+    summary = dict(equation="Euler", mach=0.2, alpha_deg=0., reference_area_m2=diameter**2,
+                   grid_sha256=sha(grid_file), relative_residual=final/initial, **values)
+    (output / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+    print("ADflow completed", output / "summary.json")
 
-def min_quality(x):
-    """Minimum signed scaled Jacobian at all eight corners of each hex."""
+
+
+def wall_metrics(x):
+    """Compare each first off-wall edge to the local k=0 surface normal."""
+    wall = x[:, :, 0]
+
+    def tangent(axis):
+        a = np.moveaxis(wall, axis, 0)
+        # Closed profiles duplicate their first point at the seam.
+        if len(a) > 3 and np.allclose(a[0], a[-1], rtol=1e-10, atol=1e-12):
+            t = np.roll(a[:-1], -1, axis=0) - np.roll(a[:-1], 1, axis=0)
+            return np.moveaxis(np.concatenate((t, t[:1])), 0, axis)
+        t = np.gradient(a, axis=0, edge_order=2 if len(a) > 2 else 1)
+        # Strong grading can reverse a one-sided quadratic extrapolation
+        # even on a straight line. Use the adjacent edge in that case.
+        for end, edge in ((0, a[1] - a[0]), (-1, a[-1] - a[-2])):
+            reverse = np.einsum("...i,...i->...", t[end], edge) <= 0
+            t[end, reverse] = edge[reverse]
+        return np.moveaxis(t, 0, axis)
+
+    normal = np.cross(tangent(0), tangent(1))
+    if np.any(np.linalg.norm(normal, axis=-1) == 0):
+        raise ValueError("Degenerate surface normal on k=0")
+    edge = x[:, :, 1] - wall
+    length = np.linalg.norm(edge, axis=-1)
+    cross = np.linalg.norm(np.cross(normal, edge), axis=-1)
+    dot = np.einsum("...i,...i->...", normal, edge)
+    return dict(first_layer_min_m=float(length.min()), first_layer_max_m=float(length.max()),
+                max_wall_angle_deg=float(np.degrees(np.arctan2(cross, dot)).max()))
+
+
+class CollapsedEdge(ValueError):
+    pass
+
+
+def quality_metrics(x, wall=False):
+    """Block extrema over every hex, including its eight corners and twelve edges."""
+    x = np.asarray(x, dtype=float)
     if x.ndim != 4 or x.shape[-1] != 3 or min(x.shape[:3]) < 2 or not np.isfinite(x).all():
         raise ValueError("Expected finite structured volume coordinates")
-    edges = []
+    edges, lengths, growth = [], [], []
     for i in range(3):
         v = np.diff(x, axis=i)
-        norms = np.linalg.norm(v, axis=-1, keepdims=True)
-        if np.min(norms) == 0:
-            return 0.
-        edges.append(v / norms)
-    lo = 1.
+        d = np.linalg.norm(v, axis=-1)
+        if d.min() == 0:
+            raise CollapsedEdge(f"Zero length edge along {'ijk'[i]}")
+        edges.append(v)
+        lengths.append(d)
+        line = np.moveaxis(d, i, 0)
+        ratio = line[1:] / line[:-1]
+        growth.append(max(float(ratio.max()), 1. / float(ratio.min())) if ratio.size else 1.)
+
+    shape = tuple(n-1 for n in x.shape[:3])
+    shortest, longest = np.full(shape, np.inf), np.zeros(shape)
+    jac, det = 1., np.inf
     for offsets in np.ndindex(2, 2, 2):
         sides = [slice(1, None) if q else slice(None, -1) for q in offsets]
-        a, b, c = [v[tuple(slice(None) if j == i else sides[j] for j in range(3))]
-                   for i, v in enumerate(edges)]
-        lo = min(lo, float(np.einsum("...i,...i->...", a, np.cross(b, c)).min()))
-    return lo
+        vectors, scale = [], np.ones(shape)
+        for i in range(3):
+            idx = tuple(slice(None) if j == i else sides[j] for j in range(3))
+            vectors.append(edges[i][idx])
+            d = lengths[i][idx]
+            scale *= d
+            if offsets[i] == 0:  # Visit each edge once for the aspect ratio.
+                np.minimum(shortest, d, out=shortest)
+                np.maximum(longest, d, out=longest)
+        a, b, c = vectors
+        signed = np.einsum("...i,...i->...", a, np.cross(b, c))
+        det = min(det, float(signed.min()))
+        jac = min(jac, float((signed / scale).min()))
+    result = dict(min_scaled_jacobian=jac, min_corner_determinant_m3=det,
+                  max_edge_aspect_ratio=float((longest / shortest).max()),
+                  max_adjacent_spacing_ratio=max(growth))
+    if wall:
+        result.update(wall_metrics(x), max_layer_growth=growth[2])
+    return result
+
+
+def min_quality(x):
+    """Retain the scalar interface for existing replay scripts."""
+    try:
+        return quality_metrics(x)["min_scaled_jacobian"]
+    except CollapsedEdge:
+        return 0.
+
+
+def has_wall(name):
+    # Only the extruded body grids have a known k=0 wall convention.
+    prefix, _, number = name.rpartition("_")
+    return name == "cylinder" or (prefix in {"wing", "rotor", "stator", "zone"} and number.isdigit())
+
+
+def print_quality(frames):
+    measures = (
+        ("min_scaled_jacobian", min, "Min scaled corner Jacobian"),
+        ("min_corner_determinant_m3", min, "Min corner determinant (m^3)"),
+        ("max_edge_aspect_ratio", max, "Max cell edge aspect ratio"),
+        ("max_adjacent_spacing_ratio", max, "Max adjacent spacing ratio"),
+        ("first_layer_min_m", min, "Min first layer edge (m)"),
+        ("first_layer_max_m", max, "Max first layer edge (m)"),
+        ("max_wall_angle_deg", max, "Max wall normal deviation (deg)"),
+        ("max_layer_growth", max, "Max adjacent layer ratio"),
+    )
+    for key, extreme, label in measures:
+        rows = ((q[key], i, name) for i, frame in enumerate(frames)
+                for name, q in frame["quality"].items() if key in q)
+        row = extreme(rows, key=lambda r: r[0], default=None)
+        if row:
+            value, i, name = row
+            print(f"{label:<33} {value:11.5g}   {name}   frame {i}   phase {frames[i]['phase']:.5g}")
 
 
 def write_grid(path, blocks):
@@ -223,22 +476,26 @@ def sha(path):
 
 
 def generate(p, work):
-    if p["backend"] not in ("numpy", "pyhyp") or p["layers"] < 3:
-        raise ValueError("Use numpy or pyhyp and at least three layers")
+    if p["backend"] not in ("numpy", "pyhyp", "mach") or p["layers"] < 3:
+        raise ValueError("Use mach, numpy or pyhyp and at least three layers")
     if p["frames"] < 1 or not 0 <= p["phase"] <= 1:
         raise ValueError("frames must be positive and phase must be in [0,1]")
-    info = dict(reference=REFERENCE, mesh_replay="0.2", settings=p, python=platform.python_version(), numpy=np.__version__,
+    info = dict(reference=REFERENCE, mesh_replay="0.3", settings=p, python=platform.python_version(), numpy=np.__version__,
                 script_sha256=sha(Path(__file__)), units="m", blocks=[], snapshots=[],
                 connectivity="pending hole cutting and donor search" if p["overset"] else "not requested",
                 notes=NOTES)
     if p["case"] == "surface":
         info["input_sha256"] = sha(HOME / "surface.xyz")
-    if p["backend"] == "pyhyp":
+    if p["backend"] in ("pyhyp", "mach"):
         import pyhyp
         import cgnsutilities
         info["cgnsutilities"] = cgnsutilities.__version__
         info["pyhyp"] = pyhyp.__version__
         info["extension_sha256"] = sha(Path(pyhyp.__file__).with_name("hyp.so")) if Path(pyhyp.__file__).with_name("hyp.so").exists() else None
+    if p["backend"] == "mach":
+        from mpi4py import MPI
+        if MPI.COMM_WORLD.size > 1:
+            raise ValueError("Run mesh generation in one process before launching the CFD solver")
     blocks = build(p, work)
     names = set()
     for name, group, ref in blocks:
@@ -247,29 +504,40 @@ def generate(p, work):
         names.add(name)
         ref.setflags(write=False)
         info["blocks"].append(dict(name=name, group=group, shape=list(ref.shape[:3])))
+    warp = prepare_mach(p, blocks, work, info) if p["backend"] == "mach" else None
     phases = [p["phase"]] if p["frames"] == 1 else np.linspace(0, 1, p["frames"]).tolist()
     for i, phase in enumerate(phases):
-        arrays, minima = [], []
+        arrays, quality = [], {}
+        deformed = mach_motion(p, blocks, phase, warp) if warp is not None else {}
         for name, group, ref in blocks:
-            x = motion(p, group, ref, phase)
+            x = deformed[name] if name in deformed else motion(p, group, ref, phase)
             if x.shape != ref.shape:
                 raise ValueError("Motion changed block topology")
-            q = min_quality(x)
-            if not q > 0:
-                raise ValueError(f"Failed corner Jacobian check in {name} at phase {phase:g}, minimum {q}")
-            minima.append(q)
+            try:
+                with np.errstate(over="raise", invalid="raise", divide="raise"):
+                    ring = p["backend"] == "mach" and name in {"hub", "duct", "rotor_drum", "stator_drum"}
+                    metrics = quality_metrics(x, wall=ring or has_wall(name))
+            except (ValueError, FloatingPointError) as exc:
+                raise ValueError(f"Frame {i}, {name} at phase {phase:g}, {exc}") from exc
+            q = metrics["min_scaled_jacobian"]
+            if not q > 0 or not metrics["min_corner_determinant_m3"] > 0:
+                raise ValueError(f"Failed corner Jacobian check in {name} at frame {i}, phase {phase:g}, minimum {q}")
+            quality[name] = metrics
             arrays.append(x)
         path = work / f"mesh_{i:03}.xyz"
         write_grid(path, arrays)
-        info["snapshots"].append(dict(phase=phase, file=path.name, sha256=sha(path),
-            min_scaled_jacobian=min(minima), worst_block=blocks[int(np.argmin(minima))][0]))
+        worst = min(quality, key=lambda name: quality[name]["min_scaled_jacobian"])
+        info["snapshots"].append(dict(phase=phase, file=path.name, sha256=sha(path), quality=quality,
+            min_scaled_jacobian=quality[worst]["min_scaled_jacobian"], worst_block=worst))
         frame = info["snapshots"][-1]
         if p["case"] == "gust":
             frame["time_seconds"] = phase * (p["gust_length"] + (p["wings"]-1)*p["spacing"]) / p["speed"]
-        if p["backend"] == "pyhyp":
+        if p["backend"] in ("pyhyp", "mach"):
             cgns = path.with_suffix(".cgns")
             frame["cgns"] = cgns.name
             frame["cgns_coordinates_sha256"] = write_cgns(cgns, {b[0]: b[1] for b in blocks}, arrays)
+    if warp is not None:
+        (work / "idwarp_reference.cgns").unlink()
     (work / "manifest.json").write_text(json.dumps(info, indent=2, allow_nan=False) + "\n")
     return info
 
@@ -278,7 +546,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=HOME / "run")
     ap.add_argument("--check", action="store_true", help="Regenerate and compare to an existing run")
+    if cylinder_euler():
+        ap.add_argument("--simulate", action="store_true", help="Check one saved cylinder and run steady Euler with ADflow")
+        ap.add_argument("--flow-out", type=Path, default=HOME / "flow", help="New solver output directory")
     args = ap.parse_args()
+    simulate = getattr(args, "simulate", False)
+    if simulate:
+        if SETTINGS["frames"] != 1:
+            ap.error("Use one stationary cylinder snapshot for the Euler example")
+        if args.flow_out.exists():
+            ap.error("Choose a fresh --flow-out directory")
+        args.check = True
     out = args.out.resolve()
     if args.check:
         path = out / "manifest.json"
@@ -314,11 +592,16 @@ def main():
         else:
             work.rename(out)
             print("Saved", out)
-        print(len(info["blocks"]), "blocks |", len(info["snapshots"]), "frames | min corner Jacobian",
-              "%.4f" % min(a["min_scaled_jacobian"] for a in info["snapshots"]))
+        print(len(info["blocks"]), "blocks |", len(info["snapshots"]), "frames")
+        print_quality(info["snapshots"])
         print(NOTES)
         if SETTINGS["overset"]:
             print("Overlap placement only. Hole cutting and donor connectivity still required.")
+        if simulate:
+            try:
+                simulate_cylinder(out / info["snapshots"][0]["cgns"], args.flow_out.resolve(), SETTINGS)
+            except (ImportError, ValueError, RuntimeError) as exc:
+                ap.error(str(exc))
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ def build(p, work):
     blocks = [(f"wing_{i+1}", f"flight_{i}", grid.copy()) for i in range(p["wings"])]
     end = (p["wings"] - 1) * p["spacing"]
     span = 1.65 * p["half_span"]
-    blocks.append(("background", "fixed", box((-.75, end + 1., 37), (-span, span, 25), (-.65,.65,15))))
+    blocks.append(("background", "fixed", background(p, (-.75, end + 1., 37), (-span, span, 25), (-.65,.65,15))))
     return blocks
 
 
@@ -32,15 +32,32 @@ def envelope(p, i, phase):
     return float(.5 - .5*np.cos(TAU * u)) if 0 < u < 1 else 0.
 
 
-def motion(p, group, ref, phase):
-    if group == "fixed":
-        return ref
-    i = int(group.split("_")[1])
-    g = envelope(p, i, phase)
-    # Bend and twist in local coordinates, then rigid pitch, heave and placement.
+def elastic(p, ref, g):
     s2 = (ref[..., 1] / p["half_span"])**2
     elastic_axis = .46*p["half_span"]*(np.sqrt(.015+s2)-np.sqrt(.015)) - .12*p["chord"]*(1-.42*s2)
     origin = xyz(elastic_axis, 0., 0.)
     x = rotate(ref - origin, np.deg2rad(p["twist_deg"])*g*s2, axis=1) + origin
     x[..., 2] += g * p["bend"] * s2
+    return x
+
+
+def place(p, x, i, g):
     return rotate(x, np.deg2rad(p["pitch_deg"])*g, axis=1) + [i*p["spacing"], 0., p["heave"]*g]
+
+
+def motion(p, group, ref, phase):
+    if group == "fixed":
+        return ref
+    i = int(group.split("_")[1])
+    g = envelope(p, i, phase)
+    return place(p, elastic(p, ref, g), i, g)
+
+
+def mach_motion(p, blocks, phase, warp):
+    result = {}
+    for i, (name, _, ref) in enumerate(blocks[:p["wings"]]):
+        g = envelope(p, i, phase)
+        # Prescribe bending and twist only on the wall. Apply rigid motion last.
+        volume = warp([elastic(p, ref[:, :, 0], g)])[0] if g else ref
+        result[name] = place(p, volume, i, g)
+    return result
