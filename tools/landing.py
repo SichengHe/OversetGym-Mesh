@@ -47,8 +47,10 @@ def render(data, src):
                   "blend": ROOT / "blender_views" / (stem+".blend")}
         if all(path.is_file() for path in stills.values()):
             evidence[key].update({k: v.relative_to(ROOT).as_posix() for k,v in stills.items()})
+        clip = movie.with_name(f"{key}.mp4")
+        if key in ("gust", "jetfoil") and clip.is_file() and clip.stat().st_size:
+            evidence[key]["blender_video"] = clip.relative_to(ROOT).as_posix()
         if key == "gust":
-            evidence[key]["blender_video"] = movie.relative_to(ROOT).as_posix()
             interactive = movie.with_name("Tandem-3D.html")
             if interactive.is_file():
                 evidence[key]["flight_view"] = interactive.relative_to(ROOT).as_posix()

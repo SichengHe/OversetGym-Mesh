@@ -8,7 +8,8 @@
 
 <p align="center">
   <a href="#try-it">Quick start</a> ·
-  <a href="./media/tandem.mp4?raw=true">Video</a> ·
+  <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
+  <a href="./blender_views/jetfoil.mp4?raw=true">JetFoil video</a> ·
   <a href="./MACH.md">ADflow</a> ·
   <a href="./VERIFICATION.md">Verification</a> ·
   <a href="./mesh-replay/SKILL.md">Skill</a>
@@ -80,9 +81,11 @@ The [MeshReplay skill](./GUIDE.md#ask-for-a-mesh) helps Codex interpret a refere
 
 ### JetFoil from a patent drawing
 
-| Whisper Aero · [US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en) | [JetFoil mesh](./examples/jetfoil/replay.py) · duct cutaway |
+| Whisper Aero · [US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en) | [JetFoil mesh](./examples/jetfoil/replay.py) · Blender cutaway |
 | :---: | :---: |
-| [<img src="./references/jetfoil-patent.png" width="400" alt="Exploded view of a Whisper Aero propulsor">](./references/jetfoil-patent.png) | [<img src="./blender_views/jetfoil.png" width="400" alt="Mesh of the assembled rotor, hub and stator inside a cutaway duct">](./blender_views/jetfoil.png) |
+| [<img src="./references/jetfoil-patent.png" width="400" alt="Exploded view of a Whisper Aero propulsor">](./references/jetfoil-patent.png) | [<img src="./media/jetfoil.webp" width="400" alt="The ducted fan mesh comes together, then the rotor and hub turn past the stationary vanes">](./blender_views/jetfoil.mp4?raw=true) |
+
+[Watch the Blender video (12.5 s)](./blender_views/jetfoil.mp4?raw=true) · [Open the scene](./blender_views/JetFoil.blend) · [Inspect the mesh at 90°](./blender_views/jetfoil.png)
 
 The drawing shows where the hub (205), fan (209) and stator vanes (219A) sit inside one propulsor. The [prompt](./references/jetfoil.txt) sets the blade counts and says which parts rotate. The [script](./examples/jetfoil/replay.py) uses idealized profiles and dimensions.
 

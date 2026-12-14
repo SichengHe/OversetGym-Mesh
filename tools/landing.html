@@ -22,6 +22,11 @@ nav{padding-bottom:14px}.source{width:100%;display:block;border-radius:8px;backg
 #pvRef a{font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none;color:#1454bd;border-radius:7px;padding:9px 12px}
 #pvRef a:hover{text-decoration:underline}
 #pvRef #compareLink{border:1px solid #c6d9ee;background:#fff;color:#194566}
+#fanFilm{width:min(96vw,138vh,1176px);border:0;border-radius:12px;padding:12px;color:inherit}
+#fanFilm::backdrop{background:#0e2035aa}
+#fanFilm form{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#fanFilm video{display:block;width:100%;aspect-ratio:16/9;max-height:76vh;border-radius:6px;background:#142436}
+#fanFilm video[hidden]{display:none}
 #renders{padding:22px 0 24px;border-bottom:1px solid #d6e0ea;scroll-margin-top:15px}
 #renders h2{font-size:20px;margin-bottom:6px}
 #renders .pair{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin-top:15px}
@@ -59,6 +64,11 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <a id="blVideo" target="_blank" rel="noopener" aria-describedby="pvLabel">Blender video ↗</a>
 </div>
 </div>
+<dialog id="fanFilm" aria-labelledby="fanTitle">
+<form method="dialog"><b id="fanTitle">JetFoil · Blender</b><button>Close ×</button></form>
+<video id="fanPlayer" controls playsinline muted autoplay preload="none" aria-label="JetFoil mesh with a rotating hub and blades inside a fixed stator and duct"></video>
+<p id="fanMissing" hidden>Couldn’t load the local video. <a href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/blender_views/jetfoil.mp4?raw=true" target="_blank" rel="noopener">Open the MP4 on GitHub ↗</a></p>
+</dialog>
 <div class="stage">
 <aside>
 <div class="introbox"><div id="tag" class="label"></div><h2 id="title"></h2></div>
@@ -95,6 +105,27 @@ __JETFOIL__
 <div hidden id="prompt"></div><div hidden id="context"></div></main>
 <!--PART-->
 const bench=__EVIDENCE__
+const film=$('fanFilm'),player=$('fanPlayer')
+player.onerror=()=>{
+ if(!player.hasAttribute('src'))return
+ player.hidden=true
+ $('fanMissing').hidden=false
+}
+$('blVideo').onclick=e=>{
+ if(kind!=='jetfoil'||!film.showModal||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ e.preventDefault()
+ const resume=run
+ playMotion(false)
+ film.onclose=()=>{
+   player.removeAttribute('src')
+   player.load()
+   playMotion(resume)
+ }
+ player.hidden=false
+ $('fanMissing').hidden=true
+ film.showModal()
+ player.src=e.currentTarget.href
+}
 const notes={
  cylinder:['The drawing sets the diameter to 1 m.','Assume a uniform 1 m span. Toggle the background grid to compare two layouts.'],
  gust:['Blender shows two flexible wings 0.9 m apart. The gust reaches the second wing 60 ms later.','We prescribe a 15 m/s gust, 13.5 cm of tip bend and 12° of twist.'],
@@ -116,7 +147,8 @@ function showSource(){
  }
  $('pvRef').classList.toggle('off',!q.view&&!q.blender_video&&!q.blend)
  $('pvLabel').textContent='pyHyp reference'+(kind==='gust'?' · elastic':kind==='jetfoil'?' · cutaway':'')
- $('blVideo').textContent=q.flight_view?'Wings + cylinder ↗':'Blender video ↗'
+ $('blVideo').textContent=kind==='jetfoil'?'▶ Blender video':q.flight_view?'Wings + cylinder ↗':'Blender video ↗'
+ $('blVideo').setAttribute('aria-haspopup',kind==='jetfoil'?'dialog':'false')
  for(const [id,src] of [['pv3d',q.view],['blVideo',q.flight_view||q.blender_video]]){
    const link=$(id)
    link.hidden=!src

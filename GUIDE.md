@@ -79,18 +79,35 @@ These commands regenerate `media/tandem.mp4` and the shorter `media/tandem.gif` 
 
 ## Blender visualization
 
-[Watch the gust](blender_views/gust.mp4) · [Tandem wings](blender_views/Tandem.blend) · [JetFoil](blender_views/JetFoil.blend) · [Cylinder comparison](blender_views/Cylinder.blend)
+[Watch JetFoil](blender_views/jetfoil.mp4?raw=true) · [JetFoil scene](blender_views/JetFoil.blend) · [Watch the gust](blender_views/gust.mp4) · [Tandem wings](blender_views/Tandem.blend) · [Cylinder comparison](blender_views/Cylinder.blend)
 
 Open the self-contained scenes in Blender 4.5 LTS. Space plays or pauses the animation. F12 renders the current camera view with Cycles. The desktop viewport uses solid shading for interactive playback.
 
 The wings use 41 verified mesh snapshots as shape keys over frames 1–121. Intermediate frames interpolate linearly. The teal wave shows the prescribed 1−cos gust with an illustrative vertical scale. The thin outer cages show selected grid lines. The JetFoil rotor and hub turn together while the stator and duct stay fixed. The cylinder panels share a spatial scale. All three scenes visualize mesh geometry before hole cutting.
 
-To regenerate after building the reference cases and 41 flight snapshots, run the following from the project folder with Blender and FFmpeg available.
+### Render JetFoil
+
+In [the viewer](oversetgym.html), select **Patent + text / JetFoil** and **Blender video**. Keep the `blender_views` directory next to the HTML file. The first four seconds separate and assemble the components for inspection. The prescribed turn starts at frame 97. Follow the gold blade through one revolution, or jump to frames 97, 145, 193, 241 and 289 in Blender to inspect the five verified positions. The film shows selected surface grid lines and a cutaway of the duct. The background grid is hidden.
+
+Render directly from the bundled scene with Blender 4.5 and FFmpeg with `drawtext` and `libx264`. The optional WebP preview uses `libwebp_anim`. Set `BLENDER` to the executable path if needed. Append `--metal` for Apple GPU rendering.
+
+~~~sh
+python3 tools/jetfoil_movie.py fan.mp4 --preview fan.webp
+~~~
+
+To rebuild the scene from the MACH mesh, first generate the [reference cases](VERIFICATION.md) under `verified/mach`. The Blender script checks the Plot3D file hashes and compares the transformed coordinates of all 78 blocks at each reference position before saving the scene.
+
+~~~sh
+blender -b --factory-startup --python-exit-code 1 -P tools/blender_fan.py
+~~~
+
+### Render the wings and cylinder
+
+After building the reference cases and 41 flight snapshots, run the following from the project folder with Blender and FFmpeg available.
 
 ~~~sh
 blender -b --factory-startup --python-exit-code 1 -P tools/blender_flight.py
 blender -b --factory-startup --python-exit-code 1 -P tools/blender_cylinder.py
-blender -b --factory-startup --python-exit-code 1 -P tools/blender_fan.py
 tools/blender_movie.sh
 ~~~
 

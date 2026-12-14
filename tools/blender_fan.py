@@ -1,16 +1,18 @@
-"""Blender 4.5 LTS, background mode. Render a cutaway of the verified JetFoil grid."""
+"""Build the exploded view and one turn of the verified MACH JetFoil mesh in Blender 4.5."""
 from pathlib import Path
 import hashlib
 import json
 import math
+import os
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-RUN = ROOT / "verified/jetfoil/run"
-OUT = ROOT / "blender_views"
+RUN = ROOT / "verified/mach/jetfoil/run"
+OUT = Path(os.environ.get("JETFOIL_OUT", ROOT / "blender_views")).resolve()
+ASSEMBLED, TURN, FPS = 97, 192, 24
 
 
 def read_grid(manifest, step):
@@ -50,8 +52,8 @@ def object_in(group, name, data, mat=None):
     if mat:
         data.materials.append(mat)
         ob.color = mat.diffuse_color
-    if group == "rotor" and data is not None:
-        ob.parent = spin
+    if group != "studio" and data is not None:
+        ob.parent = carriers["hub" if name.startswith("Hub") else group]
     return ob
 
 
@@ -83,6 +85,9 @@ def lines(group, name, strips, mat, radius):
 
 
 manifest = json.loads((RUN / "manifest.json").read_text())
+assert manifest["settings"]["backend"] == "mach" and len(manifest["blocks"]) == 78
+assert manifest["reference"]["sha256"] == hashlib.sha256(
+    (ROOT / "references/jetfoil-patent.png").read_bytes()).hexdigest()
 grid = read_grid(manifest, 0)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -94,16 +99,32 @@ spin = object_in("rotor", "Rotor | one prescribed turn", None)
 spin.empty_display_size = .15
 spin["Source SHA-256"] = manifest["snapshots"][0]["sha256"]
 spin["Motion"] = "Positive rotation around x. Playback speed is illustrative."
-scene.frame_start, scene.frame_end, scene.render.fps = 1, 121, 24
-for frame, a in [(1, 0.), (121, math.tau)]:
+scene.frame_start, scene.frame_end, scene.render.fps = 1, 300, FPS
+for frame, a in [(ASSEMBLED, 0.), (ASSEMBLED + TURN, math.tau)]:
     spin.rotation_euler.x = a
     spin.keyframe_insert(data_path="rotation_euler", index=0, frame=frame)
 for curve in spin.animation_data.action.fcurves:
     for key in curve.keyframe_points:
         key.interpolation = "LINEAR"
 
+# Translations separate components for inspection only. They vanish before the turn.
+carriers = {}
+for part, offset, start, end in [("hub", -1.36, 23, 93), ("rotor", -.61, 17, 87),
+                                 ("stator", .32, 15, 79), ("fixed", 1.34, 13, 83)]:
+    carrier = object_in("rotor" if part == "hub" else part, part.title()+" | assembly", None)
+    carrier.empty_display_size = .1
+    carriers[part] = carrier
+    if part in ("hub", "rotor"):
+        carrier.parent = spin
+    for frame, x in [(start, offset), (end, 0.)]:
+        carrier.location.x = x
+        carrier.keyframe_insert(data_path="location", index=0, frame=frame)
+scene.timeline_markers.new("Exploded view | illustrative", frame=1)
+for i in range(5):
+    scene.timeline_markers.new(f"Mesh snapshot {i} | {90*i} degrees", frame=ASSEMBLED + i*TURN//4)
+
 bronze = material("Rotor | copper", (.88, .245, .045), .52, .28)
-index = material("Phase marker | amber", (1., .55, .07), .34, .25)
+index = material("Phase marker | amber", (1., .74, .035), .28, .33)
 blue = material("Stator | azure", (.035, .235, .64), .38, .29)
 aqua = material("Hub | teal", (.018, .47, .42), .44, .29)
 steel = material("Duct | satin alloy", (.38, .52, .66), .52, .4)
@@ -119,11 +140,11 @@ for row, metal, wire in [("rotor", bronze, umber), ("stator", blue, ink)]:
             surface(row, name, skin, index if name == "rotor_01" else metal)
             strips.extend(skin[:-1:4])
             strips.extend(skin[:, ::2].swapaxes(0, 1))
-    lines(row, row.title()+" | sampled grid", strips, wire, .00057)
+    lines(row, row.title()+" | sampled grid", strips, wire, .00103)
 
 hub = grid["hub"][:, :, 0]
 surface("rotor", "Hub", hub, aqua)
-lines("rotor", "Hub | wall grid", [*hub[:-1], *hub.swapaxes(0, 1)], ink, .00088)
+lines("rotor", "Hub | wall grid", [*hub[:-1], *hub.swapaxes(0, 1)], ink, .00115)
 surface("rotor", "Rotor drum", grid["rotor_drum"][:, :, 0], aqua)
 # Coincident drums share a short axial overlap. Skip the first stator strip.
 surface("stator", "Stator drum", grid["stator_drum"][:, 1:, 0], blue)
@@ -158,19 +179,47 @@ for name, loc, energy, size, tint in [
     point(object_in("studio", name, lamp), loc)
 
 camera = bpy.data.cameras.new("JetFoil")
-camera.type, camera.ortho_scale = "ORTHO", 3.31
+camera.type = "ORTHO"
 scene.camera = object_in("studio", "JetFoil camera", camera)
-point(scene.camera, (-3.7,-2.65,1.55))
+scene.camera.hide_set(True)
+# Orbit around the shaft with an orthographic lens, then inspect the blade roots.
+aim = object_in("studio", "Camera target", None)
+aim.hide_set(True)
+track = scene.camera.constraints.new("TRACK_TO")
+track.target, track.track_axis, track.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
+wide = ((-2.35, -4.2, 2.05), (-.08, 0., -.04), 4.55)
+normal = ((-3.7, -2.65, 1.55), (0., 0., -.04), 2.99)
+detail = ((-2.48, -4.0, 1.82), (-.04, -.17, .47), 1.72)
+for frame, shot in [(1, wide), (12, wide), (95, normal), (146, normal),
+                    (193, detail), (215, detail), (265, normal), (300, normal)]:
+    scene.camera.location, aim.location, camera.ortho_scale = shot
+    for ob in (scene.camera, aim):
+        ob.keyframe_insert(data_path="location", frame=frame)
+    camera.keyframe_insert(data_path="ortho_scale", frame=frame)
+scene.view_settings.look = "AgX - Medium High Contrast"
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.samples = 6
-scene.cycles.max_bounces = 3
+scene.cycles.max_bounces = 2
 scene.cycles.use_denoising = True
-scene.render.resolution_x, scene.render.resolution_y = 1200, 900
+scene.render.resolution_x, scene.render.resolution_y = 1088, 900
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
-scene.frame_set(31)
-assert abs(spin.rotation_euler.x - math.pi/2) < 1e-5
+# Compare the Blender parent transforms with all the source coordinates, including
+# the omitted background block (identity). No interpolated flow field is implied.
+for step, snap in enumerate(manifest["snapshots"]):
+    phase = snap["phase"]
+    scene.frame_set(ASSEMBLED + round(phase * TURN))
+    expected = read_grid(manifest, step)
+    for block in manifest["blocks"]:
+        name = block["name"]
+        group = "hub" if name == "hub" else block["group"]
+        pose = np.array(carriers[group].matrix_world)
+        actual = grid[name] @ pose[:3, :3].T + pose[:3, 3]
+        np.testing.assert_allclose(actual, expected[name], atol=5e-7, rtol=0)
+    print("Verified mesh transform", scene.frame_current, phase)
+del expected, actual
+scene.frame_set(1)
 for screen in bpy.data.screens:
     for area in screen.areas:
         if area.type == "VIEW_3D":
@@ -181,7 +230,10 @@ for screen in bpy.data.screens:
             space.region_3d.view_perspective = "CAMERA"
             space.region_3d.view_camera_zoom = 11
 OUT.mkdir(exist_ok=True)
+bpy.context.preferences.filepaths.save_version = 0
 scene.render.filepath = "//jetfoil.png"
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/"JetFoil.blend"), relative_remap=False)
-scene.render.filepath = str(OUT/"jetfoil.png")
-bpy.ops.render.render(write_still=True)
+if not os.environ.get("JETFOIL_SCENE_ONLY"):
+    scene.frame_set(ASSEMBLED + TURN//4)
+    scene.render.filepath = str(OUT/"jetfoil.png")
+    bpy.ops.render.render(write_still=True)

@@ -2,6 +2,7 @@
 *.blend binary
 *.png binary
 *.gif binary
+*.webp binary
 *.mp4 binary
 *.xyz -text -diff linguist-generated=true
 *.patch -whitespace
