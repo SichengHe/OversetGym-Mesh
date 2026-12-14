@@ -21,7 +21,7 @@
 Suppose you have a [video of two wings flying through a gust](./references/gust.mp4). What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the generated script](./examples/gust/replay.py). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
 
 <p align="center">
-  <a href="./media/tandem.mp4?raw=true"><img src="./media/tandem.gif" width="800" alt="A rectangular grid slides along the ground through a 30-degree turn beside a fixed cylinder. Two wing meshes pitch and flex inside the moving grid."></a>
+  <a href="./media/tandem.mp4?raw=true"><img src="./media/tandem.gif" width="800" alt="The moving computational domain slides over a fixed ground cylinder during a 30-degree turn. Two wing meshes pitch and flex inside the moving grid."></a>
 </p>
 
 <p align="center">
@@ -29,13 +29,13 @@ Suppose you have a [video of two wings flying through a gust](./references/gust.
   <a href="./GUIDE.md#inspect-the-wing-and-cylinder-meshes">Inspect in 3D</a>
 </p>
 
-*The block slides along the ground and turns 30° while the wings pitch and flex inside it. The full video replays the turn from the moving block and shows a cross-section of the fixed cylinder grid. All motion is prescribed.*
+*The computational domain turns 30° and sweeps over a fixed cylinder. As the wings pitch and flex overhead, the background grid marks nodes inside the cylinder as inactive. The full video shows the same prescribed motion in both reference frames.*
 
 The built-in cases run with **Python and NumPy**. For volume meshing from your own structured surface, you can use [pyHyp](https://github.com/mdolab/pyhyp). Both backends write multiblock Plot3D files. The pyHyp backend also writes CGNS.
 
 ## Try it
 
-After [downloading the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip), open `oversetgym.html` in a browser. You can change the geometry, inspect the grid, and download a standalone script. Open `blender_views/Tandem-3D.html` to orbit the scene above or switch between **Ground** and **Block**.
+After [downloading the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip), open `oversetgym.html` in a browser. You can change the geometry, inspect the grid, and download a standalone script. Open `blender_views/Tandem-3D.html` to orbit the scene above or switch between **Ground** and **Domain**.
 
 To build your first mesh from a terminal on macOS or Linux, run these commands from the repository root.
 
@@ -74,4 +74,4 @@ The [MeshReplay skill](./GUIDE.md#ask-for-a-mesh) helps Codex interpret a refere
 
 Each run records its settings, software versions, file fingerprints, and the minimum scaled Jacobian over all eight corners of every cell in every exported frame. A nonpositive value stops the run. [The verification report](./VERIFICATION.md) also covers first-layer angles, spacing ratios, and CGNS readback.
 
-These checks cover individual grids before overset assembly. Hole cutting, donor search, interpolation, boundary conditions, and a flow solve remain separate steps. The [user guide](./GUIDE.md#scope-and-verification) describes what to check before using a grid in a simulation.
+These checks cover individual grids before overset assembly. The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) includes a cylinder mask. General hole cutting, donor search, interpolation, boundary conditions, and a flow solve remain separate steps. The [user guide](./GUIDE.md#scope-and-verification) describes what to check before using a grid in a simulation.

@@ -86,8 +86,11 @@ export function cylinderScene(blocks,settings){
   // A neutral reference plane, outside the actual component mesh.
   const plane = new T.Mesh(new T.PlaneGeometry(6.3,4.7),new T.MeshBasicMaterial({color:0xe9eff3,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4}))
   plane.rotation.x=-Math.PI/2
-  plane.position.set(.45,base,-.55)
+  plane.position.set(-.435,base,.66)
   ground.add(plane)
-  line(ground,[[-2.7,base,-2.9],[3.6,base,-2.9],[3.6,base,1.8],[-2.7,base,1.8],[-2.7,base,-2.9]],0xc5d2dc)
+  const {x:cx,z:cz}=plane.position
+  const {width,height:depth}=plane.geometry.parameters
+  line(ground,[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>
+    [cx+i*width/2,base,cz+j*depth/2]),0xc5d2dc)
   return {model,cut,ground,center:new T.Vector3(x,base+(height+cap_height)/2,z)}
 }

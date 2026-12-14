@@ -26,9 +26,9 @@ Start with two flying wings. Change the distance between them, switch off the ti
 
 ## Inspect the wing and cylinder meshes
 
-Open the [mesh inspector](blender_views/Tandem-3D.html) in a WebGL 2 browser. It starts paused. **Assembly** shows the moving wing block beside a single fixed ground cylinder. **Cylinder** isolates the actual wall, top and ground faces. **Axial section** cuts the volume through the cylinder axis. Download the local cylinder grid and its script from the side panel.
+Open the [mesh inspector](blender_views/Tandem-3D.html) in a WebGL 2 browser. It starts paused. **Assembly** shows the moving computational domain passing over a fixed ground cylinder. **Cylinder** isolates the actual wall, top and ground faces. **Axial section** cuts the volume through the cylinder axis. Download the local cylinder grid and its script from the side panel.
 
-The [ground cylinder](examples/ground_cylinder/replay.py) is a separate NumPy component with an assumed diameter of 0.53 m and height of 0.62 m. The side has an O-grid with 80 circumferential cells and 24 radial layers. A central square and four curved sectors cover the fluid above the lid. The first cell width is 4 mm on the curved wall and 5 mm normal to the ground and lid. All 13 shared faces match node for node, including the periodic seam. One stationary snapshot contains 100,800 hexahedra in six blocks. Its minimum scaled corner Jacobian is 0.7071. The flat grey plane outside the circular grid is a visual reference. The outer flow domain, hole cutting, donor interpolation and solver boundary conditions remain separate. Wall spacing has not been validated for a particular Reynolds number or target y+.
+The [ground cylinder](examples/ground_cylinder/replay.py) is a separate NumPy component with an assumed diameter of 0.53 m and height of 0.62 m. The side has an O-grid with 80 circumferential cells and 24 radial layers. A central square and four curved sectors cover the fluid above the lid. The first cell width is 4 mm on the curved wall and 5 mm normal to the ground and lid. All 13 shared faces match node for node, including the periodic seam. One stationary snapshot contains 100,800 hexahedra in six blocks. Its minimum scaled corner Jacobian is 0.7071. The flat grey plane outside the circular grid is a visual reference. The moving domain has its own grid and solid mask. The two grids still need overset connectivity and solver boundary conditions. Wall spacing has not been validated for a particular Reynolds number or target y+.
 
 To compare against the included baseline use Python 3.11.15 and NumPy 2.4.3. In another environment run the script with `--out my-run` and repeat with `--check --out my-run`. The manifest records the Python and NumPy versions.
 
@@ -36,11 +36,20 @@ To compare against the included baseline use Python 3.11.15 and NumPy 2.4.3. In 
 python3 examples/ground_cylinder/replay.py --check
 ~~~
 
-The [sliding block](examples/sliding_block/replay.py) is a rigid Cartesian grid of 37 × 25 × 15 nodes with 12,096 hexahedra. Its centre travels 2.25 m along a circular arc and the box turns 30° over 150 ms of prescribed motion. All 925 nodes on the underside slide at z = −1.22 m. The stationary cylinder grid clears the box by at least 0.137 m.
+The [moving computational domain](examples/sliding_block/replay.py) is a rigid Cartesian grid of 37 × 25 × 15 nodes with 12,096 hexahedra. Its centre travels 2.25 m along a circular arc and turns 30° over 150 ms. The 925 nodes on its underside slide at z = −1.22 m. The front boundary crosses the fixed cylinder while the wings pass overhead.
 
-Select **Ground** to watch the turn or **Block** to see the local wing motion. Both views use the same wing grids. The wings rise, pitch and flex relative to the box. The leader reaches peak heave at 45 ms and the follower at 105 ms. Their 60 ms delay comes from the 0.9 m spacing and prescribed 15 m/s gust speed. Playback runs once and stops at the end of the arc.
+| Time | Position of the moving boundary |
+| --- | --- |
+| 19.4 ms | First contact with the outer edge of the cylinder grid |
+| 37.7 ms | First contact with the cylinder wall |
+| 70.7 ms | Entire solid inside the computational domain |
+| 88.0 ms | Entire cylinder grid inside the computational domain |
 
-The sliding block downloads contain only the background grid at the selected time, in ground coordinates in either view. Reproduce the packaged 45 ms sample with `python3 examples/sliding_block/replay.py --check`. Across 41 samples the minimum scaled corner Jacobian of the sliding block was 1.0000. The wing motion and the turn are prescribed. The inspector does not solve fluid or flight dynamics or assemble overset connectivity. The original Blender movie retains its local reference view.
+Select **Ground** to watch the domain move or **Domain** to see the cylinder enter from the left. The wings rise, pitch and flex relative to the domain. The leader reaches peak heave at 45 ms and the follower at 105 ms. Their 60 ms delay comes from the 0.9 m spacing and prescribed 15 m/s gust speed.
+
+Under **Moving domain**, use **Plot3D** and **Mask** to download the grid and node flags at the same instant. Coordinates stay in the ground frame in both views. The grid retains all 13,875 nodes. The headerless ASCII `.iblank` file follows the same order, with i varying fastest and one line for each (j, k) pair. A zero marks a node on or inside the finite cylinder. A one marks every other node. The viewer hides grid edges that intersect the solid. The mask covers the cylinder only. Fringe selection, donor search, interpolation and a flow solve remain separate.
+
+Select **Script** to reproduce both files at the chosen time. Check the packaged 45 ms sample with `python3 examples/sliding_block/replay.py --check`. The [verification report](VERIFICATION.md#moving-domain) compares the browser exports with NumPy. The original Blender movie retains its local wing view.
 
 To rebuild the offline view from `Tandem.blend`, use Blender 4.5 LTS and Node.js 22. Set `BLENDER` to the executable path if it is outside the usual locations.
 
@@ -50,6 +59,8 @@ npm ci
 npm test
 npm run build
 ~~~
+
+For changes to the domain or viewer alone, `npm run build -- --reuse-wings` reuses the embedded wing data from the existing HTML file and skips the Blender export.
 
 ### Record the video
 

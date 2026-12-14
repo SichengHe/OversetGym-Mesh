@@ -13,8 +13,15 @@
     "top_z": 0.65,
     "half_span": 1.2,
     "pivot_x": 0.575,
-    "start_x": 1.7,
-    "start_y": 0.18,
+    "start_x": 0.85,
+    "start_y": -1.12,
+    "cylinder": {
+      "x": -1.32,
+      "y": -1.1,
+      "radius": 0.265,
+      "ground_z": -1.22,
+      "height": 0.62
+    },
     "arc_length": 2.25,
     "turn_deg": 30.0,
     "phase": 0.3,
@@ -22,7 +29,7 @@
   },
   "python": "3.11.15",
   "numpy": "2.4.3",
-  "script_sha256": "88c710572f24ffb723738ef9a0158167743cf97726d297facb40dadf54166596",
+  "script_sha256": "3ec9b5b4a13b1ec5920611af79f37260c8aeee92f553463ae788a6418e4b006e",
   "units": "m",
   "blocks": [
     {
@@ -39,12 +46,15 @@
     {
       "phase": 0.3,
       "file": "mesh_000.xyz",
-      "sha256": "ab11f44488064a4f7b77c15ab5f30724caf625b3db8f593d8a137f85e3cbff57",
-      "min_scaled_jacobian": 0.9999999999999997,
+      "sha256": "68620f59eeff5d87edfa9fa38b8576cfbb3e70dbbc69fbad1d0ab653a1801ade",
+      "iblank": "mesh_000.iblank",
+      "iblank_sha256": "eaed5ecb7913523f68cd47e732c285b2498169d14e59ec6862d5ae8106934a75",
+      "blanked_nodes": 35,
+      "min_scaled_jacobian": 0.9999999999999998,
       "worst_block": "background"
     }
   ],
-  "connectivity": "pending hole cutting and donor search",
-  "notes": "Rigid sliding background only. The box follows a circular arc at ground level. Its base slides and turns in the ground plane. Heights remain unchanged. Wings, cylinder, boundary tags and flow solution are separate.",
+  "connectivity": "solid nodes blanked, fringe and donor search pending",
+  "notes": "The moving domain sweeps over a fixed cylinder. The Plot3D grid keeps every node. The ASCII .iblank file lists nodes in i-fastest order with 0 on or inside the solid and 1 elsewhere. Fringe selection, donor interpolation and a flow solve remain separate.",
   "cells": 12096
 }

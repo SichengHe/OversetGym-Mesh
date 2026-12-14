@@ -23,7 +23,7 @@ try {
   await page.waitForSelector('#loading', {state: 'hidden', timeout: 15000})
   await page.addStyleTag({content: `
     aside, nav, .tools, footer, #hint, #caption { display: none !important }
-    header { padding: 16px 30px; font-size: 21px; font-weight: 550 }
+    header { display:grid; grid-template-columns:1fr auto 1fr; padding: 16px 30px; font-size: 21px; font-weight: 550 }
     header b { font-size: 26px }
     header output { font: 19px ui-monospace, monospace; color: #006e75 }
     .legend { font-size: 18px; gap: 24px; border-radius: 4px; padding: 4px 7px }
@@ -40,7 +40,7 @@ try {
       if (ms != null) {
         get('phase').value = ms
         get('phase').dispatchEvent(new Event('input'))
-        get('readout').textContent = get('time').value + '  ·  ' + get('turnNow').value
+        get('readout').textContent = get('time').value + '  ·  ' + get('turnNow').value + '  ·  ' + get('blanked').value + ' blanked nodes'
       }
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
     }, ms)
@@ -49,7 +49,7 @@ try {
   async function* capture() {
     for (const [id, title, note] of [
       ['groundFrame', 'Ground frame', ''],
-      ['boxFrame', 'Moving block frame', ''],
+      ['boxFrame', 'Moving domain frame', ''],
       ['cylinder', 'Ground cylinder', '100,800 cells'],
       ['section', 'Axial section', '4 mm at side wall']
     ]) {

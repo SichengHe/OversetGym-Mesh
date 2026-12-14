@@ -12,8 +12,9 @@ SETTINGS = {
     "top_z": 0.65,
     "half_span": 1.20,
     "pivot_x": 0.575,
-    "start_x": 1.70,
-    "start_y": 0.18,
+    "start_x": 0.85,
+    "start_y": -1.12,
+    "cylinder": {"x": -1.32, "y": -1.10, "radius": 0.265, "ground_z": -1.22, "height": 0.62},
     "arc_length": 2.25,
     "turn_deg": 30.0,
     "phase": 0.3,
@@ -36,9 +37,10 @@ except ModuleNotFoundError:
 HOME = Path(__file__).resolve().parent
 
 
-NOTES = ("Rigid sliding background only. The box follows a circular arc at ground level. "
-         "Its base slides and turns in the ground plane. Heights remain unchanged. "
-         "Wings, cylinder, boundary tags and flow solution are separate.")
+NOTES = ("The moving domain sweeps over a fixed cylinder. The Plot3D grid keeps every node. "
+         "The ASCII .iblank file lists nodes in i-fastest order with 0 on or inside the "
+         "solid and 1 elsewhere. Fringe selection, donor interpolation and a flow solve "
+         "remain separate.")
 
 
 def build(p, work):
@@ -107,6 +109,28 @@ def write_grid(path, blocks):
                 print(" ".join("%.15e" % v for v in flat[i:i+6]), file=f)
 
 
+def cylinder_mask(grid, cylinder):
+    """Classify nodes in ground coordinates, including the cylinder base and lid."""
+    if cylinder["radius"] <= 0 or cylinder["height"] <= 0:
+        raise ValueError("Cylinder radius and height must be positive")
+    x, y, z = np.moveaxis(grid, -1, 0)
+    r2 = (x - cylinder["x"])**2 + (y - cylinder["y"])**2
+    base = cylinder["ground_z"]
+    solid = (r2 <= cylinder["radius"]**2) & (z >= base) & (z <= base + cylinder["height"])
+    return (~solid).astype(np.uint8)
+
+
+def write_iblank(path, blocks, cylinder):
+    """Write one row per (j,k), following the Plot3D block and node order."""
+    blanked = 0
+    with path.open("w", encoding="ascii", newline="\n") as f:
+        for grid in blocks:
+            mask = cylinder_mask(grid, cylinder)
+            blanked += mask.size - np.count_nonzero(mask)
+            np.savetxt(f, mask.transpose(2, 1, 0).reshape(-1, mask.shape[0]), fmt="%d")
+    return int(blanked)
+
+
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -118,7 +142,7 @@ def generate(p, work):
         raise ValueError("frames must be positive and phase must be in [0,1]")
     info = dict(mesh_replay="0.2", settings=p, python=platform.python_version(), numpy=np.__version__,
                 script_sha256=sha(Path(__file__)), units="m", blocks=[], snapshots=[],
-                connectivity="pending hole cutting and donor search" if p["overset"] else "not requested",
+                connectivity="solid nodes blanked, fringe and donor search pending" if p["overset"] else "not requested",
                 notes=NOTES)
     blocks = build(p, work)
     names = set()
@@ -143,7 +167,10 @@ def generate(p, work):
             arrays.append(x)
         path = work / f"mesh_{i:03}.xyz"
         write_grid(path, arrays)
+        iblank = path.with_suffix(".iblank")
+        blanked = write_iblank(iblank, arrays, p["cylinder"])
         info["snapshots"].append(dict(phase=phase, file=path.name, sha256=sha(path),
+            iblank=iblank.name, iblank_sha256=sha(iblank), blanked_nodes=blanked,
             min_scaled_jacobian=min(minima), worst_block=blocks[int(np.argmin(minima))][0]))
     (work / "manifest.json").write_text(json.dumps(info, indent=2, allow_nan=False) + "\n")
     return info
@@ -178,17 +205,17 @@ def main():
             if info != baseline:
                 ap.error("Replay differs in settings, environment, source or coordinates")
             for frame in info["snapshots"]:
-                if sha(out / frame["file"]) != frame["sha256"]:
-                    ap.error("Stored mesh has changed: " + frame["file"])
-            print("PASS  Manifest and all mesh fingerprints match")
+                for key, digest in [("file", "sha256"), ("iblank", "iblank_sha256")]:
+                    saved = out / frame[key]
+                    if not saved.is_file() or sha(saved) != frame[digest]:
+                        ap.error(f"Missing or modified file {saved.name}")
+            print("PASS  Manifest, mesh and node mask fingerprints match")
         else:
             work.rename(out)
             print("Saved", out)
         print(len(info["blocks"]), "blocks |", len(info["snapshots"]), "frames | min corner Jacobian",
               "%.4f" % min(a["min_scaled_jacobian"] for a in info["snapshots"]))
         print(NOTES)
-        if SETTINGS["overset"]:
-            print("Overlap placement only. Hole cutting and donor connectivity still required.")
 
 
 if __name__ == "__main__":

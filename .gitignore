@@ -10,3 +10,4 @@ verified/
 !examples/ground_cylinder/run/mesh_000.xyz
 !examples/sliding_block/run/manifest.json
 !examples/sliding_block/run/mesh_000.xyz
+!examples/sliding_block/run/mesh_000.iblank

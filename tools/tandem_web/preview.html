@@ -80,11 +80,11 @@ label output{color:#006269;width:34px}
 <dt>Side spacing</dt><dd id="radial"></dd>
 <dt>Top &amp; base spacing</dt><dd id="vertical"></dd></dl></section>
 <div class="row"><a id="downloadMesh" download="mesh_000.xyz">Plot3D ↓</a><a id="downloadScript" download="replay.py">replay.py ↓</a></div>
-<section id="attitude"><h2>Sliding block</h2><p>37 × 25 × 15 nodes</p>
-<dl><dt>Base height</dt><dd>z = −1.22 m</dd></dl>
-<dl><dt>Distance</dt><dd><output id="distance">0 m</output></dd><dt>Turn</dt><dd><output id="turnNow">0°</output></dd></dl>
-<div class="row"><a id="blockMesh" href="#" download="wing_block.xyz">Plot3D ↓</a><a id="blockScript" href="#" download="replay_block.py">replay.py ↓</a></div></section>
-<section id="meshNote"><p>Overset connectivity and boundary conditions are pending.</p></section>
+<section id="attitude"><h2>Moving domain</h2><p>37 × 25 × 15 nodes</p>
+<dl><dt>Distance</dt><dd><output id="distance">0 m</output></dd><dt>Turn</dt><dd><output id="turnNow">0°</output></dd>
+<dt>Blanked nodes</dt><dd><output id="blanked">0</output></dd></dl>
+<div class="row"><a id="blockMesh" href="#" download="wing_block.xyz">Plot3D ↓</a><a id="blockMask" href="#" download="wing_block.iblank" title="Node mask in Plot3D order. 0 inside the cylinder, 1 elsewhere.">Mask ↓</a><a id="blockScript" href="#" download="replay_block.py">Script ↓</a></div></section>
+<section id="meshNote"><p>Nodes inside the solid are blanked. Donor interpolation and boundary conditions are pending.</p></section>
 </aside>
 <div class="stage">
 <canvas aria-label="Structured mesh of the ground-mounted cylinder and two flexible wings"></canvas>
@@ -97,7 +97,7 @@ label output{color:#006269;width:34px}
 <input id="phase" type="range" min="0" max="150" step="0.1" value="0" aria-label="Time in milliseconds"><output id="time" for="phase">0.0 ms</output></div>
 <div class="params" role="group" aria-label="Reference frame"><span>View from</span>
 <button id="groundFrame" aria-pressed="true">Ground</button>
-<button id="boxFrame" aria-pressed="false">Block</button></div></footer>
+<button id="boxFrame" aria-pressed="false">Domain</button></div></footer>
 <script id="blockReplay" type="application/octet-stream">__BLOCK_REPLAY__</script>
 <script id="mesh" type="application/octet-stream">__MESH__</script>
 <script id="manifest" type="application/json">__MANIFEST__</script>

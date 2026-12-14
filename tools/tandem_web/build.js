@@ -31,9 +31,19 @@ const temp = mkdtempSync(join(tmpdir(), 'tandem-web-'))
 try {
   const component = cylinderComponent(join(here, '../../examples/ground_cylinder'))
   const file = join(temp, 'scene.glb')
-  execFileSync(blender, ['-b', '--factory-startup', '--disable-autoexec',
-    join(views, 'Tandem.blend'), '--python-exit-code', '1', '-P', join(here, 'export.py'),
-    '--', file], {stdio:'inherit'})
+  let glb
+  if(process.argv.includes('--reuse-wings')){
+    // Keep the existing 41 wing shapes when only the domain or viewer changes.
+    const page=readFileSync(join(views,'Tandem-3D.html'),'utf8')
+    glb=page.match(/<script id="data" type="application\/octet-stream">([\w+/=]+)<\/script>/)?.[1]
+    if(!glb || Buffer.from(glb.slice(0,8),'base64').toString('ascii',0,4)!=='glTF')
+      throw Error('No embedded wing scene. Run npm run build to export from Blender.')
+  }else{
+    execFileSync(blender, ['-b', '--factory-startup', '--disable-autoexec',
+      join(views, 'Tandem.blend'), '--python-exit-code', '1', '-P', join(here, 'export.py'),
+      '--', file], {stdio:'inherit'})
+    glb=readFileSync(file).toString('base64')
+  }
   const result = await build({absWorkingDir: here, entryPoints:['preview.js'],
     bundle:true, minify:true, write:false, format:'iife', target:'es2021'})
   const js = result.outputFiles[0].text
@@ -43,7 +53,7 @@ try {
     .replace('__MESH__', () => component.mesh)
     .replace('__MANIFEST__', () => component.metadata)
     .replace('__REPLAY__', () => component.script)
-    .replace('__GLB__', () => readFileSync(file).toString('base64'))
+    .replace('__GLB__', () => glb)
     .replace('__JS__', () => '/*\n' + license + '*/\n' + js.replaceAll('</script', '<\\/script'))
   writeFileSync(join(views, 'Tandem-3D.html'), html)
 } finally {

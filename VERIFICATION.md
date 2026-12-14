@@ -39,3 +39,13 @@ PyVista 0.46.4 and VTK 9.5.2 rendered the reference wall grids, collar surfaces,
 ## Blender
 
 The Blender 4.5.17 scene was reopened and evaluated at all 41 source times for both wing walls. The maximum absolute coordinate difference relative to the original Plot3D output was 1.76 × 10⁻⁷ m or less. The native animation lasts 121 frames at 24 fps. The MP4 preview shows the 41 source snapshots at 8 fps. The front and rear wings reach peak response at 45 ms and 105 ms respectively.
+
+## Moving domain
+
+The 37 × 25 × 15 grid sweeps over the stationary cylinder. At 41 equally spaced times the minimum scaled corner Jacobian of the moving grid was 1.0000. The viewer tests compare every node flag against the cylinder equation in ground coordinates. Contact times in the [guide](GUIDE.md#inspect-the-wing-and-cylinder-meshes) describe the geometric boundary. The first grid node can enter the solid slightly later.
+
+| Time (ms) | 0 | 45 | 75 | 105 | 150 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Inactive nodes | 0 | 35 | 140 | 150 | 145 |
+
+At these five times, the Ground and Domain views exported identical grids and masks. NumPy reproduced the masks byte for byte and the maximum absolute coordinate difference was less than 1.4 × 10⁻¹⁵ m. The cylinder mask alone does not establish overset connectivity.

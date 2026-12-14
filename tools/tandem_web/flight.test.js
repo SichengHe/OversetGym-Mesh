@@ -3,7 +3,7 @@ import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {parseGrid, cylinderScene} from './cylinder.js'
 import * as T from 'three'
-import {groundGrid,plot3d,SIZE,createRig,setPose,GUST_MS,GROUND_Y,HALF_HEIGHT,HALF_SPAN,TURN,ARC_LENGTH,PIVOT,setFrame} from './flight.js'
+import {groundGrid,plot3d,SIZE,createRig,setPose,GUST_MS,GROUND_Y,HALF_HEIGHT,HALF_SPAN,HALF_LENGTH,PIVOT,setFrame,cylinderCut,addBlock,iblank} from './flight.js'
 
 const folder=new URL('../../examples/ground_cylinder/run/',import.meta.url)
 const manifest=JSON.parse(readFileSync(new URL('manifest.json',folder),'utf8'))
@@ -44,6 +44,8 @@ test('The default browser export and NumPy replay agree',()=>{
   const actual=parse(plot3d(xyz)), reference=parse(baseline)
   assert.equal(actual.length,reference.length)
   assert.ok(actual.every((value,i)=>Math.abs(value-reference[i])<1e-12))
+  const mask=readFileSync(new URL('../../examples/sliding_block/run/mesh_000.iblank',import.meta.url),'utf8')
+  assert.equal(iblank(cylinderCut(rig,p).mask),mask)
 })
 
 test('Rigid arc motion keeps the grid level, orthogonal and on the ground',()=>{
@@ -73,12 +75,38 @@ test('Rigid arc motion keeps the grid level, orthogonal and on the ground',()=>{
   }
 })
 
-test('The curved path clears the full cylinder grid at every angle',()=>{
-  // The whole prism is inside the swept outer circle around the turn centre.
-  const r=ARC_LENGTH/TURN
-  const centreDistance=Math.hypot(p.x-1.70,p.y-(.18+r))
-  const outerRadius=Math.hypot(1.325,r+HALF_SPAN)
-  assert.ok(centreDistance-outerRadius-p.outer_radius>.137)
+test('The moving domain sweeps over the wall and encloses the full cylinder grid',()=>{
+  const rig=createRig(new T.Group())
+  const at=ms=>{setPose(rig,ms);return cylinderCut(rig,p)}
+  assert.ok(at(0).x+p.outer_radius < -HALF_LENGTH)
+  assert.equal(at(37.6).state,'Outside')
+  assert.equal(at(37.8).state,'Entering')
+  assert.equal(at(70.6).state,'Entering')
+  assert.equal(at(70.7).state,'Inside')
+  for(let ms=88.1;ms<=150;ms+=.1){
+    const {x,y}=at(ms)
+    assert.ok(Math.abs(x)+p.outer_radius<HALF_LENGTH)
+    assert.ok(Math.abs(y)+p.outer_radius<HALF_SPAN)
+  }
+  assert.ok(p.ground_z+p.height+p.cap_height<HALF_HEIGHT)
+  assert.deepEqual([0,45,75,105,150].map(ms=>at(ms).blanked),[0,35,140,150,145])
+})
+
+test('All domain nodes match the ground-coordinate solid test, and blanked edges stay hidden',()=>{
+  const rig=createRig(new T.Group()),domain=addBlock()
+  for(let frame=0;frame<=40;frame++){
+    setPose(rig,frame*GUST_MS/40)
+    const xyz=groundGrid(rig)
+    const {mask}=domain.update(rig,p)
+    for(let i=0;i<mask.length;i++){
+      const x=xyz[3*i],y=xyz[3*i+1],z=xyz[3*i+2]
+      const solid=Math.hypot(x-p.x,y-p.y)<=p.radius && z>=p.ground_z && z<=p.ground_z+p.height
+      assert.equal(mask[i],solid?0:1)
+    }
+    for(const {geometry:g} of domain.block.children){
+      for(let k=0;k<g.drawRange.count;k++)assert.equal(mask[g.index.array[k]],1)
+    }
+  }
 })
 
 test('The block view preserves the wing offset and ground-coordinate export',()=>{

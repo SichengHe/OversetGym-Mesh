@@ -2,7 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {parseGrid,cylinderScene} from './cylinder.js'
-import {addBlock,createRig,setPose,setFrame,groundGrid,plot3d,GUST_MS} from './flight.js'
+import {addBlock,createRig,setPose,setFrame,groundGrid,plot3d,iblank,GUST_MS} from './flight.js'
 
 const $=id=>document.getElementById(id)
 const decode=id=>Uint8Array.from(atob($(id).textContent.trim()),v=>v.charCodeAt(0))
@@ -67,11 +67,11 @@ async function loadWings(){
   if(meshes.length!==8||!wave||!slice||gusts.length!==3)throw Error('Incomplete wing export')
   // Draw the full rectangular block instead of the single Blender slice.
   slice.removeFromParent()
-  const block=addBlock()
+  const {block,update:cutDomain}=addBlock()
   formation.add(block)
   grids.push(block)
   wave.visible=false
-  return {formation,grids,wave,block,update(ms){
+  return {formation,grids,wave,cutDomain,update(ms){
     for(const update of meshes)update(ms/3.75)
     wave.position.x=ms*.015
   }}
@@ -95,9 +95,16 @@ async function start(){
   scene.add(world)
   world.add(c.model,c.cut,c.ground,wing.formation)
 
-  let ms=0,playing=false,mode='assembly',dirty=true,follow=false
+  let ms=0,playing=false,mode='assembly',dirty=true,follow=false,cut
+  function domainCaption(){
+    const label=follow?'Domain frame':'Ground frame'
+    $('caption').textContent=label+'  ·  Cylinder '+cut.state.toLowerCase()+' the domain'
+  }
   function pose(){
     const {turn,travel}=setPose(wing.formation,ms)
+    cut=wing.cutDomain(wing.formation,c.settings)
+    $('blanked').value=String(cut.blanked)
+    domainCaption()
     setFrame(world,wing.formation,follow&&mode==='assembly')
     $('turnNow').value=turn.toFixed(1)+'°'
     $('distance').value=(Math.round((travel+1e-12)*100)/100).toFixed(2)+' m'
@@ -119,7 +126,7 @@ async function start(){
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
     const aspect=w/h
-    const hh=mode==='assembly'?(follow?Math.max(2.18,2.15/aspect):Math.max(2.42,3.24/aspect)):
+    const hh=mode==='assembly'?(follow?Math.max(2.18,2.60/aspect):Math.max(2.42,3.24/aspect)):
       mode==='cylinder'?Math.max(.73,.70/aspect):Math.max(.50,.67/aspect)
     camera.left=-hh*aspect
     camera.right=hh*aspect
@@ -134,12 +141,12 @@ async function start(){
     setFrame(world,wing.formation,follow&&all)
     $('groundFrame').setAttribute('aria-pressed',!follow)
     $('boxFrame').setAttribute('aria-pressed',follow)
-    $('caption').textContent=all?(follow?'Wing motion relative to the block':'Sliding block · 30° turn'):section?
-      'Axial section   ·   y = '+c.settings.y.toFixed(2)+' m':'Wall, cap and ground mesh'
+    if(all)domainCaption()
+    else $('caption').textContent=section?'Axial section   ·   y = '+c.settings.y.toFixed(2)+' m':'Wall, cap and ground mesh'
     $('hint').textContent=section?'Right-drag to pan · Scroll to zoom':'Drag to orbit · Scroll to zoom'
     orbit.enableRotate=!section
     orbit.maxPolarAngle=section?Math.PI:Math.PI*.495
-    const target=follow?new T.Vector3(0,-.42,0):new T.Vector3(.43,-.31,-.31)
+    const target=follow?new T.Vector3(-.18,-.38,0):new T.Vector3(-.34,-.31,.94)
     orbit.target.copy(all?target:c.center)
     if(mode==='cylinder')orbit.target.y-=.17
     const angle=all?new T.Vector3(1.15,2.45,3.45):new T.Vector3(1.65,2.65,3.18)
@@ -184,6 +191,10 @@ async function start(){
   $('blockMesh').onclick=()=>{
     playback(false)
     download('blockMesh',plot3d(groundGrid(wing.formation)))
+  }
+  $('blockMask').onclick=()=>{
+    playback(false)
+    download('blockMask',iblank(cut.mask))
   }
   $('blockScript').onclick=()=>{
     playback(false)
