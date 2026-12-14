@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mesh-replay" / "scripts"))
 from mesh import recipe, reference_note
 from sources import REFERENCES
-from landing import render
+from landing import render, with_jetfoil
 
 
 def pack(x):
@@ -64,6 +64,6 @@ with tempfile.TemporaryDirectory() as td:
             for mode in ["numpy", "mach"]}
     src = (ROOT / "tools" / "viewer.html").read_text()
     payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    (ROOT / "index.html").write_text(src.replace("__MESH_DATA__", payload))
+    (ROOT / "index.html").write_text(with_jetfoil(src).replace("__MESH_DATA__", payload))
     if (ROOT/'verified'/'mach').is_dir():
         render(data, src)

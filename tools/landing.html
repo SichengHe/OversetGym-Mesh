@@ -6,7 +6,6 @@ nav{padding-bottom:14px}.source{width:100%;display:block;border-radius:8px;backg
 @media(min-width:721px){.stage:has(#movie:not(.off)){grid-template-columns:minmax(278px,38%) minmax(0,1fr)}}
 @media(max-width:720px){aside:has(#movie:not(.off)){display:flex}aside #movie{width:100%}}
 #sourceLink{color:#1454bd;text-decoration:none}#sourceLink:hover{text-decoration:underline}
-blockquote{margin:0;font-size:18px;line-height:1.45;color:#1b3a62;padding:18px;border-left:3px solid #4581d5}
 #evidence{font-size:13px;color:#385064}#assume{font-size:13px;line-height:1.4}#facts{margin:0;gap:18px;justify-content:flex-start}.drawing{min-height:318px}
 .export{display:flex;align-items:center;gap:19px;grid-column:1/-1;border-top:1px solid #dee6ee;padding:14px 20px}.export .seg{margin-top:2px;min-width:190px}
 #detail{margin:0;max-width:260px}#download{white-space:nowrap;flex-shrink:0;margin:0;padding:10px 16px}.spacer{flex:1}
@@ -44,7 +43,7 @@ blockquote{margin:0;font-size:18px;line-height:1.45;color:#1b3a62;padding:18px;b
 aside .source{grid-column:1;grid-row:1/3}aside .introbox{grid-column:2;grid-row:1}aside .bodycopy{grid-column:2;grid-row:2}
 aside h2{font-size:17px}aside .options{grid-column:1/-1;display:flex;align-items:center;gap:13px;justify-content:space-between}.options .seg{margin:0;min-width:175px}
 aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
-#evidence,#assume{font-size:12px}#assume{margin-top:4px}.desc{border:none;padding-top:0}blockquote{font-size:13px;padding:8px}.report{gap:10px}.report small{font-size:11px}.report b{font-size:18px}
+#evidence,#assume{font-size:12px}#assume{margin-top:4px}.desc{border:none;padding-top:0}.report{gap:10px}.report small{font-size:11px}.report b{font-size:18px}
 #sample{grid-column:1/-1}#download{width:100%}.intro p{font-size:14px}nav button{font-size:13px;padding:8px 10px}#detail{max-width:140px;font-size:11px}#hint{max-width:none}header .minor{font-size:11px}.drawing{min-height:280px}.export{padding:12px}.spacer{display:none}.export .seg{min-width:135px}}
 <!--PART-->
 <main>
@@ -52,7 +51,7 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <section class="intro"><h1>From <em>images, video or text</em> to CFD meshes.</h1>
 <p>Build a volume mesh with MACH-Aero. Check every cell and keep the Python script that made it.</p></section>
 <div class="examples">
-<nav aria-label="Source examples"><button data-case="cylinder">Image <span> / Cylinder</span></button><button data-case="gust">Video <span> / Wings in a gust</span></button><button data-case="jetfoil">Text <span> / JetFoil</span></button></nav>
+<nav aria-label="Source examples"><button data-case="cylinder">Image <span> / Cylinder</span></button><button data-case="gust">Video <span> / Wings in a gust</span></button><button data-case="jetfoil">Patent + text <span> / JetFoil</span></button></nav>
 <div id="pvRef" class="off">
 <span id="pvLabel">pyHyp reference</span>
 <a id="compareLink" href="#renders" hidden>Compare views ↓</a>
@@ -65,7 +64,7 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <div class="introbox"><div id="tag" class="label"></div><h2 id="title"></h2></div>
 <video id="movie" class="source" controls loop muted playsinline preload="auto" data-frames="41" src="data:video/mp4;base64,__VIDEO__" aria-label="Blender animation of two flexible wings in a prescribed gust"></video>
 <img id="sketch" class="source off" alt="Dimensioned circular section, diameter one metre" src="data:image/svg+xml;base64,__IMAGE__"/>
-<blockquote id="request" class="source off">“__PROMPT__”</blockquote>
+__JETFOIL__
 <div class="bodycopy"><p id="evidence"></p><p id="assume" class="desc"></p></div>
 <div class="options"><div class="label" id="setting"></div><div id="switch" class="seg"><button></button><button></button></div></div>
 </aside>
@@ -99,7 +98,7 @@ const bench=__EVIDENCE__
 const notes={
  cylinder:['The drawing sets the diameter to 1 m.','Assume a uniform 1 m span. Toggle the background grid to compare two layouts.'],
  gust:['Blender shows two flexible wings 0.9 m apart. The gust reaches the second wing 60 ms later.','We prescribe a 15 m/s gust, 13.5 cm of tip bend and 12° of twist.'],
- jetfoil:['The request sets the blade counts and which parts turn.','We use idealized profiles and prescribe one revolution. The cutaway only changes the view.']}
+ jetfoil:[info.jetfoil[2],'The drawing gives the layout. The prompt sets the blade counts. Profiles and dimensions are idealized.']}
 let url,keyUsed
 function showSource(){
  const key=kind==='cylinder'&&flag?'overlap':kind,q=bench[key]
@@ -124,7 +123,7 @@ function showSource(){
    if(src)link.setAttribute('href',src)
    else link.removeAttribute('href')
  }
- for(const [id,k] of [['movie','gust'],['sketch','cylinder'],['request','jetfoil']])$(id).classList.toggle('off',kind!==k)
+ for(const [id,k] of [['movie','gust'],['sketch','cylinder']])$(id).classList.toggle('off',kind!==k)
  $('sourceLink').hidden=kind!=='gust'
  $('evidence').textContent=notes[kind][0]
  $('assume').textContent=kind==='gust'&&!flag?'The mesh now shows pitch and heave only. The video keeps the flexible wings for comparison.':notes[kind][1]

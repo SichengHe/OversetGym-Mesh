@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,15 @@ class MeshTests(unittest.TestCase):
                 np.testing.assert_allclose(y[...,2], x[...,1], atol=1e-14)
             else:
                 np.testing.assert_array_equal(y, x)
+
+    def test_jetfoil_reference(self):
+        sources = runpy.run_path(str(ROOT / "tools/sources.py"))
+        ref = reference_note(*sources["REFERENCES"]["jetfoil"])
+        self.assertEqual(ref["kind"], "image")
+        self.assertIn(sources["JETFOIL_PATENT"], ref["observed"])
+        self.assertIn(sources["JETFOIL_PROMPT"], ref["assumed"])
+        example = runpy.run_path(str(ROOT / "examples/jetfoil/replay.py"))
+        self.assertEqual(example["REFERENCE"], ref)
 
     def test_multimodal_provenance(self):
         for kind, name, case in [("image", "cylinder.svg", "cylinder"),

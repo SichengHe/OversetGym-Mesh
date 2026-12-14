@@ -9,7 +9,7 @@ SETTINGS = {
     "phase": 0.1,
     "frames": 1,
 }
-REFERENCE = {'kind': 'text', 'sha256': '8d9aaa62328e3833f11d87855edbab4c1d9acf6fdb52862ef6309ccc13df0e97', 'observed': '45 rotating blades and 28 stationary vanes. Hub rotates with the rotor.', 'assumed': 'Idealized blade, duct and drum geometry. One prescribed turn with no measured rotation rate.'}
+REFERENCE = {'kind': 'image', 'sha256': 'ee29e4e067a6da580a0f045c1978d01554f06bddb44abf1bfffbba42251a226a', 'observed': 'Whisper Aero, US 12,291,977 B2, cover drawing (Fig. 2A). Hub 205, fan 209, housing 217 and stator vanes 219A. https://patents.google.com/patent/US12291977B2/en', 'assumed': 'Prompt: Mesh a ducted fan with 45 rotating blades and 28 stationary vanes. Turn the hub with the rotor and keep the duct fixed. Profiles and dimensions are idealized. One prescribed revolution.'}
 
 import argparse
 import hashlib
@@ -292,6 +292,9 @@ def prepare_mach(p, blocks, work, info):
 
 
 
+# Layout of one propulsor in Whisper Aero's US 12,291,977 B2, Fig. 2A
+# https://patents.google.com/patent/US12291977B2/en
+# The example sets the blade counts, dimensions and motion.
 NOTES = "Idealized JetFoil layout. Open blade ends, annular drum and duct blocks. No production geometry or interfaces."
 
 

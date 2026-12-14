@@ -1,5 +1,8 @@
 {"overset": True, "blades": 45, "vanes": 28, "layers": 12, "phase": 0.1, "frames": 1}
 # ---
+# Layout of one propulsor in Whisper Aero's US 12,291,977 B2, Fig. 2A
+# https://patents.google.com/patent/US12291977B2/en
+# The example sets the blade counts, dimensions and motion.
 NOTES = "Idealized JetFoil layout. Open blade ends, annular drum and duct blocks. No production geometry or interfaces."
 
 

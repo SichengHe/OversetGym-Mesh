@@ -73,10 +73,18 @@ This lightweight preview uses analytic layers and prescribed motion, and writes 
 | --- | --- | --- |
 | [A dimensioned sketch](./references/cylinder.svg) | [Cylinder](./examples/cylinder/replay.py) | Switch from a single O-grid to a [collar and background grid](./examples/overlap/replay.py) while keeping every wall node in place. |
 | [A flight clip](./references/gust.mp4) from [XD² Lab](https://sichenghe.github.io/) | [Tandem wings](./examples/gust/replay.py) | Change the wing spacing, bend, or twist. Compare the [Blender](./blender_views/gust.mp4) and [PyVista](./pyvista_views/gust.mp4) views. |
-| [A written request](./references/jetfoil.txt) | [JetFoil](./examples/jetfoil/replay.py) | Rotate 45 blades and the hub past 28 fixed vanes in a 78-block mesh. |
+| [A patent drawing](./references/jetfoil-patent.png) and a [short prompt](./references/jetfoil.txt) | [JetFoil](./examples/jetfoil/replay.py) | Rotate 45 blades and the hub past 28 fixed vanes in a 78-block mesh. |
 | A structured Plot3D surface | [Custom geometry](./GUIDE.md#use-pyhyp-or-your-own-surface) | Choose the first cell height, marching distance, and motion law. |
 
 The [MeshReplay skill](./GUIDE.md#ask-for-a-mesh) helps Codex interpret a reference and write down which dimensions came from it and which you assumed. For example, the flight clip shows the formation, and the accompanying description gives the spacing. We prescribe the wing profiles and deformation. The command line takes explicit parameters, so you can also skip the skill entirely.
+
+### JetFoil from a patent drawing
+
+| Whisper Aero · [US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en) | [JetFoil mesh](./examples/jetfoil/replay.py) · duct cutaway |
+| :---: | :---: |
+| [<img src="./references/jetfoil-patent.png" width="400" alt="Exploded view of a Whisper Aero propulsor">](./references/jetfoil-patent.png) | [<img src="./blender_views/jetfoil.png" width="400" alt="Mesh of the assembled rotor, hub and stator inside a cutaway duct">](./blender_views/jetfoil.png) |
+
+The drawing shows where the hub (205), fan (209) and stator vanes (219A) sit inside one propulsor. The [prompt](./references/jetfoil.txt) sets the blade counts and says which parts rotate. The [script](./examples/jetfoil/replay.py) uses idealized profiles and dimensions.
 
 ## How do I know the mesh is good?
 

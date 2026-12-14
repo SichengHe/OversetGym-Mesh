@@ -12,7 +12,7 @@ Get a quality-checked mesh and the Python script to rebuild it. MeshReplay is th
 | --- | --- | --- |
 | [Dimensioned image](references/cylinder.svg) | Circular section with a diameter of 1 m | Span, outer extent and grid topology |
 | [Flight clip](references/gust.mp4) from [XD² Lab](https://sichenghe.github.io/) | Two swept wings in tandem. The website specifies a 0.9 m separation. | Planform details, gust speed, heave, pitch, bending and twist |
-| [Text request](references/jetfoil.txt) | Blade counts and which components move | Blade profiles, dimensions and rotation law |
+| [Patent drawing](references/jetfoil-patent.png) and [prompt](references/jetfoil.txt) | The drawing shows the fan assembly. The prompt specifies 45 rotating blades and 28 stationary vanes. | Profiles, dimensions and rotation law |
 
 Attach a reference to the $mesh-replay skill in Codex or simply describe the case. The agent interprets the input. Inspect the declared assumptions and settings before relying on a dimension or motion. The offline page illustrates three prepared mappings. The web viewer does not upload files or reconstruct unknown 3D geometry.
 
@@ -160,7 +160,9 @@ Use --script-only to generate a script for another machine. Lengths are metres, 
 | Gust | Switch between rigid motion and prescribed bending plus twist | The 0.9 m separation at 15 m/s gives a 60 ms delay. Tip deformation grows quadratically with normalized span. |
 | JetFoil | Drag through one revolution | 45 rotor blocks, 28 stator blocks, a hub, two drums, a duct and a background. Only the rotor, its drum and hub move. |
 
-The gust example uses a translating frame and a finite 1−cos envelope inspired by the OversetGym tandem flight demonstration. The response is prescribed. The fan is a simplified parametric interpretation of the JetFoil demonstration. The duct cutaway affects the display only. The source clip shows a separate simulation. The example meshes contain no flow fields or source CAD.
+The gust example uses a translating frame and a finite 1−cos envelope inspired by the OversetGym tandem flight demonstration. The response is prescribed. The source clip shows a separate simulation. The example meshes contain no flow fields or source CAD.
+
+The [JetFoil example](examples/jetfoil/replay.py) uses the [cover drawing](https://patentimages.storage.googleapis.com/65/29/39/5a161104e96b7f/US12291977-20250506-D00000.png) from Whisper Aero's [*Propulsor fan array*, US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en). Open the drawing in the viewer to see the hub (205), fan (209), housing (217) and stator vanes (219A). The mesh models one propulsor with idealized dimensions. Only the view cuts away the duct. The script records the original PNG's SHA-256 and the prompt that specifies the blade counts and motion.
 
 ## Use pyHyp or your own surface
 

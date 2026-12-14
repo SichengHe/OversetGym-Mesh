@@ -4,13 +4,21 @@ import json
 import hashlib
 from pathlib import Path
 from quality_evidence import audit
-from sources import REFERENCES
+from sources import JETFOIL_PATENT, JETFOIL_PROMPT, REFERENCES
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def encode(src):
     return b64encode(src.read_bytes()).decode()
+
+
+def with_jetfoil(page):
+    figure = (ROOT / "tools" / "jetfoil.html").read_text()
+    figure = figure.replace("__PATENT__", encode(REFERENCES["jetfoil"][0]))
+    prompt = json.dumps(f"“{JETFOIL_PROMPT}”").replace("</", "<\\/")
+    figure = figure.replace("__PATENT_URL__", JETFOIL_PATENT)
+    return page.replace("__JETFOIL__", figure).replace("__PROMPT__", prompt)
 
 
 def render(data, src):
@@ -53,7 +61,7 @@ def render(data, src):
     page = page.replace("function refresh(){", js + "\nfunction refresh(){")
     page = page.replace("meta=D.settings", "meta=D.settings;showSource()")
     page = page.replace("__VIDEO__", encode(movie)).replace("__IMAGE__", encode(REFERENCES["cylinder"][0]))
-    page = page.replace("__PROMPT__", REFERENCES["jetfoil"][0].read_text().strip())
+    page = with_jetfoil(page)
     page = page.replace("__EVIDENCE__", json.dumps(evidence,separators=(",",":")))
     page = page.replace("__MESH_DATA__", json.dumps(data,separators=(",",":")).replace("</","<\\/"))
     (ROOT/"oversetgym.html").write_text(page)

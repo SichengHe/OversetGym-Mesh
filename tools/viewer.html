@@ -12,6 +12,13 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 342px;border:1px solid #d9e0e7;background:white;border-radius:16px;box-shadow:0 5px 14px #23395606;overflow:hidden}.plot{display:flex;position:relative;min-width:0;flex-direction:column;background:linear-gradient(145deg,#edf4fb,#fff 55%,#edf5fa)}.drawing{position:relative;flex:1;min-height:375px}canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}.top{z-index:1;position:absolute;left:20px;right:18px;top:17px;justify-content:space-between;pointer-events:none}.chip{font-size:12px;gap:6px}.chip:before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c)}.top button{pointer-events:auto}.note{position:absolute;bottom:14px;left:20px;font-size:12px;color:#4c657f;pointer-events:none}.bar{padding:13px 20px;border-top:1px solid #e2e7ee;background:#fff;min-height:68px}.bar input{flex:1;width:70px;accent-color:var(--blue);cursor:pointer}.bar button,.outline{border:1px solid #d9e1ea;background:#fff}.bar button:hover,.outline:hover{background:#ecf2fa}#play{min-width:72px}#time{font:12px ui-monospace,monospace;min-width:80px;text-align:right}aside{padding:24px 23px 22px;display:flex;gap:12px;flex-direction:column;border-left:1px solid #dfe5ec}aside h2{margin-top:6px}aside p{font-size:14px}.seg{display:flex;gap:4px;padding:3px;border-radius:8px;background:#edf1f6;margin-top:5px}.seg button{flex:1;padding:6px 8px;font-size:13px;color:#54677b}.seg [aria-pressed=true]{background:white;color:#152a40;box-shadow:0 1px 4px #22395524}#detail{margin-top:7px;font-size:13px}#download{background:var(--blue);font-weight:580;color:white;padding:12px 9px;margin-top:auto}#download:hover{background:#0f459e}#hint{line-height:1.4;font-size:12px;margin-top:-7px}#facts{display:flex;justify-content:space-between;gap:8px;font:12px ui-monospace,monospace;color:#45607d}
 .run{display:grid;grid-template-columns: 1fr 1.1fr;gap:35px;align-items:center;padding:30px 0 24px}.run h2{font-size:20px;margin-bottom:7px}.run p{font-size:14px}.code{background:#15283b;color:#f3f7fb;padding:16px 16px 16px 19px;border-radius:10px;min-width:0;justify-content:space-between}pre{margin:0;font:13px/1.65 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.code button{color:#eef3fa;border:1px solid #566575;font-size:12px}.code button:hover{background:#253f57}footer{border-top:1px solid #dce1e7;padding:16px 0 23px;justify-content:space-between;color:#5b6d7f;font-size:12px}#prompt{font-size:15px;line-height:1.45}.off{display:none!important}
 @media(max-width:850px){main{padding:0 17px}.intro{padding:23px 0}.intro p{font-size:15px}.stage{grid-template-columns:1fr}.drawing{min-height:clamp(290px,58vw,425px)}aside{border-left:0;border-top:1px solid #dfe5ec;padding:20px}.run{grid-template-columns:1fr;gap:14px}nav{gap:0;justify-content:start}nav button{padding:9px 11px;font-size:13px}nav span{display:none}.top{left:11px;right:11px;top:10px}.bar{padding:10px;gap:8px}.kicker{font-size:10px}.note{font-size:11px;left:12px;bottom:7px}.logo{font-size:18px}.minor{font-size:12px}header{height:59px}footer{align-items:start;flex-direction:column}.chip{font-size:11px}}
+#patent{margin:0;min-width:0;background:white;text-align:center;font-size:12px;text-wrap:balance}
+#patent a{color:var(--blue);text-decoration:none}#patent a:hover{text-decoration:underline}
+#enlarge{width:100%;padding:5px;cursor:zoom-in;border:1px solid #e1e7ed;margin-bottom:4px}
+#enlarge img{display:block;width:100%;max-height:170px;object-fit:contain}
+#drawingDetail{border:0;border-radius:12px;width:min(94vw,106vh);padding:14px 18px;color:inherit;font-size:14px}
+#drawingDetail::backdrop{background:#0e2035aa}#drawingDetail form{display:flex;align-items:center;justify-content:space-between}
+#drawingDetail img{display:block;width:100%;margin:10px auto;max-height:70vh;object-fit:contain}
 </style>
 <main>
 <header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg>MeshReplay</div><span class="minor">Offline demo &nbsp; / &nbsp; v0.3</span></header>
@@ -23,6 +30,7 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 <div class="bar off" id="static">Cross-section at midspan &nbsp;·&nbsp; <span class="minor">Scaled to fit</span></div></section>
 <aside>
 <div><div class="label" id="tag"></div><h2 id="title"></h2></div>
+__JETFOIL__
 <p id="prompt"></p><p id="context" class="minor"></p>
 <div><div class="label" id="setting"></div><div id="switch" class="seg"><button></button><button></button></div></div>
 <div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>MACH</button></div><p id="detail"></p></div>
@@ -36,6 +44,10 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 <script>
 const library=__MESH_DATA__;
 const $=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q)), tau=Math.PI*2
+$('enlarge').onclick=()=>{
+ $('drawingDetail').querySelector('img').src=$('enlarge').querySelector('img').src
+ $('drawingDetail').showModal()
+}
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),blue='#1967bc',orange='#da692a',green='#087d73'
 let kind='gust',mode='numpy',flag=true,phase=.3,run=!matchMedia('(prefers-reduced-motion: reduce)').matches
 let yaw,elev,w,h,D,meta,drag=null,last=0
@@ -63,12 +75,13 @@ if(movie){
 const info={
 cylinder:['01 / Topology','One wall, two grids','“Mesh the same cylinder with and without a separate background grid.”','Overset placement','Off','On','With overset on, the body grid stops closer to the wall and overlaps a background grid.'],
 gust:['02 / Elastic motion','Two wings, one gust','“Fly two swept wings 0.9 m apart through a gust. Bend the tips and twist each wing as the gust passes.”','Response','Rigid only','Bend + twist','A 1−cos gust travels at 15 m/s. The follower responds 60 ms after the leader.'],
-jetfoil:['03 / Multiblock motion','A rotating blade row','“Rotate 45 blades with the hub and keep 28 vanes fixed inside the duct.”','Duct visibility','Hidden','Cutaway','Idealized layout. The cutaway only affects the view. The script includes the complete duct.']}
+jetfoil:['03 / Multiblock motion','JetFoil ducted fan',__PROMPT__,'Duct visibility','Hidden','Cutaway','The patent shows the layout. The prompt sets the blade counts. The mesh uses idealized profiles and a complete duct.']}
 function press(nodes,i){nodes.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
 function option(){let s=info[kind];$('setting').textContent=s[3];all('#switch button').forEach((b,i)=>b.textContent=s[i+4]);press(all('#switch button'),+flag)}
 function reset(){yaw=kind==='gust'?.6:-1.08;elev=kind==='gust'?.76:.37;draw()}
 function refresh(){
  const s=info[kind],cyl=kind==='cylinder',jet=kind==='jetfoil'
+ $('patent').classList.toggle('off',!jet)
  D=library[mode][cyl&&flag?'overlap':kind];meta=D.settings
  press(all('nav button'),['cylinder','gust','jetfoil'].indexOf(kind));press(all('#mode button'),+(mode==='mach'))
  $('tag').textContent=s[0];$('title').textContent=s[1];$('prompt').textContent=s[2]
