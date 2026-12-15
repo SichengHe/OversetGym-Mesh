@@ -20,9 +20,10 @@ The viewer shows one instant, recorded step 489 of 504 (absolute step 609, segme
 
 - Read the ZIP central directory from the end of the archive. Request the compressed surface member and its run metadata by byte range, checking for HTTP 206 and the requested `Content-Range` before reading the body. This used 16.36 MB of a 1.48 GB archive. The volume solution and other time steps stayed on the server.
 - The [exporter](tools/jetfoil_04f_surface.py) strips the CGNS rind, matches whole structured wall patches and checks every vertex to within 10⁻⁷ m after applying the rotor angle. It rejects ambiguous or duplicate assignments, unmatched viewer faces and changes in the grid or the selected data.
-- All 354,372 displayed wall quads have a match. The viewer colours 332,388 cells with `Iblank` equal to 1 or −1. The other 21,984 are grey and have no probe value. Only selected wall surfaces are shown.
+- All 354,372 wall quads in the mesh preview have a match. An additional 272,848 quads cover the blade roots, shrouds, inner drums and end strips. The exporter checks the repeated geometry of each blade row against the solver coordinates to within 10⁻⁷ m. Each instance retains its own values and mask.
+- Across all 2,771 wall patches, 570,253 of 627,220 cells have `Iblank` equal to 1 or −1. The viewer removes both triangles of each inactive quad from the drawing and picking lists, allowing underlying active patches to show through. No value is interpolated across a blanked region. At a boundary the renderer samples the covered portion of the pixel to avoid picking up the colour of a masked neighbour.
 - The exporter computes pressure relative to the freestream as `(Pressure − 1) × 101.325` kPa, reads `CoefPressure` directly and takes the Euclidean norm of the three `SkinFriction` components. It checks the pressure against the supplied coefficient and freestream Mach number.
-- The browser reads the [compressed wall data](https://xd2lab.github.io/oversetgym/wall-0489.bin) in viewer face order. Quantization increments are 1 Pa, 0.02 in Cp and 1/30,000 in |Cf|. Colour limits of ±12 kPa, ±120 and 0–1 apply to the display only. Click a coloured face to read its stored value.
+- The browser reads the [base fields](https://xd2lab.github.io/oversetgym/wall-0489.bin) and [junction surfaces and fields](https://xd2lab.github.io/oversetgym/wall-0489-joins.bin) in structured face order. Together they take 3.34 MB. Quantization increments are 1 Pa, 0.02 in Cp and 1/30,000 in |Cf|. Colour limits of ±12 kPa, ±120 and 0–1 apply to the display only. Click a coloured face to read its stored value.
 
 ### Rebuild the web view
 
@@ -32,14 +33,31 @@ Use Node.js and Python with NumPy. For a local copy of the published visualizati
 npm ci --prefix tools/tandem_web
 python3 tools/jetfoil_04f_view.py --site --out verified/web
 curl -fL https://xd2lab.github.io/oversetgym/wall-0489.bin -o verified/web/wall-0489.bin
+curl -fL https://xd2lab.github.io/oversetgym/wall-0489-joins.bin -o verified/web/wall-0489-joins.bin
 python3 -m http.server 8000 --bind 127.0.0.1 --directory verified/web
 ```
 
-Open [the local viewer](http://127.0.0.1:8000/jetfoil.html?mode=solution). To regenerate the field file from the original surface output, replace the download command with the following. This requires h5py and the CGNS `adf2hdf` utility for ADF input. The source CGNS is separate from the grid release.
+Open [the local viewer](http://127.0.0.1:8000/jetfoil.html?mode=solution). To regenerate the field file from the original surface output, replace both download commands with the following. This requires h5py and the CGNS `adf2hdf` utility for ADF input. The source CGNS is separate from the grid release.
 
 ```sh
 python3 tools/jetfoil_04f_surface.py ta_LT_nac_rec09_000_surf_Timestep0009.cgns \
-  --out verified/web/wall-0489.bin
+  --out verified/web/wall-0489.bin --joins verified/web/wall-0489-joins.bin
+```
+
+### Pressure video
+
+The [18.75-second film](https://xd2lab.github.io/oversetgym/#video) uses four animations from Dewang Sahay’s 15 November 2026 results package. Each view replays a separate interval. The playback rate is for inspection. The angle is cumulative rotor travel, while the interactive snapshot reports the rotor orientation about +y.
+
+| Playback | Source and quantity |
+| --- | --- |
+| 0–7.75 s | `rotor_revolution.gif` shows wall pressure relative to the freestream in kPa. Three magenta blades mark rotation during spin-up and recording. |
+| 7.75–12.75 s | The first 60 frames of `rotor_in_duct.gif` and the last 60 of `blade_pressure.gif` follow the first 120 recorded steps at 0.5° per step. The camera stays aligned as the duct is removed. |
+| 12.75–18.75 s | `wall_pressure_movie.gif` shows pressure minus the 96-step moving average on stationary walls. The signed logarithmic scale is in Pa. The grey rotor provides context. These data describe pressure fluctuations on solid surfaces. |
+
+The [movie script](tools/tandem_web/pressure_movie.js) checks the four GIF hashes. It preserves the source frame order and holds each of the 72 fluctuation frames for two video frames. With Chrome, FFmpeg and the Node dependencies above installed, point it at the original animation directory.
+
+```sh
+node tools/tandem_web/pressure_movie.js /path/to/02_animations verified/pressure-film
 ```
 
 ## JetFoil 04F viewer tour

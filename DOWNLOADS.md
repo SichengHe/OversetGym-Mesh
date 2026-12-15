@@ -2,7 +2,7 @@
 
 The [project ZIP](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) contains the code, recipes, compact previews and interactive 04F viewer. The [assets-v1 release](https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1) holds the large files. Browser downloads are public.
 
-The [lab viewer](https://xd2lab.github.io/oversetgym/) runs without a local install. Opening [Wall fields](https://xd2lab.github.io/oversetgym/#solution) loads an extra 1.58 MB for one 04F surface snapshot. The offline mesh preview and the grid ZIP contain geometry only.
+The [lab viewer](https://xd2lab.github.io/oversetgym/) runs without a local install. Opening [Wall fields](https://xd2lab.github.io/oversetgym/#solution) loads an extra 3.34 MB for one 04F surface snapshot. The [pressure video](https://xd2lab.github.io/oversetgym/jetfoil-pressure.mp4) is a separate 4.9 MB MP4. The offline mesh preview and the grid ZIP contain geometry only.
 
 ## Get a grid without installing a solver
 

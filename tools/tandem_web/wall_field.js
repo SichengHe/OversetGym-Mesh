@@ -1,5 +1,6 @@
 // Optional web-only overlay. Preserve the order of quads in jetfoil_04f_view.py.
 import * as T from 'three'
+import {activeQuads, fieldReader, joinReader} from './wall_data.js'
 
 const $ = id => document.getElementById(id)
 const diverge = ['#17377e','#1675b8','#77bad9','#f0f2ed','#f7b074','#d85233','#8c1330']
@@ -18,18 +19,33 @@ function palette(stops) {
   })
 }
 
-async function read(count) {
-  const response=await fetch('wall-0489.bin')
+async function read(url) {
+  const response=await fetch(url)
   if(!response.ok) throw Error('Field data unavailable')
-  const raw=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const header=new DataView(raw)
-  if(raw.byteLength!==8+8*count || header.getUint32(0)!==0x4f474631 || header.getUint32(4,true)!==count)
-    throw Error('Wall data and grid have different dimensions')
-  const p=new Int32Array(raw,8,count)
-  const cp=new Int16Array(raw,8+4*count,count)
-  const cf=new Uint16Array(raw,8+6*count,count)
-  return (name,i)=>p[i]===-2147483648 ? NaN :
-    name==='pressure'?p[i]/1000:name==='cp'?cp[i]/50:cf[i]/30000
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+
+function maskWall(f, sample, lattice) {
+  const geometry=f.mesh.geometry
+  const {cells,mask}=activeQuads(geometry.index.array,sample,f.start)
+  f.cells=cells
+  if(!mask)return
+  // The same triangles are omitted by the renderer and Three.js raycaster.
+  geometry.index.needsUpdate=true
+  geometry.setDrawRange(0,cells.length*6)
+  f.mask=mask
+  f.thin=new T.BufferGeometry().setIndex(lattice(f.m,f.n,f.stride,mask)).index
+  f.all=null
+}
+
+// An MSAA pixel centre can lie outside a thin triangle, on a blank cell.
+// Sample UVs inside the covered part of the primitive even at grazing angles.
+function sampleCoveredUV(shader) {
+  for(const stage of ['vertex','fragment']){
+    const key='uv_pars_'+stage
+    const chunk=T.ShaderChunk[key].replace('varying vec2 vMapUv;', 'centroid varying vec2 vMapUv;')
+    shader[stage+'Shader']=shader[stage+'Shader'].replace('#include <'+key+'>',chunk)
+  }
 }
 
 function makeTexture(f) {
@@ -45,13 +61,15 @@ function makeTexture(f) {
   map.colorSpace=T.SRGBColorSpace
   map.flipY=false
   map.magFilter=map.minFilter=T.NearestFilter
+  f.mesh.material.dispose()
   f.mesh.material=new T.MeshBasicMaterial({map,side:T.DoubleSide,
     polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:1.5})
+  f.mesh.material.onBeforeCompile=sampleCoveredUV
   f.wire.material.opacity=.23
   return map
 }
 
-export async function wallField({faces,camera,canvas,play,setAngle,update,choose}) {
+export async function wallField({faces,camera,canvas,play,setAngle,update,addFace,lattice}) {
   const control=$('angle').closest('section')
   control.className='motion'
   const header=document.querySelector('header')
@@ -85,24 +103,35 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,choose
     Object.entries(fields).map(([id,v])=>'<option value="'+id+'">'+v.title+'</option>').join('')+
     '</select><div id="ramp"></div><div id="ticks"></div>'+
     '<div id="probe" role="status">Loading wall data…</div>'+
-    '<p id="snapshot">Step 489 of 504 · 235.5° about +y<br>Fixed instant · Blank faces in grey</p>'
+    '<p id="snapshot">Step 489 of 504 · 235.5° about +y<br>Fixed instant · Active cells only</p>'
   aside.prepend(bar)
   $('section').textContent='Blades'
   document.querySelector('footer').textContent='Click a coloured face to read its value · Drag to orbit · Scroll to zoom'
   $('source').innerHTML='Dewang Sahay · 04F / XV1<br>ADflow · rec09 · step 9'
   const sheets=[]
-  let count=0
-  for (const f of faces) {
-    const mesh=f.objects.find(o=>o.isMesh)
-    if(!mesh)continue
-    const sheet={...f,mesh,start:count}
-    count+=(f.m-1)*(f.n-1)
-    mesh.userData.sheet=sheet
-    sheets.push(sheet)
-  }
   let sample
-  try { sample=await read(count) }
-  catch(error) {
+  try {
+    const [raw,joins]=await Promise.all([read('wall-0489.bin'),read('wall-0489-joins.bin')])
+    const baseCount=354372,base=fieldReader(raw,baseCount),extra=joinReader(joins)
+    if(baseCount+extra.count!==627220)throw Error('Incomplete wall data')
+    for(const part of extra.parts)addFace(...part)
+    sample=(key,i)=>i<baseCount?base(key,i):extra.sample(key,i-baseCount)
+    let count=0,active=0
+    for(const f of faces){
+      const mesh=f.objects.find(o=>o.isMesh)
+      if(!mesh)continue
+      f.mesh=mesh
+      f.start=count
+      mesh.userData.sheet=f
+      count+=(f.m-1)*(f.n-1)
+      maskWall(f,sample,lattice)
+      active+=f.cells.length
+      sheets.push(f)
+    }
+    if(count!==627220 || active!==570253)throw Error('Wall geometry and field disagree')
+    document.body.dataset.activeFaces=String(active)
+  } catch(error) {
+    console.error(error)
     $('probe').textContent='Unable to read the field. Reload to retry.'
     $('probe').classList.add('error')
     return
@@ -130,10 +159,10 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,choose
     for(const f of sheets){
       if(!f.tex)f.tex=makeTexture(f)
       const data=f.tex.image.data
-      for(let i=0;i<data.length/4;i++){
+      for(const i of f.cells){
         const val=sample(key,f.start+i)
         const t=Math.max(0,Math.min(1,(val-def.lo)/(def.hi-def.lo)))
-        data.set(Number.isFinite(val)?lut[Math.round(1024*t)]:[176,183,190,255],i*4)
+        data.set(lut[Math.round(1024*t)],i*4)
       }
       f.tex.needsUpdate=true
     }
@@ -165,7 +194,7 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,choose
     for(const hit of hits) {
       const s=hit.object.userData.sheet
       if(s.clippable && $('cut').checked && hit.point.x<0)continue
-      picked=[s,s.start+Math.floor(hit.faceIndex/2)]
+      picked=[s,s.start+s.cells[Math.floor(hit.faceIndex/2)]]
       break
     }
     label()
@@ -173,7 +202,9 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,choose
   picker.disabled=false
   picker.onchange=paint
   window.addEventListener('hashchange',onView)
-  $('section').addEventListener('click',()=>requestAnimationFrame(onView))
+  for(const button of nav.querySelectorAll('button:not(#options)')){
+    button.addEventListener('click',()=>requestAnimationFrame(onView))
+  }
   paint()
   onView()
   document.body.dataset.field='ready'

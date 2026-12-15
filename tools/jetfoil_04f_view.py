@@ -157,22 +157,22 @@ async function boot(){
    row.innerHTML='<input id="'+name+'" type="checkbox">'+label[0]+'<i style="background:'+label[1]+'"></i>'
    $('list').appendChild(row)
  }
- function lattice(rows,cols,stride){
+ function lattice(rows,cols,stride,mask){
+   const visible=(i,j)=>!mask || (i>=0&&j>=0&&i<rows-1&&j<cols-1&&mask[i*(cols-1)+j])
    const index=[]
    for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
      const k=i*cols+j
-     if(i<rows-1&&(j%stride===0||j===cols-1))index.push(k,k+cols)
-     if(j<cols-1&&(i%stride===0||i===rows-1))index.push(k,k+1)
+     if(i<rows-1&&(j%stride===0||j===cols-1)&&(visible(i,j)||visible(i,j-1)))index.push(k,k+cols)
+     if(j<cols-1&&(i%stride===0||i===rows-1)&&(visible(i,j)||visible(i-1,j)))index.push(k,k+1)
    }
    return index
  }
- for(const [part,name,m,n] of data.parts){
+ function addFace(part,name,m,n,coords){
    const kind=part.endsWith('Slice')?'slices':part.endsWith('Drum')?'drums':part.startsWith('plate')?'plates':part
    const rotates=part==='rotor'||part==='rSlice'||part==='rDrum'
    const [label,color,ink]=groups[kind]
    const parent=rotates?spin:scene
-   const pos=new T.BufferAttribute(xyz.subarray(offset,offset+3*m*n),3)
-   offset+=3*m*n
+   const pos=new T.BufferAttribute(coords,3)
    const clippable=['drums','passage','cowl','wing','plates'].includes(kind)
    const geometry=new T.BufferGeometry().setAttribute('position',pos)
    const objects=[]
@@ -192,7 +192,11 @@ async function boot(){
    const wire=new T.LineSegments(g,new T.LineBasicMaterial({color:kind==='slices'?(rotates?'#a74408':'#08606a'):ink,
      transparent:true,opacity:kind==='slices'?.74:.46,depthWrite:false}))
    objects.push(wire);parent.add(wire)
-   faces.push({name,kind,clippable,objects,wire,m,n,thin:g.index})
+   faces.push({name,kind,clippable,objects,wire,m,n,stride,thin:g.index})
+ }
+ for(const [part,name,m,n] of data.parts){
+   addFace(part,name,m,n,xyz.subarray(offset,offset+3*m*n))
+   offset+=3*m*n
  }
  if(offset!==xyz.length)throw Error('Invalid embedded geometry')
  function update(){
@@ -204,7 +208,7 @@ async function boot(){
        on=on && blade===(f.name.startsWith('R1')?Math.round(-angle/8)%45:0)
      }
      const dense=$('dense').checked
-     if(on&&dense&&!f.all)f.all=new T.BufferGeometry().setIndex(lattice(f.m,f.n,1)).index
+     if(on&&dense&&!f.all)f.all=new T.BufferGeometry().setIndex(lattice(f.m,f.n,1,f.mask)).index
      if(on)f.wire.geometry.setIndex(dense?f.all:f.thin)
      for(const o of f.objects){
        o.visible=on&&(o!==f.wire||$('lines').checked||f.kind==='slices'||f.kind==='layers')
@@ -330,7 +334,7 @@ def main():
         payload = re.search(r'<script id="payload" type="application/json">([^<]+)</script>', page)[1]
         html = html.replace("</style>", (WEB / "wall_field.css").read_text() + "\n</style>")
         js = "import {wallField} from './wall_field.js'\n" + JS.replace(
-            "// WEB_FIELD", "wallField({faces,camera,canvas,play,setAngle,update,choose})")
+            "// WEB_FIELD", "wallField({faces,camera,canvas,play,setAngle,update,addFace,lattice})")
     else:
         payload = extract(args.grid)
     app = subprocess.run([WEB/"node_modules"/".bin"/"esbuild", "--bundle", "--minify",

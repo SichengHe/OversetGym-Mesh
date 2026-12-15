@@ -4,12 +4,16 @@ Requires NumPy, h5py and, for the original ADF file, CGNS adf2hdf.
 From the repository root, with the release viewer installed, run
 
     python3 tools/jetfoil_04f_surface.py ta_LT_nac_rec09_000_surf_Timestep0009.cgns \
-        --viewer examples/installed/interactive.html --out wall-0489.bin
+        --viewer examples/installed/interactive.html --out wall-0489.bin --joins wall-0489-joins.bin
 
 The viewer reads gzip-compressed OGF1. The little-endian count is followed by
 three arrays in viewer quad order, excluding slices and layers. Pressure minus
 freestream in Pa is int32, Cp times 50 is int16, and skin-friction coefficient
 magnitude times 30000 is uint16. INT32_MIN masks a cell in all three arrays.
+
+The optional OGJ1 file adds the blade junctions, inner drums and plate strips
+omitted from the mesh preview. Only geometry repeats. Each blade retains its
+own solver data and blanking mask.
 """
 import argparse
 import base64
@@ -31,6 +35,7 @@ GEOMETRY_SHA = "4442a8777390e7bc8583ef46e0085e65f6e71045eaa730951dacb76ac5a7f67d
 PARTS_SHA = "bedc57d38009c89621632fad0aa00e8f09a34fe17670c1b00d63b17120475bf9"
 FIELDS = ("Pressure", "CoefPressure", "SkinFrictionX", "SkinFrictionY", "SkinFrictionZ", "Iblank")
 COUNT, ACTIVE = 354372, 332388
+JOIN_COUNT, JOIN_ACTIVE = 272848, 237865
 MISSING = -(2**31)
 P_INF, MACH = 101325., 0.03637020431468052
 TOL = 1e-7  # metres, after float32 coordinate storage
@@ -80,6 +85,7 @@ def patches(base):
     # HDF5 metadata can vary by converter. Hash the ordered numeric arrays,
     # including all rind values and coordinates, rather than HDF5 file layout.
     digest = hashlib.sha256()
+    zones = {}
     for name in sorted(n for n, z in base.items() if z.attrs.get("label") == b"Zone_t"):
         zone = base[name]
         digest.update(name.encode("ascii") + b"\0")
@@ -96,9 +102,66 @@ def patches(base):
         rind = read("Flow solution/Rind", "<i4")
         shape = (xyz.shape[0] - 1, xyz.shape[1] - 1)
         values = np.stack([trim(read("Flow solution/" + k), rind, shape) for k in FIELDS], axis=-1)
-        yield xyz, values
+        number = re.fullmatch(r"NSWallAdiabaticBCZone([1-9][0-9]*)", name)
+        if not number:
+            raise ValueError(f"Unexpected wall patch name {name}")
+        zones[int(number[1])] = xyz, values
     if digest.hexdigest() != SURFACE_SHA:
         raise ValueError("Unexpected 04F wall solution SHA-256")
+    if zones.keys() != set(range(1, 2772)):
+        raise ValueError("Expected every 04F wall patch exactly once")
+    return zones
+
+
+def stitch(strips, m, n):
+    """Join PointRange strips in order, advancing along i before the next row."""
+    nodes = np.full((m, n, 3), np.nan, dtype="<f4")
+    cells = np.empty((m - 1, n - 1, len(FIELDS)), dtype="<f4")
+    i = j = height = 0
+    for xyz, values in strips:
+        di, dj = values.shape[:2]
+        if (di < 1 or dj < 1 or i + di >= m or j + dj >= n or
+                xyz.shape != (di + 1, dj + 1, 3) or values.shape != (di, dj, len(FIELDS))
+                or (i and dj != height)):
+            raise ValueError("Invalid wall strip dimensions or order")
+        height = dj
+        overlap = nodes[i:i + di + 1, j:j + dj + 1]
+        shared = np.isfinite(overlap[..., 0])
+        if not np.array_equal(overlap[shared], xyz[shared]):
+            raise ValueError("Discontinuous nodes along a shared wall strip edge")
+        overlap[:] = xyz
+        cells[i:i + di, j:j + dj] = values
+        i += di
+        if i == m - 1:
+            i = 0
+            j += dj
+    if i or j != n - 1 or not np.isfinite(nodes).all():
+        raise ValueError("Incomplete wall strip coverage")
+    return nodes, cells
+
+
+def split_joins(zones):
+    """Take the non-preview BCWallViscous patches from the SHA-checked snapshot.
+
+    The numbered ranges follow the LT_nac wall BC order. Each rotor blade
+    has one blade patch, one root and 56 strips on the shroud. The stator
+    uses a single shroud patch per vane. Drum k-min is split into two BCs.
+    """
+    rotor = range(1, 2611, 58)
+    stator = range(2611, 2695, 3)
+    return [
+        ("hub", "Rotor root", [zones.pop(k + 1) for k in rotor]),
+        ("drums", "Rotor shroud", [
+            stitch((zones.pop(t) for t in range(k + 2, k + 58)), 35, 33) for k in rotor]),
+        ("hub", "Stator root", [zones.pop(k + 1) for k in stator]),
+        ("drums", "Stator shroud", [zones.pop(k + 2) for k in stator]),
+        ("hub", "Rotor inner drum", [stitch([zones.pop(2698), zones.pop(2699)], 721, 52)]),
+        ("hub", "Stator inner drum", [stitch([zones.pop(2703), zones.pop(2704)], 721, 55)]),
+        ("plates", "Cowl end 1", [zones.pop(2696)]),
+        ("plates", "Cowl end 2", [zones.pop(2697)]),
+        ("plates", "Wing end 1", [zones.pop(2770)]),
+        ("plates", "Wing end 2", [zones.pop(2771)]),
+    ]
 
 
 def match_walls(walls, surfaces):
@@ -122,7 +185,7 @@ def match_walls(walls, surfaces):
             if region.shape == xyz.shape and np.all(np.linalg.norm(region - xyz, axis=2) <= TOL):
                 matches.append((k, i, j))
         if not matches:
-            continue  # The viewer shows a subset of the original wall patches.
+            raise ValueError("Unmatched source wall patch")
         if len(matches) != 1:
             raise ValueError("Ambiguous structured wall patch")
         k, i, j = matches[0]
@@ -160,10 +223,32 @@ def pack(values):
             column(np.linalg.norm(active[:, 2:], axis=1) * 30000, "<u2"))
 
 
-def export(source, viewer, out):
+def pack_joins(groups):
+    """Encode the OGJ1 directory, one xyz template per entry and an OGF1 payload."""
+    directory, geometry, fields = [], bytearray(), []
+    for kind, name, instances in groups:
+        template = np.asarray(instances[0][0], dtype="<f4")
+        m, n, _ = template.shape
+        directory.append([kind, name, m, n, len(instances)])
+        geometry.extend(template.tobytes())
+        for index, (xyz, data) in enumerate(instances):
+            angle = 2 * np.pi * index / len(instances)
+            c, s = np.cos(angle), np.sin(angle)
+            rotation = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+            if (xyz.shape != (m, n, 3) or data.shape != (m - 1, n - 1, len(FIELDS)) or
+                    not np.all(np.linalg.norm(template @ rotation.T - xyz, axis=-1) < TOL)):
+                raise ValueError(f"Unexpected geometry or cell layout for {name} copy {index}")
+            fields.append(data.reshape(-1, len(FIELDS)))
+    header = json.dumps(directory, separators=(",", ":")).encode()
+    header += b" " * (-len(header) % 4)
+    return struct.pack("<4sI", b"OGJ1", len(header)) + header + geometry + pack(np.concatenate(fields))
+
+
+def export(source, viewer, out, joins=None):
     import h5py
-    if out.resolve() in (source.resolve(), viewer.resolve()):
-        raise ValueError("Use a separate output file")
+    paths = [source, viewer, out] + ([joins] if joins is not None else [])
+    if len({path.resolve() for path in paths}) != len(paths):
+        raise ValueError("Use separate source, viewer and output files")
     sha = hashlib.sha256()
     with source.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -178,9 +263,20 @@ def export(source, viewer, out):
             path = Path(tmp) / "surface.cgns"
             subprocess.run(["adf2hdf", source.resolve(), path], check=True)
         with h5py.File(path, "r") as f:
-            values = match_walls(walls, patches(f["BaseSurfaceSol"]))
+            zones = patches(f["BaseSurfaceSol"])
+    groups = split_joins(zones)
+    values = match_walls(walls, zones.values())
     if len(values) != COUNT or np.isin(values[:, 5], [-1, 1]).sum() != ACTIVE:
         raise ValueError("Unexpected 04F wall cell count or blanking mask")
+    masks = [data[..., 5] for _, _, copies in groups for _, data in copies]
+    if (sum(mask.size for mask in masks) != JOIN_COUNT or
+            sum(np.isin(mask, [-1, 1]).sum() for mask in masks) != JOIN_ACTIVE):
+        raise ValueError("Unexpected 04F junction cell count or blanking mask")
+    if joins is not None:
+        extra = gzip.compress(pack_joins(groups), compresslevel=9, mtime=0)
+        joins.write_bytes(extra)
+        print(f"{joins} · {len(extra):,} bytes · {JOIN_ACTIVE:,}/{JOIN_COUNT:,} active junction cells")
+        print("Junction SHA-256", hashlib.sha256(extra).hexdigest())
     blob = gzip.compress(pack(values), compresslevel=9, mtime=0)
     out.write_bytes(blob)
     print(f"{out} · {len(blob):,} bytes · {ACTIVE:,}/{COUNT:,} active wall cells")
@@ -192,5 +288,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("--viewer", type=Path, default=VIEWER)
     parser.add_argument("--out", type=Path, default=Path("wall-0489.bin"))
+    parser.add_argument("--joins", type=Path, help="Also write the supplementary OGJ1 walls")
     options = parser.parse_args()
-    export(options.source, options.viewer, options.out)
+    export(options.source, options.viewer, options.out, options.joins)

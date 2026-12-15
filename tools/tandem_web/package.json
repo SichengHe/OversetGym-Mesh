@@ -8,7 +8,7 @@
     "fan-film": "node fan_movie.js",
     "film:04f": "node jetfoil04_movie.js",
     "check:installed": "node check_installed.js",
-    "test": "node --test flight.test.js fan_camera.test.js",
+    "test": "node --test flight.test.js fan_camera.test.js wall_data.test.js",
     "movie": "node movie.js",
     "collar": "node collar_movie.js"
   },
