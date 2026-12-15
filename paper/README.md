@@ -1,5 +1,7 @@
 # Checking Cartesian stencil clearance on moving overset grids with OversetGym Mesh
 
+Sicheng He, Dewang Sahay, and Rohit Sunil Kanchi
+
 [Read the five-page draft](./OversetGym-Mesh.pdf) · [LaTeX source](./main.tex) · [Figures](./figures/)
 
 This companion reproduces the clearance experiment, Table 1 and all four figures from saved geometry. It runs without MACH-Aero, a CFD solver or access to the main project. The cylinder and fan files document separate mesh audits. Those grids are not needed for the clearance experiment.

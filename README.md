@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  by <a href="https://sichenghe.github.io/">Sicheng He</a>
+  by <a href="https://sichenghe.github.io/">Sicheng He</a>, Dewang Sahay, and Rohit Sunil Kanchi
 </p>
 
 <p align="center">
@@ -228,7 +228,7 @@ The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) inc
 
 ## Research note
 
-Sicheng He, [*Checking Cartesian stencil clearance on moving overset grids with OversetGym Mesh*](./paper/OversetGym-Mesh.pdf) (draft, 5 pages).
+Sicheng He, Dewang Sahay, and Rohit Sunil Kanchi. [*Checking Cartesian stencil clearance on moving overset grids with OversetGym Mesh*](./paper/OversetGym-Mesh.pdf) (draft, 5 pages).
 
 Can eight trial shifts of the background grid miss a stencil that enters a wing? At sevenfold refinement, all eight shifts passed at every saved pose. For **25 of the 41 poses**, we then constructed a shift that put a cell centre inside a wing. The test covers the eight Cartesian centres around each probe, before the solver selects donors.
 
