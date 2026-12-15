@@ -4,7 +4,7 @@
 
 The [recipe table](recipes/README.md#checked-examples) gives measured block, cell and frame counts. Run `./mesh build recipes/gust.json --out flight --check` to verify a new case, then `./mesh verify flight` to repeat the comparison. The [recipe tests](tests/test_recipes.py) cross-check the schema and web downloads, change a radius, verify the change in coordinates and reject altered files. Use `./mesh schema` to regenerate the [JSON Schema](mesh-replay/mesh.schema.json) after intentional template changes.
 
-For media, run `python3 tools/check_media.py` in a Git checkout and `python3 tools/check_media.py --staged` before committing. The check allows 6.5 MB per tracked display asset and 40 MB for videos together, measured in decimal bytes. It covers HTML, browser scripts, images, video, compressed example grids and ZIP downloads. Authoring scenes, research arrays, raw grid files and earlier Git history are outside these limits. The main demo loads shared assets from `media/samples/` and leaves the compressed grids on disk until requested.
+Use `python3 tools/check_media.py --staged` to measure the source ZIP from the Git index. The limits are 10 MB for the ZIP, 6.5 MB per tracked display file and 3 MB of tracked video in total, in decimal units. Full-resolution media and grid downloads live in the [versioned release](DOWNLOADS.md). The compact WebP previews stay with the source. Use `./mesh fetch --check all` after restoring all downloads to compare both byte counts and SHA-256 digests.
 
 ## JetFoil 04F release
 
@@ -12,7 +12,7 @@ For media, run `python3 tools/check_media.py` in a Git checkout and `python3 too
 
 ## JetFoil 04F viewer tour
 
-The [16-second capture](media/jetfoil-04f.mp4?raw=true) runs the same [offline viewer](media/JetFoil-04F-viewer.zip?raw=true) distributed with the project. It drives the angle slider, presets, camera drag and zoom in Chrome. The controls are sized for video and an overlaid pointer follows the gestures. The angle is prescribed for inspection. The 122 near-body zones supply the displayed surfaces and slices. Background blocks are omitted.
+The [16-second capture](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-04f.mp4) runs the same [offline viewer](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--JetFoil-04F-viewer.zip) distributed with the project. It drives the angle slider, presets, camera drag and zoom in Chrome. The controls are sized for video and an overlaid pointer follows the gestures. The angle is prescribed for inspection. The 122 near-body zones supply the displayed surfaces and slices. Background blocks are omitted.
 
 Use Node.js, Chrome and FFmpeg with H.264 and animated WebP support. From the repository root choose a fresh output folder.
 
@@ -68,11 +68,11 @@ Use a fresh output directory when regenerating a reference set.
 
 ## JetFoil CAD to mesh
 
-The [19-second film](./media/jetfoil-cad-to-mesh.mp4?raw=true) opens with [Figure 2A from US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). The [orthographic camera](tools/tandem_web/fan_camera.js) uses the ellipse of the rotor front rim and the shaft direction to line up the [rounded fan](examples/installed-preview/streamlined/replay.py) with the drawing. Between 1.48 and 3.76 s a moving plane cuts through the actual wall geometry, revealing the spinner, rotor, guide vanes and tail in place. The drawing fades out before the camera moves at 3.85 s. The renderer shades the same surfaces and reveals the structured grid edges.
+The [19-second film](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-cad-to-mesh.mp4) opens with [Figure 2A from US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). The [orthographic camera](tools/tandem_web/fan_camera.js) uses the ellipse of the rotor front rim and the shaft direction to line up the [rounded fan](examples/installed-preview/streamlined/replay.py) with the drawing. Between 1.48 and 3.76 s a moving plane cuts through the actual wall geometry, revealing the spinner, rotor, guide vanes and tail in place. The drawing fades out before the camera moves at 3.85 s. The renderer shades the same surfaces and reveals the structured grid edges.
 
 The [registration tests](tools/tandem_web/fan_camera.test.js) check four projected landmarks through frame 92 (counting from zero). For 22 points sampled by hand on the visible rotor front rim, the distance to the projected mesh rim has an RMS of 2.17 pixels and a maximum of 5.70 pixels at 1920 × 1080. This measures alignment in the film. The rounded nose, blade profiles and tail are design assumptions.
 
-The script verifies the replay fingerprint and reads the wall planes from the packaged viewer. The exploded offsets, section plane and grid reveal are presentation choices. The rotor follows a prescribed turn in eight seconds. The 535,920 cells include the three background grids, hidden in the cutaway. The original overlapping blocks still need donor connectivity for CFD.
+Run `./mesh fetch viewers` first. The script verifies the replay fingerprint and reads the wall planes from the downloaded viewer. The exploded offsets, section plane and grid reveal are presentation choices. The rotor follows a prescribed turn in eight seconds. The 535,920 cells include the three background grids, hidden in the cutaway. The original overlapping blocks still need donor connectivity for CFD.
 
 To rebuild from the checked-in viewer with Node.js 22, Chrome and FFmpeg, run the commands below from the repository root. Pick a fresh output path.
 
@@ -86,7 +86,7 @@ ffmpeg -n -i jetfoil-preview.mp4 -vf 'fps=10,scale=800:450:flags=lanczos' -c:v l
 
 ## Airfoil collar video
 
-[Airfoil collar mesh](./media/airfoil-collar.mp4?raw=true) shows the first wing in the MACH gust case at phase zero. The renderer checks the Plot3D hash, the periodic section seam, the dimensions and the recorded minimum scaled corner Jacobian. It reads all nine k-planes from `wing_1` and both tip blocks, and verifies the two cap perimeters at every plane. Every completed layer uses the original nodes. Between planes, only the advancing front is interpolated. The camera cuts the wing at midspan, then repeats the march on a spanwise segment. The 19-second timeline illustrates grid construction and carries no physical time.
+[Airfoil collar mesh](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--airfoil-collar.mp4) shows the first wing in the MACH gust case at phase zero. The renderer checks the Plot3D hash, the periodic section seam, the dimensions and the recorded minimum scaled corner Jacobian. It reads all nine k-planes from `wing_1` and both tip blocks, and verifies the two cap perimeters at every plane. Every completed layer uses the original nodes. Between planes, only the advancing front is interpolated. The camera cuts the wing at midspan, then repeats the march on a spanwise segment. The 19-second timeline illustrates grid construction and carries no physical time.
 
 With a MACH environment, Node.js 22, Chrome and FFmpeg, run the following from the repository root. Choose a fresh output folder for the grid.
 

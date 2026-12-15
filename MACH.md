@@ -1,6 +1,6 @@
 # From a drawing to an ADflow input
 
-Start with the [one-metre cylinder](references/cylinder.svg). The drawing supplies the diameter. We assume a one-metre span, slip at the wall and symmetry at the two ends. This gives a small, steady Euler example with one connected grid. The [moving wings](media/tandem.mp4) are a separate meshing demonstration.
+Start with the [one-metre cylinder](references/cylinder.svg). The drawing supplies the diameter. We assume a one-metre span, slip at the wall and symmetry at the two ends. This gives a small, steady Euler example with one connected grid. The [moving wings](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--tandem.mp4) are a separate meshing demonstration.
 
 With the [skill](mesh-replay/SKILL.md) installed, attach the drawing in Codex and try this prompt.
 

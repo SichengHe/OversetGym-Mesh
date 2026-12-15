@@ -35,7 +35,6 @@ def render(data, src):
 
     from quality_evidence import audit
     evidence = {}
-    views = ROOT / "pyvista_views"
     # The XD² Lab clip remains the hashed input. Only the preview is rendered.
     movie = ROOT / "blender_views" / "gust.mp4"
     for key in ("cylinder", "overlap", "gust", "jetfoil"):
@@ -52,34 +51,22 @@ def render(data, src):
         grid = (folder / sample["cgns"]).read_bytes()
         download.write_bytes(gzip.compress(grid, mtime=0))
         evidence[key] = dict(**audit(folder), phase=sample["phase"], file=relative(download), name=download.name)
-        for field, ext in (("view", "html"), ("animation", "mp4")):
-            asset = views / f"{key}.{ext}"
-            if (field == "view" or key == "gust") and asset.is_file() and asset.stat().st_size:
-                evidence[key][field] = asset.relative_to(ROOT).as_posix()
-        src_key = "cylinder" if key == "overlap" else key
-        stem = {"gust": "Tandem", "jetfoil": "JetFoil", "cylinder": "Cylinder"}[src_key]
-        stills = {"py_render": views / (key+".png"),
-                  "blender_render": ROOT / "blender_views" / (src_key+".png"),
-                  "blend": ROOT / "blender_views" / (stem+".blend")}
-        if all(path.is_file() for path in stills.values()):
-            evidence[key].update({k: v.relative_to(ROOT).as_posix() for k,v in stills.items()})
-        clip = movie.with_name(f"{key}.mp4")
-        if key in ("gust", "jetfoil") and clip.is_file() and clip.stat().st_size:
-            evidence[key]["blender_video"] = clip.relative_to(ROOT).as_posix()
+        # Release links must work even if no optional files have been fetched.
+        body = "cylinder" if key == "overlap" else key
+        stem = {"gust": "Tandem", "jetfoil": "JetFoil", "cylinder": "Cylinder"}[body]
+        evidence[key].update(view=f"pyvista_views/{key}.html",
+                             py_render=f"pyvista_views/{key}.png",
+                             blender_render=f"blender_views/{body}.png",
+                             blend=f"blender_views/{stem}.blend")
         if key == "gust":
-            interactive = movie.with_name("Tandem-3D.html")
-            if interactive.is_file():
-                evidence[key]["flight_view"] = interactive.relative_to(ROOT).as_posix()
-            collar = ROOT / "media" / "airfoil-collar.mp4"
-            if collar.is_file() and collar.stat().st_size:
-                evidence[key]["collar_video"] = collar.relative_to(ROOT).as_posix()
-        if key == "jetfoil":
-            installed = ROOT / "examples" / "installed-preview" / "interactive.html"
-            if installed.is_file() and installed.stat().st_size:
-                evidence[key]["installed_view"] = installed.relative_to(ROOT).as_posix()
-            film = ROOT / "media" / "jetfoil-cad-to-mesh.mp4"
-            if film.is_file() and film.stat().st_size:
-                evidence[key]["cad_video"] = film.relative_to(ROOT).as_posix()
+            evidence[key].update(animation="pyvista_views/gust.mp4",
+                                 blender_video=relative(movie),
+                                 flight_view="blender_views/Tandem-3D.html",
+                                 collar_video="media/airfoil-collar.mp4")
+        elif key == "jetfoil":
+            evidence[key].update(blender_video="blender_views/jetfoil.mp4",
+                                 installed_view="examples/installed-preview/interactive.html",
+                                 cad_video="media/jetfoil-cad-to-mesh.mp4")
     (ROOT/"oversetgym.html").write_text(assemble(src, evidence, movie))
 
 
@@ -87,14 +74,15 @@ def assemble(src, evidence, movie):
     """Reuse the same 04F panel and client logic on both offline entry pages."""
     extra = (ROOT/"tools"/"landing.html").read_text()
     release = src.split("<!--04F-->")[1].split("<!--/04F-->")[0]
-    extra = extra.replace("__RELEASE04__", release)
+    assets = src.split("<!--ASSETS-->")[1].split("<!--/ASSETS-->")[0]
+    extra = extra.replace("__RELEASE04__", release).replace("__ASSETS__", assets)
     style, html, js = extra.split("<!--PART-->")
     page = src[:src.index("</style>")] + style + "</style>\n" + html
     page += src[src.index("<script"):]
     page = page.replace("MeshReplay · Moving grids, reproducible scripts", "OversetGym Mesh · From image, video or text to CFD meshes")
     page = page.replace("mode='numpy',flag=true", "mode='mach',flag=true")
     page = page.replace("function refresh(){", js + "\nfunction refresh(){")
-    page = page.replace("meta=D.recipe.parameters", "meta=D.recipe.parameters;showSource()")
+    page = page.replace("meta=D.recipe.parameters", "meta=D.recipe.parameters;showSource(key)")
     page = page.replace("__VIDEO__", relative(movie)).replace("__IMAGE__", relative(REFERENCES["cylinder"][0]))
     page = with_jetfoil(page)
     page = page.replace("__EVIDENCE__", json.dumps(evidence,separators=(",",":")))
@@ -102,10 +90,13 @@ def assemble(src, evidence, movie):
 
 
 def standalone():
-    """Bundle the tracked demo offline without rebuilding any MACH grid."""
+    """Bundle the demo after ./mesh fetch all without rebuilding any MACH grid."""
     page = (ROOT / "oversetgym.html").read_text()
 
+    page = page.replace("<main>", "<main data-bundled>")
     def uri(path, mime):
+        if not (ROOT / path).is_file():
+            raise SystemExit(f"Missing {path}. Run ./mesh fetch all before bundling the offline demo.")
         return f"data:{mime};base64," + b64encode((ROOT / path).read_bytes()).decode()
 
     # Keep the interactive demos, movie and reference grids. The much larger
@@ -122,7 +113,7 @@ def standalone():
     for asset, mime in (("blender_views/gust.mp4", "video/mp4"), ("references/cylinder.svg", "image/svg+xml"),
                         ("references/jetfoil-patent.png", "image/png")):
         page = page.replace(f'src="{asset}"', f'src="{uri(asset, mime)}"')
-    for link in ("examples/installed/README.md", "media/jetfoil-cad-to-mesh.mp4", "references/gust.mp4"):
+    for link in ("examples/installed/README.md", "references/gust.mp4"):
         page = page.replace(f'href="{link}"', f'href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/{link}"')
 
     # Reuse one Blob URL for the 04F iframe and its open-in-new-tab link.

@@ -25,6 +25,13 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 #parameters,#parameters04{color:#1454bd;border-color:#c6d9ee;background:#f3f8ff}
 #parameters:hover,#parameters04:hover{background:#e5f0ff}
 #parameters04{display:block;margin-top:10px}
+#assetBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 18px;margin:0 0 16px;padding:9px 12px;background:#edf2f8;border-radius:8px;color:#465f79;font-size:13px}
+#assetBar[hidden]{display:none}
+#assetBar a,#sample{color:#1454bd}
+#assetBar label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:550;white-space:nowrap}
+#assetBar input{margin:0;accent-color:#1454bd}
+aside #sample{font-size:13px;text-align:center;text-decoration:none;font-weight:560}
+aside #sample:hover{text-decoration:underline}
 /* The 04F release has its own viewer and import command. All old figures,
    metrics and download handlers stay in the explicit preview mode. */
 main.release04 #pvRef, main.release04 .stage, main.release04 .report, main.release04 #quality,
@@ -34,7 +41,10 @@ main.release04 #renders, main.release04>.run, main.release04>footer{display:none
 #release04 a,#archive04{color:var(--blue);font-size:14px;font-weight:550;text-decoration:none}
 #release04 a:hover,#archive04:hover{text-decoration:underline}
 #release04 .topline,#release04 .older{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;color:var(--muted);font-size:14px}
-#release04 .topline{margin:0 0 12px}
+#release04 .topline{margin:0 0 12px;flex-wrap:wrap}
+#release04 .actions04{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+#release04 #mesh04{padding:9px 12px;border-radius:7px;background:#1254c4;color:white}
+#release04 #mesh04:hover{background:#1049aa;text-decoration:none}
 #release04 .older{padding:12px 0 20px;justify-content:flex-start;border-top:1px solid #d6e0ea}
 #release04 .older button{padding:0}
 #release04 .casecode{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;padding:18px 0;font-size:14px}
@@ -45,18 +55,27 @@ main.release04 #renders, main.release04>.run, main.release04>footer{display:none
 <main>
 <header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg>MeshReplay</div><span class="minor">Offline demo &nbsp; / &nbsp; v0.3</span></header>
 <section class="intro"><div class="kicker">Structured mesh generation &amp; motion</div><h1>Describe the mesh. Keep the script.</h1><p>Start with a working example. Change the geometry or motion in Python and replay every step.</p></section>
+<!--ASSETS-->
+<div id="assetBar">
+<span>Sign in to access <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1" target="_blank" rel="noopener">GitHub downloads ↗</a>. To use local meshes and videos, run <code>./mesh fetch all</code> first.</span>
+<label><input type="checkbox" id="useLocal">Use fetched files</label>
+</div>
+<!--/ASSETS-->
 <nav aria-label="Examples"><button data-case="cylinder"><span>01</span>Cylinder</button><button data-case="gust"><span>02</span>Wings in a gust</button><button data-case="jetfoil"><span>03</span>JetFoil 04F</button></nav>
 <!--04F-->
 <section id="release04" hidden>
 <div class="topline"><span><strong>Installed fan</strong> · Dewang Sahay, XD² Lab · 15 December 2026 release</span>
-<a id="full04" href="examples/installed/interactive.html" target="_blank" rel="noopener">Open full 3D viewer ↗</a></div>
+<div class="actions04">
+<a id="full04" href="examples/installed/interactive.html" target="_blank" rel="noopener">Open full 3D viewer ↗</a>
+<a id="mesh04" download="JetFoil-04F-LT_nac.zip" target="_blank" rel="noopener">↓ 04F CGNS + cuts (ZIP) · 208 MB</a>
+</div></div>
 <iframe title="JetFoil 04F wing cell, rotor and stator grids" id="view04"></iframe>
 <div class="casecode">
-<p>Import the supplied CGNS grid and companion files. Replace <code>PATH.zip</code> with your local release archive. The 3D view shows selected grid surfaces before hole cutting. <a href="examples/installed/README.md" target="_blank" rel="noopener">Read the case notes ↗</a><button id="parameters04" class="outline">↓ mesh.json · Requires the 04F release</button></p>
+<p>The ZIP above includes the 04F grid, six cuts and reports. Full replay also checks solver logs. Use the original 04F release archive for <code>PATH.zip</code>. The viewer shows selected surfaces before hole cutting. <a href="examples/installed/README.md" target="_blank" rel="noopener">Read the case notes ↗</a><button id="parameters04" class="outline">↓ mesh.json · Requires the 04F release</button></p>
 <div class="code"><pre>./mesh build mesh.json --release PATH.zip --out fan</pre></div>
 </div>
 <div class="older">Archived examples <button id="archive04">78-block isolated fan</button>
-<a href="media/jetfoil-cad-to-mesh.mp4" target="_blank" rel="noopener">Earlier CAD-to-mesh film ↗</a></div>
+<a id="archiveFilm" target="_blank" rel="noopener">Earlier CAD-to-mesh film ↗</a></div>
 </section>
 <!--/04F-->
 <div class="stage">
@@ -83,6 +102,7 @@ main.release04 #renders, main.release04>.run, main.release04>footer{display:none
 <div id="facts"></div>
 <div class="downloads"><button id="download" title="Download Python script">↓ replay.py</button><button class="outline" id="parameters" title="Download parameters for ./mesh build">↓ mesh.json</button></div>
 <p id="hint"></p>
+<a id="sample" title="Decompress the .gz file to open the reference CGNS grid">↓ MACH CGNS sample (.gz)</a>
 </aside></div>
 <div class="run"><div><h2>Run it in a fresh folder</h2><p id="how"></p></div><div class="code row"><pre id="cmd"></pre><button id="copy">Copy</button></div></div>
 <footer><span id="limit"></span><span>Sampled mesh view · Prescribed motion · No CFD solve</span></footer>
@@ -90,6 +110,29 @@ main.release04 #renders, main.release04>.run, main.release04>footer{display:none
 <script src="media/samples/recipes.js"></script>
 <script>
 const $=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q)), tau=Math.PI*2
+const bundled=document.querySelector('main').hasAttribute('data-bundled')
+const localAssets=!bundled&&new URLSearchParams(location.search).has('local')
+const releaseBase='https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/'
+function release(path){return releaseBase+path.replaceAll('/','--')}
+function asset(path){return localAssets||path.startsWith('data:')?path:release(path)}
+$('assetBar').hidden=bundled
+$('useLocal').checked=localAssets
+$('useLocal').onchange=e=>{
+ const url=new URL(location.href)
+ if(e.target.checked)url.searchParams.set('local','1')
+ else url.searchParams.delete('local')
+ location.assign(url)
+}
+$('mesh04').href=localAssets?'downloads/JetFoil-04F-LT_nac.zip':release('JetFoil-04F-LT_nac.zip')
+$('archiveFilm').href=asset('media/jetfoil-cad-to-mesh.mp4')
+function sampleLink(key){
+ const name=(key==='jetfoil'?'jetfoil-78-block-preview':key)+'-reference.cgns.gz'
+ const path=typeof bench==='undefined'?'media/samples/'+name:bench[key].file
+ const link=$('sample')
+ link.href=asset(path)
+ link.download=name
+ if(!localAssets&&!bundled){link.target='_blank';link.rel='noopener'}
+}
 $('enlarge').onclick=()=>{
  $('drawingDetail').querySelector('img').src=$('enlarge').querySelector('img').src
  $('drawingDetail').showModal()
@@ -137,7 +180,9 @@ function reset(){yaw=kind==='gust'?.6:-1.08;elev=kind==='gust'?.76:.37;draw()}
 function refresh(){
  const s=info[kind],cyl=kind==='cylinder',jet=kind==='jetfoil'
  $('patent').classList.toggle('off',!jet)
- D=library[mode][cyl&&flag?'overlap':kind];meta=D.recipe.parameters
+ const key=cyl&&flag?'overlap':kind
+ D=library[mode][key];meta=D.recipe.parameters
+ sampleLink(key)
  press(all('nav button'),['cylinder','gust','jetfoil'].indexOf(kind));press(all('#mode button'),+(mode==='mach'))
  $('tag').textContent=s[0];$('title').textContent=s[1];$('prompt').textContent=s[2]
  option();$('controls').classList.toggle('off',cyl);$('static').classList.toggle('off',!cyl);$('reset').classList.toggle('off',cyl)

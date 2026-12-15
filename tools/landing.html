@@ -32,6 +32,7 @@ nav{padding-bottom:14px}.source{width:100%;display:block;border-radius:8px;backg
 #renders h2{font-size:20px;margin-bottom:6px}
 #renders .pair{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin-top:15px}
 #renders figure{margin:0}
+#renders img[hidden]{display:none}#renders [data-download]::after{content:attr(data-download)}
 #renders img{display:block;width:100%;aspect-ratio:1.56;object-fit:contain;background:#edf3fa;border-radius:9px;border:1px solid #dce5ef}
 #renders figcaption{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;font-weight:620;padding:10px 0 0}
 #renders figcaption span{margin-right:auto}
@@ -65,7 +66,7 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg><span>OversetGym <b>Mesh</b></span></div><a class="minor" href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/MACH.md" target="_blank" rel="noopener">ADflow guide ↗</a></header>
 <section class="intro"><h1>From <em>images, video or text</em> to CFD meshes.</h1>
 <p>Build a volume mesh with MACH-Aero. Check every cell and keep the Python script that made it.</p></section>
-<div class="examples">
+__ASSETS__<div class="examples">
 <nav aria-label="Source examples"><button data-case="cylinder">Image <span> / Cylinder</span></button><button data-case="gust">Video <span> / Wings in a gust</span></button><button data-case="jetfoil">JetFoil 04F <span> / CGNS</span></button></nav>
 <div id="pvRef" class="off">
 <span id="pvLabel">pyHyp reference</span>
@@ -100,7 +101,7 @@ __JETFOIL__
 <div><small>Min. scaled Jacobian</small><b id="jac"></b></div>
 <div><small>Max. wall-normal deviation</small><b id="angle"></b></div>
 <div><small>Max. adjacent layer ratio</small><b id="ratio"></b></div>
-<a id="sample" title="Decompress the .gz file to open the reference CGNS grid">↓ &nbsp; Reference CGNS (.gz)</a>
+<a id="sample" title="Decompress the .gz file to open the reference CGNS grid">↓ MACH CGNS sample (.gz)</a>
 </div>
 <p class="minor" id="quality"></p>
 <section id="renders" hidden>
@@ -124,7 +125,7 @@ player.onerror=()=>{
  $('fanMissing').hidden=false
 }
 function showFilm(e){
- if(!film.showModal||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+ if(!localAssets||!film.showModal||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  e.preventDefault()
  const link=e.currentTarget,collar=link.id==='collarVideo'
  const cad=link.dataset.cad==='true'
@@ -132,7 +133,7 @@ function showFilm(e){
  player.setAttribute('aria-label',collar?'Eight layers of the collar mesh grow from the first wing’s surface':
    cad?'Patent drawing to a rounded centrebody with surface grids, rotating blades and an installed cutaway':
    'JetFoil mesh with a rotating hub and blades inside a fixed stator and duct')
- $('fanMissing').querySelector('a').href='https://github.com/SichengHe/OversetGym-Mesh/blob/main/'+link.getAttribute('href')+'?raw=true'
+ $('fanMissing').querySelector('a').href=release(link.getAttribute('href'))
  const resume=run
  playMotion(false)
  film.onclose=()=>{
@@ -152,18 +153,23 @@ const notes={
  cylinder:['The drawing sets the diameter to 1 m.','Assume a uniform 1 m span. Toggle the background grid to compare two layouts.'],
  gust:['With 0.9 m between wings, the gust reaches the second wing 60 ms later. The mesh includes both tip grids on each wing.','We prescribe a 15 m/s gust, 13.5 cm of tip bend and 12° of twist.'],
  jetfoil:[info.jetfoil[2],'This archived preview predates 04F. The drawing gives the layout. The prompt sets the blade counts. Profiles and dimensions are idealized.']}
-function showSource(){
- const key=kind==='cylinder'&&flag?'overlap':kind,q=bench[key]
- if(kind==='gust'&&!movie.hasAttribute('src'))movie.src=movie.dataset.src
+function showSource(key){
+ const q=bench[key],showMovie=kind==='gust'&&(localAssets||bundled)
+ if(showMovie&&!movie.hasAttribute('src'))movie.src=movie.dataset.src
  $('renders').hidden=$('compareLink').hidden=!q.blend
  if(q.blend){
-   $('pyStill').src=$('pvFull').href=q.py_render
-   $('blStill').src=$('blFull').href=q.blender_render
-   $('blScene').href=q.blend
+   for(const [id,path] of [['pyStill',q.py_render],['blStill',q.blender_render]]){
+     const img=$(id),link=img.parentElement
+     link.href=asset(path)
+     if(localAssets)img.src=path
+     else {img.hidden=true;link.dataset.download='↓ Download PNG'}
+   }
+   $('blScene').href=asset(q.blend)
    $('renderNote').textContent=kind==='gust'?'Flight views at 45 ms. The archived motion clips predate the tip grids. Inspect the current tips in the interactive mesh above or the CGNS download.':kind==='jetfoil'?'Isolated 78-block preview at one quarter turn of the rotor. Both views cut away part of the duct to expose the two blade rows.':'PyVista shows the selected midspan layout. Blender compares both grids at the same scale.'
    for(const [id,link] of [['pvClip',q.animation],['blClip',q.blender_video]]){
      $(id).hidden=!link
-     if(link)$(id).href=link
+     $(id).textContent=localAssets?'Watch animation ↗':'↓ MP4'
+     if(link)$(id).href=asset(link)
      else $(id).removeAttribute('href')
    }
  }
@@ -171,18 +177,25 @@ function showSource(){
  $('pvRef').classList.toggle('off',!q.view&&!q.blender_video&&!q.blend&&!feature)
  $('pvRef').classList.toggle('hasFeature',feature)
  $('pvLabel').textContent=q.installed_view?'Archive · 78 blocks':q.collar_video?'pyHyp · elastic':'pyHyp reference'+(kind==='gust'?' · elastic':kind==='jetfoil'?' · cutaway':'')
- $('compareLink').textContent=feature?'Compare ↓':'Compare views ↓'
- $('pv3d').textContent=feature?'PyVista 3D ↗':'Open PyVista 3D ↗'
+ $('compareLink').textContent=!localAssets?'Files ↓':feature?'Compare ↓':'Compare views ↓'
+ $('pv3d').textContent=!localAssets?'↓ PyVista 3D':feature?'PyVista 3D ↗':'Open PyVista 3D ↗'
  $('blVideo').dataset.cad=String(!!q.cad_video)
  $('blVideo').textContent=q.cad_video?'▶ Archived film':kind==='jetfoil'?'▶ Archived Blender video':q.flight_view?'Wings + cylinder ↗':'Blender video ↗'
- $('blVideo').setAttribute('aria-haspopup',kind==='jetfoil'?'dialog':'false')
+ $('blVideo').setAttribute('aria-haspopup',localAssets&&kind==='jetfoil'?'dialog':'false')
+ if(!localAssets){
+   $('blVideo').textContent=q.flight_view?'↓ Wings + cylinder':'↓ Archived film'
+   $('collarVideo').textContent='↓ Collar growth'
+   $('collarVideo').removeAttribute('aria-haspopup')
+   $('installed3d').textContent='↓ Archived 270-block fan'
+ }
  for(const [id,src] of [['pv3d',q.view],['blVideo',q.cad_video||q.flight_view||q.blender_video],['collarVideo',q.collar_video],['installed3d',q.installed_view]]){
    const link=$(id)
    link.hidden=!src
-   if(src)link.setAttribute('href',src)
+   if(src)link.setAttribute('href',asset(src))
    else link.removeAttribute('href')
  }
- for(const [id,k] of [['movie','gust'],['sketch','cylinder']])$(id).classList.toggle('off',kind!==k)
+ movie.classList.toggle('off',!showMovie)
+ $('sketch').classList.toggle('off',kind!=='cylinder')
  $('sourceLink').hidden=kind!=='gust'
  $('evidence').textContent=notes[kind][0]
  $('assume').textContent=kind==='gust'&&!flag?'The mesh now shows pitch and heave only. The video keeps the flexible wings for comparison.':notes[kind][1]
@@ -191,6 +204,4 @@ function showSource(){
  $('angle').textContent=q.wall_angle_deg<.01?'< 0.01°':q.wall_angle_deg.toFixed(1)+'°'
  $('ratio').textContent=q.growth.toFixed(2)+'×'
  $('quality').textContent=(kind==='jetfoil'?'Archive · 78 blocks. ':'')+'MACH reference run. Jacobians cover every cell corner. Angles and layer ratios cover the marched grids. '+(kind==='cylinder'?'The CGNS sample is static.':'The CGNS sample is at 25% of the motion interval.')
- $('sample').href=q.file
- $('sample').download=q.name
 }

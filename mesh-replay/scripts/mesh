@@ -41,6 +41,7 @@ else
   fi
 fi
 case "${1:-}" in
+  fetch) shift; exec "$runner" "$here/fetch_assets.py" "$@" ;;
   build|schema|verify) exec "$runner" "$here/mesh_spec.py" "$@" ;;
   build-04f) shift; exec "$runner" "$here/jetfoil_build.py" "$@" ;;
   jetfoil|installed)

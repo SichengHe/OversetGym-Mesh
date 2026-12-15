@@ -1,6 +1,6 @@
 # OversetGym Mesh user guide
 
-[Project overview](README.md) · [MACH image and ADflow walkthrough](MACH.md) · [Watch the two reference frames and cylinder section](media/tandem.mp4)
+[Project overview](README.md) · [MACH image and ADflow walkthrough](MACH.md) · [Watch the two reference frames and cylinder section](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--tandem.mp4)
 
 **From images, video or text to CFD meshes.**
 
@@ -17,13 +17,13 @@ Get a quality-checked mesh and the Python script to rebuild it. MeshReplay is th
 
 Attach a reference to the $mesh-replay skill in Codex or simply describe the case. The agent interprets the input. Inspect the declared assumptions and settings before relying on a dimension or motion. The offline page illustrates three prepared mappings. The web viewer does not upload files or reconstruct unknown 3D geometry.
 
-The flight example plays the local [Blender animation](blender_views/gust.mp4). Play, pause or drag the time slider to compare the video and mesh at the same point in the gust. Choosing **Rigid only** changes the interactive mesh while the video continues to show the flexible wings. The original XD² Lab clip remains the input recorded in the replay script.
+For all optional media and meshes, run `./mesh fetch all` with GitHub CLI signed in, then enable **Use fetched files** in the browser. See [optional downloads](DOWNLOADS.md) to select smaller groups. The flight example then plays the local [Blender animation](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--gust.mp4). Play, pause or drag the time slider to compare the video and mesh at the same point in the gust. Choosing **Rigid only** changes the interactive mesh while the video continues to show the flexible wings. The original XD² Lab clip remains the input recorded in the replay script.
 
 Keep the unpacked repository together for offline use. The reference download provides a checked MACH grid at a fixed phase. Extract the `.cgns.gz` file with `gunzip` before opening it in a grid reader. The earlier Blender and PyVista views use the original pyHyp grids with analytic motion. The new MACH script uses IDWarp for elastic deformation. The script download uses the selected settings and current phase. The report summarizes the reference run only. Checks apply before connectivity assembly.
 
 Use **mesh.json** in the viewer to save the selected parameters. From the repository root, run `./mesh build path/to/mesh.json --out trial --check`. The [recipe guide](recipes/README.md) explains units, compatible backends and how the generated script corresponds to the saved grid files. The 04F import requires the separate source release.
 
-To carry the main demo as a single file, run `python3 tools/landing.py` in the full checkout. It creates `verified/oversetgym-standalone.html` with the movie, sample grids and 04F viewer. Keep the checkout for secondary scenes and source files.
+To carry the main demo as a single file, run `./mesh fetch meshes media`, then `python3 tools/landing.py`. It creates `verified/oversetgym-standalone.html` with the movie, sample grids and 04F viewer. Keep the checkout for secondary scenes and source files.
 
 Start with two flying wings. Change the distance between them, switch off the tip twist or replay the motion at a different instant. A colleague can regenerate the grid from the same Python file, without an AI session.
 
@@ -31,7 +31,9 @@ Start with two flying wings. Change the distance between them, switch off the ti
 
 ## Inspect the wing and cylinder meshes
 
-Open the [mesh inspector](blender_views/Tandem-3D.html) in a WebGL 2 browser. It starts paused. **Assembly** shows the moving computational domain passing over a fixed ground cylinder. **Cylinder** isolates the actual wall, top and ground faces. **Axial section** cuts the volume through the cylinder axis. Download the local cylinder grid and its script from the side panel.
+Run `./mesh fetch meshes viewers` to restore the two Plot3D baselines and the interactive HTML files. Add `./mesh fetch blender` if you plan to render the scenes.
+
+Open the [mesh inspector](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--Tandem-3D.html) in a WebGL 2 browser. It starts paused. **Assembly** shows the moving computational domain passing over a fixed ground cylinder. **Cylinder** isolates the actual wall, top and ground faces. **Axial section** cuts the volume through the cylinder axis. Download the local cylinder grid and its script from the side panel.
 
 The [ground cylinder](examples/ground_cylinder/replay.py) is a separate NumPy component with an assumed diameter of 0.53 m and height of 0.62 m. The side has an O-grid with 80 circumferential cells and 24 radial layers. A central square and four curved sectors cover the fluid above the lid. The first cell width is 4 mm on the curved wall and 5 mm normal to the ground and lid. All 13 shared faces match node for node, including the periodic seam. One stationary snapshot contains 100,800 hexahedra in six blocks. Its minimum scaled corner Jacobian is 0.7071. The flat grey plane outside the circular grid is a visual reference. The moving domain has its own grid and solid mask. The two grids still need overset connectivity and solver boundary conditions. Wall spacing has not been validated for a particular Reynolds number or target y+.
 
@@ -59,6 +61,7 @@ Select **Script** to reproduce both files at the chosen time. Check the packaged
 To rebuild the offline view from `Tandem.blend`, use Blender 4.5 LTS and Node.js 22. Set `BLENDER` to the executable path if it is outside the usual locations.
 
 ~~~sh
+./mesh fetch meshes viewers blender
 cd tools/tandem_web
 npm ci
 npm test
@@ -84,7 +87,9 @@ These commands regenerate `media/tandem.mp4` and the shorter `media/tandem.gif` 
 
 ## Blender visualization
 
-[Watch JetFoil](blender_views/jetfoil.mp4?raw=true) · [JetFoil scene](blender_views/JetFoil.blend) · [Watch the gust](blender_views/gust.mp4) · [Tandem wings](blender_views/Tandem.blend) · [Cylinder comparison](blender_views/Cylinder.blend)
+Run `./mesh fetch blender` to restore the Blender files. To restore the videos and stills, add `./mesh fetch media`.
+
+[Watch JetFoil](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--jetfoil.mp4) · [JetFoil scene](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--JetFoil.blend) · [Watch the gust](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--gust.mp4) · [Tandem wings](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--Tandem.blend) · [Cylinder comparison](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--Cylinder.blend)
 
 Open the self-contained scenes in Blender 4.5 LTS. Space plays or pauses the animation. F12 renders the current camera view with Cycles. The desktop viewport uses solid shading for interactive playback.
 
@@ -120,7 +125,7 @@ tools/blender_movie.sh
 
 ## PyVista visualization
 
-[Elastic wings](pyvista_views/gust.html) · [Animation](pyvista_views/gust.mp4) · [JetFoil](pyvista_views/jetfoil.html) · [Cylinder](pyvista_views/cylinder.html) · [Cylinder with background](pyvista_views/overlap.html)
+[Elastic wings](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/pyvista_views--gust.html) · [Animation](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/pyvista_views--gust.mp4) · [JetFoil](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/pyvista_views--jetfoil.html) · [Cylinder](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/pyvista_views--cylinder.html) · [Cylinder with background](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/pyvista_views--overlap.html)
 
 The PyVista scenes come directly from the pyHyp CGNS grid coordinates. The interactive HTML files show individual reference frames with orbit and zoom. Keep pyvista_views beside oversetgym.html. The web page also retains the lightweight parameter preview. The movie shows 150 ms of prescribed motion in 41 frames. It runs at eight frames per second for inspection.
 
@@ -209,13 +214,13 @@ Use [JetFoil 04F](examples/installed/README.md) for the default case. Start with
 
 ### Archived 270-block concepts
 
-Open the [installed fan](examples/installed-preview/interactive.html#tip) to inspect the closed rotor and outlet guide vane (OGV) ends. Both rows, the wing and the cowl have matching end caps through all layers. Other installed components have shell checks at `kMin` only. The simpler `jetfoil` layout is an open preview.
+Open the [installed fan](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) to inspect the closed rotor and outlet guide vane (OGV) ends. Both rows, the wing and the cowl have matching end caps through all layers. Other installed components have shell checks at `kMin` only. The simpler `jetfoil` layout is an open preview.
 
 The default `installed` geometry draws on [US 12,291,977 B2, figures 7–9 and 12C](https://patents.google.com/patent/US12291977B2/en). With `rotor_ring=True`, the spinner, rotor drum, blades and outer tension ring turn together. The blade tips end inside the ring. Check clearance between the **ring and casing** in each frame. The ring uses part of the nominal `tip_gap`. The OGVs remain attached to the fixed casing.
 
 The dimensions are illustrative. With rotor radius R = 0.125 m, the default tail is 1.74R long (`tail_length`) with exit radius 0.16R (`tail_exit_radius`). This model covers the exterior only and omits internal cooling flow. The ring attachment alone does not establish how the motor drives the rotor.
 
-Select **Centrebody → Rounded** in [Profile](examples/installed-preview/streamlined/interactive.html#profile) for a smooth spinner and a tail that tapers all the way to the axis. Use `--set streamlined=True` to generate this assumed contour. Leave `tail_exit_radius` at its default when using this option. Only the flat-ended variant uses that radius.
+Select **Centrebody → Rounded** in [Profile](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--streamlined--interactive.html) for a smooth spinner and a tail that tapers all the way to the axis. Use `--set streamlined=True` to generate this assumed contour. Leave `tail_exit_radius` at its default when using this option. Only the flat-ended variant uses that radius.
 
 The separate 04F video shows no visible outer ring. Use `--set rotor_ring=False` for a free-tip comparison and measure clearance from the blade tips. The free-tip example below also approximates the shorter tail in that view. The 04F XH1 operating point enters only the optional [first-layer estimate](MACH.md#6-size-and-check-the-first-layer).
 
@@ -227,7 +232,7 @@ The separate 04F video shows no visible outer ring. Use `--set rotor_ring=False`
 
 In the single-frame free-tip check, all 45 rotor caps remained exposed after trimming and the minimum blade-to-housing gap was 3.378 mm. The default ring encloses those caps. Its outer surface came within 2.020 mm of the casing across the five samples.
 
-Compare the [baseline](examples/installed-preview/interactive.html#axial) with an [assumed overlapping rotor](examples/installed-preview/projected/interactive.html#axial) along the shaft. Both viewers pause at zero degrees. Figures 6A–B describe overlap without specifying the angle. The optional setting below keeps the axial chord and sets the projected leading-to-trailing-edge angle to 1.08 × 8° = 8.64° at each span station. This changes blade length and twist. Read `wall_topology` for projected overlap and `junctions` for the minimum 3D separation of adjacent untrimmed blades.
+Compare the [baseline](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) with an [assumed overlapping rotor](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--projected--interactive.html) along the shaft. Both viewers pause at zero degrees. Figures 6A–B describe overlap without specifying the angle. The optional setting below keeps the axial chord and sets the projected leading-to-trailing-edge angle to 1.08 × 8° = 8.64° at each span station. This changes blade length and twist. Read `wall_topology` for projected overlap and `junctions` for the minimum 3D separation of adjacent untrimmed blades.
 
 ~~~sh
 ./mesh installed --preview --frames 5 --reuse banded/run --set rotor_pitch_ratio=1.08 --out twisted

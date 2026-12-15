@@ -37,7 +37,7 @@ The lightweight `--backend numpy` preview writes Plot3D with analytic layers. Th
 
 ## PyVista and other renderers
 
-The [PyVista viewer](tools/render_pyvista.py) reads HDF5 CGNS coordinates with h5py, checks the coordinate hash against the replay manifest, and builds quadrilateral panels for walls, outer layers and slices. The desktop viewer supports scrubbing through frames. The [HTML exports](pyvista_views) each show one frame.
+The [PyVista viewer](tools/render_pyvista.py) reads HDF5 CGNS coordinates with h5py, checks the coordinate hash against the replay manifest, and builds quadrilateral panels for walls, outer layers and slices. The desktop viewer supports scrubbing through frames. The [HTML exports](https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1) each show one frame.
 
 | Output | Reference environment |
 | --- | --- |
@@ -45,7 +45,7 @@ The [PyVista viewer](tools/render_pyvista.py) reads HDF5 CGNS coordinates with h
 | PyVista HTML | trame 3.13.2, trame-vtk 2.11.8 and trame-vuetify 3.2.2 |
 | PyVista gust movie | imageio 2.37.0 and imageio-ffmpeg 0.6.0 |
 | [Interactive web scenes and CAD-to-mesh film](tools/tandem_web/package.json) | Three.js 0.180.0, esbuild 0.25.12 and Node.js 22. Film capture uses playwright-core 1.66.0, Chrome and FFmpeg. |
-| [Blender scenes](blender_views) | Blender 4.5.17 and its Python API |
+| [Blender scenes](https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1) | Blender 4.5.17 and its Python API |
 
 To inspect a newly generated wing mesh, run the first command in the MACH environment and the second in the PyVista environment, both from the repository root.
 

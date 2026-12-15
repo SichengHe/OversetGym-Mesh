@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "repository": "SichengHe/OversetGym-Mesh",
+  "tag": "assets-v1",
+  "files": [
+    {
+      "path": "blender_views/Cylinder.blend",
+      "asset": "blender_views--Cylinder.blend",
+      "size": 1278398,
+      "sha256": "342c774e2a69d57064aa07dbefc187db677b025b32da84421b08e7e50a41f8d1",
+      "group": "blender"
+    },
+    {
+      "path": "blender_views/JetFoil.blend",
+      "asset": "blender_views--JetFoil.blend",
+      "size": 3052657,
+      "sha256": "d84892a52b5f7cbb384d02024d86215e48cb7c1e594db35a53e076acfd51e8b6",
+      "group": "blender"
+    },
+    {
+      "path": "blender_views/Tandem-3D.html",
+      "asset": "blender_views--Tandem-3D.html",
+      "size": 5156628,
+      "sha256": "adc98a57467ac938b09380fd5cba1abe83e76bca1286405d6869d001a1b48890",
+      "group": "viewers"
+    },
+    {
+      "path": "blender_views/Tandem.blend",
+      "asset": "blender_views--Tandem.blend",
+      "size": 791187,
+      "sha256": "a86451491f1754a13e288373f2859b9c3b6efaf262bc008b2d4a041ad8169d1e",
+      "group": "blender"
+    },
+    {
+      "path": "blender_views/cylinder.png",
+      "asset": "blender_views--cylinder.png",
+      "size": 2570665,
+      "sha256": "fc9265894511f032706a564d99624a72accbddc871b05711c779517239733412",
+      "group": "media"
+    },
+    {
+      "path": "blender_views/gust.mp4",
+      "asset": "blender_views--gust.mp4",
+      "size": 3209914,
+      "sha256": "4708cfba1425fe211965d5452b6ee199cffd56b00529c80d02f5ad5b7d8393cb",
+      "group": "media"
+    },
+    {
+      "path": "blender_views/gust.png",
+      "asset": "blender_views--gust.png",
+      "size": 2708629,
+      "sha256": "49be33e84e90dc68b697a3797e1a872bae95cbd5a059479bf6c3ca032252527c",
+      "group": "media"
+    },
+    {
+      "path": "blender_views/jetfoil.mp4",
+      "asset": "blender_views--jetfoil.mp4",
+      "size": 4908904,
+      "sha256": "bdf78f1d5420a8a5db2181cf6554286698cf226ef7febaf32ced6763be176a81",
+      "group": "media"
+    },
+    {
+      "path": "blender_views/jetfoil.png",
+      "asset": "blender_views--jetfoil.png",
+      "size": 1518179,
+      "sha256": "3f327a92e19a5718ed00ed62122996d01beb803472cdeae6801ca7017216d90d",
+      "group": "media"
+    },
+    {
+      "path": "examples/ground_cylinder/run/mesh_000.xyz",
+      "asset": "examples--ground_cylinder--run--mesh_000.xyz",
+      "size": 7662782,
+      "sha256": "36b3bc1fbcf22aa996fac231509015c03896e57a76005b4e05a38dcb50e592c2",
+      "group": "meshes"
+    },
+    {
+      "path": "examples/installed-preview/Installed.blend",
+      "asset": "examples--installed-preview--Installed.blend",
+      "size": 9371249,
+      "sha256": "caa8f4d574f3f59224f92aa66e2b85451426aa8e42749532431626eac4244ba1",
+      "group": "blender"
+    },
+    {
+      "path": "examples/installed-preview/baseline-axial.png",
+      "asset": "examples--installed-preview--baseline-axial.png",
+      "size": 585969,
+      "sha256": "1ff7526ed67318916f55d73e2b34715c9e586cf1b67cfb02a115ea45369c6499",
+      "group": "media"
+    },
+    {
+      "path": "examples/installed-preview/flat-profile.png",
+      "asset": "examples--installed-preview--flat-profile.png",
+      "size": 384937,
+      "sha256": "ac6be619adaf02d1547e289714afc2c9b055a0a4afe2452fd72629323fc11c5c",
+      "group": "media"
+    },
+    {
+      "path": "examples/installed-preview/installed-cutaway.png",
+      "asset": "examples--installed-preview--installed-cutaway.png",
+      "size": 1335723,
+      "sha256": "b416f3d1ade4ab4fe4d167d7e7673daa703ec2548d1bc10d9b0bcd8b6347971f",
+      "group": "media"
+    },
+    {
+      "path": "examples/installed-preview/installed.mp4",
+      "asset": "examples--installed-preview--installed.mp4",
+      "size": 2973413,
+      "sha256": "8a3a6f21e97b4d75794be40c2e821f9cc5f89954ecfd741d2f2c213594578be9",
+      "group": "media"
+    },
+    {
+      "path": "examples/installed-preview/installed.png",
+      "asset": "examples--installed-preview--installed.png",
+      "size": 1493303,
+      "sha256": "c71c50722418d226eac4fc47955db47abc79482b60b807c2c8ffb0f7c84f2dba",
+      "group": "media"
+    },
+    {
+      "path": "examples/installed-preview/interactive.html",
+      "asset": "examples--installed-preview--interactive.html",
+      "size": 2733902,
+      "sha256": "f4a9136537ba5cff6ecdc7906664696a180f915869e300fc6f979ce46c6dcd3d",
+      "group": "viewers"
+    },
+    {
+      "path": "examples/installed-preview/projected/axial.png",
+      "asset": "examples--installed-preview--projected--axial.png",
+      "size": 623214,
+      "sha256": "cbe085bd7acc5287cdffd264544dda74ec4a93e7974a9a65ccce180d8c865690",
+      "group": "media"
+    },
+    {
+      "path": "examples/installed-preview/projected/interactive.html",
+      "asset": "examples--installed-preview--projected--interactive.html",
+      "size": 2734008,
+      "sha256": "1539750a2a7a53cb8eb479c887ea3e7057ee0dd1c5d47a33441b54797e525ab3",
+      "group": "viewers"
+    },
+    {
+      "path": "examples/installed-preview/projected/streamlined/interactive.html",
+      "asset": "examples--installed-preview--projected--streamlined--interactive.html",
+      "size": 2804885,
+      "sha256": "bc8582c9f8a20bdbedaa0bdc01cce20aed342039beb71f88f182b460e15d806a",
+      "group": "viewers"
+    },
+    {
+      "path": "examples/installed-preview/streamlined/interactive.html",
+      "asset": "examples--installed-preview--streamlined--interactive.html",
+      "size": 2804779,
+      "sha256": "cb992fb19a4f5a7bbafe762e946be28a946bfce87c9eb913fd610f253786c71d",
+      "group": "viewers"
+    },
+    {
+      "path": "examples/installed-preview/streamlined/rounded-profile.png",
+      "asset": "examples--installed-preview--streamlined--rounded-profile.png",
+      "size": 392258,
+      "sha256": "123bd24747f9786b70e2f85a934dafebea4890e91fc5962a0a53aa6e9548e9ef",
+      "group": "media"
+    },
+    {
+      "path": "examples/installed-preview/tip-section.png",
+      "asset": "examples--installed-preview--tip-section.png",
+      "size": 55259,
+      "sha256": "07d03729705160beddd5c1f12f08051996c3ddf30e769b8a0dbf09c763d99924",
+      "group": "media"
+    },
+    {
+      "path": "examples/sliding_block/run/mesh_000.xyz",
+      "asset": "examples--sliding_block--run--mesh_000.xyz",
+      "size": 943941,
+      "sha256": "68620f59eeff5d87edfa9fa38b8576cfbb3e70dbbc69fbad1d0ab653a1801ade",
+      "group": "meshes"
+    },
+    {
+      "path": "media/JetFoil-04F-viewer.zip",
+      "asset": "media--JetFoil-04F-viewer.zip",
+      "size": 3190878,
+      "sha256": "ba695c2e2fe966dfd1d836f2b39eb2ad377f855aeb719302bdd1cd1ab17467d8",
+      "group": "viewers"
+    },
+    {
+      "path": "media/airfoil-collar.mp4",
+      "asset": "media--airfoil-collar.mp4",
+      "size": 4730227,
+      "sha256": "04388416176cb27ba105a49ee8a77da152b1afc94a2bf2c9069521d477651b5b",
+      "group": "media"
+    },
+    {
+      "path": "media/jetfoil-04f.mp4",
+      "asset": "media--jetfoil-04f.mp4",
+      "size": 6294289,
+      "sha256": "2fd1bbc03d26704421589319d63d21a2bd29d8ea437b3a8f346343cf9e128165",
+      "group": "media"
+    },
+    {
+      "path": "media/jetfoil-04f.webp",
+      "asset": "media--jetfoil-04f.webp",
+      "size": 1505754,
+      "sha256": "46cd95463c64af08cadabcc500fb34667a304e4725d6a216c6b2dd0ad15ac273",
+      "group": "media"
+    },
+    {
+      "path": "media/jetfoil-cad-to-mesh.mp4",
+      "asset": "media--jetfoil-cad-to-mesh.mp4",
+      "size": 4928983,
+      "sha256": "3507b0fa7868379fbb7125559ca138010abb272aa6866f7181fe2e1cb3796715",
+      "group": "media"
+    },
+    {
+      "path": "media/jetfoil-cad-to-mesh.webp",
+      "asset": "media--jetfoil-cad-to-mesh.webp",
+      "size": 1705552,
+      "sha256": "fce45a327210e87427526db4b8d100d8d5b0e403ae5691c3ff61c0ccf5ba9a90",
+      "group": "media"
+    },
+    {
+      "path": "media/jetfoil.webp",
+      "asset": "media--jetfoil.webp",
+      "size": 4508412,
+      "sha256": "8b2931130440bbede519b8063285779b5628d98b1b05394daa016dda08d809b3",
+      "group": "media"
+    },
+    {
+      "path": "media/samples/cylinder-reference.cgns.gz",
+      "asset": "media--samples--cylinder-reference.cgns.gz",
+      "size": 138854,
+      "sha256": "0b3c0d2fe1737130f77b73fd037f0fc5e73e6ae09d87709b50c6013801582898",
+      "group": "meshes"
+    },
+    {
+      "path": "media/samples/gust-reference.cgns.gz",
+      "asset": "media--samples--gust-reference.cgns.gz",
+      "size": 644435,
+      "sha256": "a5864ade32c16723d3403fa97001193079f72619db2e1ffc9f8a4aa62a8b3d7d",
+      "group": "meshes"
+    },
+    {
+      "path": "media/samples/jetfoil-78-block-preview-reference.cgns.gz",
+      "asset": "media--samples--jetfoil-78-block-preview-reference.cgns.gz",
+      "size": 4699501,
+      "sha256": "018d0c4f2c8e0bf5cdf88809d9d5df19c0b5dd7e4c514b3502e87d84783a5881",
+      "group": "meshes"
+    },
+    {
+      "path": "media/samples/overlap-reference.cgns.gz",
+      "asset": "media--samples--overlap-reference.cgns.gz",
+      "size": 136561,
+      "sha256": "3959806dd9ba0dc7864de357501a43bf0d68a0738d682e6c09a65ff37b4e66cd",
+      "group": "meshes"
+    },
+    {
+      "path": "media/tandem.gif",
+      "asset": "media--tandem.gif",
+      "size": 3099336,
+      "sha256": "0f5e2b38ed4f5df11f8cd26f2256b9bf4aa9b2923e38eb592d6169347287206e",
+      "group": "media"
+    },
+    {
+      "path": "media/tandem.mp4",
+      "asset": "media--tandem.mp4",
+      "size": 3801664,
+      "sha256": "34a0790371cfba4778a7178b7690f614aea29e54075add4507b4b10e16988134",
+      "group": "media"
+    },
+    {
+      "path": "paper/analysis/wings.npz",
+      "asset": "paper--analysis--wings.npz",
+      "size": 8275564,
+      "sha256": "e971665b2ab15ba850ab957178d91312a263757e162ee18b9d59f24c0007ad94",
+      "group": "paper"
+    },
+    {
+      "path": "pyvista_views/cylinder.html",
+      "asset": "pyvista_views--cylinder.html",
+      "size": 1127084,
+      "sha256": "e0a00e6d3c98ae45568ea60fa92666eefe59f687b61c75764c4744b234e7461c",
+      "group": "viewers"
+    },
+    {
+      "path": "pyvista_views/cylinder.png",
+      "asset": "pyvista_views--cylinder.png",
+      "size": 575720,
+      "sha256": "54fc9869b4e17704bf87d8e999a8984f4c023ff4032febaf13dd7aacd605de87",
+      "group": "media"
+    },
+    {
+      "path": "pyvista_views/gust.html",
+      "asset": "pyvista_views--gust.html",
+      "size": 1254268,
+      "sha256": "7a2e05ec87d3af1bdc234c6c764785724b0ca2b8f44b768143a49448ebccca08",
+      "group": "viewers"
+    },
+    {
+      "path": "pyvista_views/gust.mp4",
+      "asset": "pyvista_views--gust.mp4",
+      "size": 2185030,
+      "sha256": "6200a1bb3fcb12f410c526cbd6b877d5d4da321d436e6e2d3ca2a0047b4111fd",
+      "group": "media"
+    },
+    {
+      "path": "pyvista_views/gust.png",
+      "asset": "pyvista_views--gust.png",
+      "size": 279564,
+      "sha256": "bb5d1e742cea5509474ca5eb88dc8f065b6b0440928bc621236223a8462c846b",
+      "group": "media"
+    },
+    {
+      "path": "pyvista_views/jetfoil.html",
+      "asset": "pyvista_views--jetfoil.html",
+      "size": 1666760,
+      "sha256": "6a33bf03118f9a77ff54a073b459be6ec7406df4d6b6e27a7623399bab0b01c4",
+      "group": "viewers"
+    },
+    {
+      "path": "pyvista_views/jetfoil.png",
+      "asset": "pyvista_views--jetfoil.png",
+      "size": 1009122,
+      "sha256": "c177006a447c11c662a46fa24365bfedacfb82d31763384cc84fc6a8b0e568a0",
+      "group": "media"
+    },
+    {
+      "path": "pyvista_views/overlap.html",
+      "asset": "pyvista_views--overlap.html",
+      "size": 1180896,
+      "sha256": "a9014493848247973a4ee12f5a5470b7c8009992ac07266cd4da3cb2b2428222",
+      "group": "viewers"
+    },
+    {
+      "path": "pyvista_views/overlap.png",
+      "asset": "pyvista_views--overlap.png",
+      "size": 164864,
+      "sha256": "700b3387821f7edc2d1c333958a079204ff04c8e83d7dc60310f7dc8bf9bd5dc",
+      "group": "media"
+    },
+    {
+      "path": "downloads/JetFoil-04F-LT_nac.zip",
+      "asset": "JetFoil-04F-LT_nac.zip",
+      "size": 208444956,
+      "sha256": "165ca5f5efb09a61809573f98f642254bc6524871d7b0889b64ed23c20075e5d",
+      "group": "jetfoil"
+    }
+  ]
+}

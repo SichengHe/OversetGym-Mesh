@@ -24,6 +24,10 @@ Use one v1 JSON recipe for each design. Prefer a supplied recipe or the viewerâ€
 
 Use `scripts/mesh build FILE.json --out DIR --check`. For an existing generated directory use `scripts/mesh verify DIR`. The original case commands below also export resolved parameters. Preserve `mesh.json`, `replay.py`, the required input files and `run/manifest.json` together. Link a requested phase to the corresponding entry in `snapshots` and report actual block shapes when layer sizing increased the request. For edits to a supported template change the JSON and build into a fresh folder. For a new Python geometry function, record the custom script separately and use its own replay check.
 
+## Download existing grids
+
+For ready-made files in a repository checkout, start with `./mesh fetch --list`. Select an individual path or group. The `meshes` group contains the four smaller CGNS samples and two Plot3D baselines. Use `./mesh fetch jetfoil` separately for the 208 MB 04F ZIP, then extract it and run `./mesh check-cfd downloads/LT_nac`. This static path omits solver logs. Use the full original archive with the release importer for the recorded gate checks. The CLI verifies each optional download against `assets.json` and leaves existing files intact.
+
 ## Pick an entry point
 
 Run the executable under this skill's directory. Use a new working folder for each scenario. Use absolute paths for native runs outside the project. Image runs mount the current working directory. Use relative paths inside it.

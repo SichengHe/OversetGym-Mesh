@@ -110,7 +110,7 @@ def main():
     from mesh_spec import resolved
     ap = argparse.ArgumentParser(description=__doc__,
                                  epilog="Use ./mesh build FILE.json --out DIR for a recipe, ./mesh verify DIR to check it, "
-                                        "or ./mesh schema to print the parameter format. JetFoil and installed use 04F by default. Run './mesh jetfoil --help' for release import, "
+                                        "or ./mesh schema to print the parameter format. See ./mesh fetch --list for downloads. JetFoil and installed use 04F by default. Run './mesh jetfoil --help' for release import, "
                                         "'./mesh build-04f --help' for the build plan, or place '--preview' immediately "
                                         "after the case for the archived geometry. Run './mesh check-cfd RUN' to audit a grid.")
     ap.add_argument("case", choices=CASES)

@@ -8,10 +8,11 @@
 
 <p align="center">
   <a href="#try-it">Quick start</a> ·
+  <a href="#download-a-mesh">Download a mesh</a> ·
   <a href="./recipes/README.md">Mesh recipes</a> ·
   <a href="./paper/OversetGym-Mesh.pdf">Paper (PDF)</a> ·
-  <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
-  <a href="./media/airfoil-collar.mp4?raw=true">Airfoil collar video</a> ·
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--tandem.mp4">Flight video</a> ·
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--airfoil-collar.mp4">Airfoil collar video</a> ·
   <a href="#jetfoil-04f">JetFoil 04F</a> ·
   <a href="#built-with-mach-aero-and-pyvista">MACH-Aero &amp; PyVista</a> ·
   <a href="#references">References</a> ·
@@ -32,9 +33,10 @@ Explore Dewang Sahay’s 19.6-million-cell mesh in 16 seconds, from the cutaway 
 https://github.com/user-attachments/assets/c01cd562-92e7-49c2-bdfb-f29a3ce590c7
 
 <p align="center">
-  <a href="./media/JetFoil-04F-viewer.zip?raw=true"><strong>Download the interactive 3D viewer (ZIP)</strong></a> ·
-  <a href="./media/jetfoil-04f.mp4?raw=true">Video (MP4)</a> ·
-  <a href="./examples/installed/README.md">Mesh and checks</a>
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--JetFoil-04F-viewer.zip"><strong>Download the interactive 3D viewer (ZIP)</strong></a> ·
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-04f.mp4">Video (MP4)</a> ·
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/JetFoil-04F-LT_nac.zip">04F mesh (208 MB)</a> ·
+  <a href="./examples/installed/README.md">Mesh checks</a>
 </p>
 
 Unzip and open <code>JetFoil-04F.html</code> in your browser. Drag to orbit, scrub the rotor angle or select <strong>Blade grids</strong> to inspect the rotor and stator sections. The viewer works offline.
@@ -45,9 +47,23 @@ Our focus is **Prompt → Mesh**. A drawing might give you a cylinder diameter a
 
 OversetGym Mesh builds the structured surface and uses [MDO Lab’s MACH-Aero](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/) for volume meshing, deformation and CGNS output. You can inspect the saved grids in [PyVista](https://docs.pyvista.org/). See [which packages do what](#built-with-mach-aero-and-pyvista) and [how to cite them](#references).
 
+## Download a mesh
+
+[Download the project ZIP](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) (about 9 MB) for the code, recipes and offline 3D previews. Extract it and open `oversetgym.html` to inspect 04F or export a cylinder or wing configuration. For a ready-made grid, select a file below. Sign in to GitHub with repository access.
+
+| Mesh | Download | Cells | Contents |
+| --- | --- | ---: | --- |
+| Cylinder | [0.14 MB](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--samples--cylinder-reference.cgns.gz) | 7,680 | Single O-grid |
+| Cylinder with overlap | [0.14 MB](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--samples--overlap-reference.cgns.gz) | 20,224 | Collar and background |
+| Two wings in a gust | [0.64 MB](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--samples--gust-reference.cgns.gz) | 39,232 | Seven blocks at phase 0.25 |
+| **JetFoil 04F** | [208 MB](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/JetFoil-04F-LT_nac.zip) | 19,633,626 | Original 257-block CGNS, report and six cut surfaces |
+| Isolated fan preview | [4.70 MB](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--samples--jetfoil-78-block-preview-reference.cgns.gz) | 194,648 | Earlier 78-block concept at phase 0.25 |
+
+Decompress the four `.cgns.gz` snapshots with `gunzip`. Extract the 04F ZIP as a folder to keep its companion files together. See [download instructions and checksums](DOWNLOADS.md) for selective downloads, the moving domain, Blender files and paper data.
+
 ## Try it
 
-[Download the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) and open `oversetgym.html` in a browser. Choose JetFoil for the 04F viewer, or select a cylinder or wing example to download the current `mesh.json` and Python script. Keep the unpacked folders together for offline use. To inspect the moving wings, open `blender_views/Tandem-3D.html` and switch between **Ground** and **Domain**.
+Open `oversetgym.html` in the extracted project to download the selected `mesh.json` and Python script. The core viewer works offline. For the [moving wing inspector](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--Tandem-3D.html), open the downloaded HTML and switch between **Ground** and **Domain**.
 
 ### One command for every recipe
 
@@ -85,7 +101,7 @@ This lightweight preview uses analytic layers and prescribed motion, and writes 
 | Input | Example | What you can change |
 | --- | --- | --- |
 | [A dimensioned sketch](./references/cylinder.svg) | [Cylinder](./examples/cylinder/replay.py) | Switch from a single O-grid to a [collar and background grid](./examples/overlap/replay.py) while keeping every wall node in place. |
-| [A flight clip](./references/gust.mp4) from [XD² Lab](https://sichenghe.github.io/) | [Tandem wings](./examples/gust/replay.py) | Change the wing spacing, bend, or twist. Compare the earlier open-tip [Blender](./blender_views/gust.mp4) and [PyVista](./pyvista_views/gust.mp4) views. |
+| [A flight clip](./references/gust.mp4) from [XD² Lab](https://sichenghe.github.io/) | [Tandem wings](./examples/gust/replay.py) | Change the wing spacing, bend, or twist. Compare the earlier open-tip [Blender](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--gust.mp4) and [PyVista](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/pyvista_views--gust.mp4) views. |
 | Dewang Sahay’s 04F release and the [patent drawing](./references/jetfoil-patent.png) | [JetFoil 04F](./examples/installed/README.md) | Inspect 45 rotor blades, 28 stator vanes and the surrounding wing. Remarch the blade O-grids and compare all 73 blocks with the supplied CGNS. |
 | A structured Plot3D surface | [Custom geometry](./GUIDE.md#use-pyhyp-or-your-own-surface) | Choose the first cell height, marching distance, and motion law. |
 
@@ -96,11 +112,11 @@ The [MeshReplay skill](./GUIDE.md#ask-for-a-mesh) helps Codex interpret a refere
 In [XD² Lab’s OversetGym video](./references/gust.mp4), one wing follows another through a gust at a distance of 0.9 m. What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the wing recipe](./recipes/gust.json). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
 
 <p align="center">
-  <a href="./media/tandem.mp4?raw=true"><img src="./media/tandem.gif" width="800" alt="The moving computational domain slides over a fixed ground cylinder during a 30-degree turn. Two wing meshes pitch and flex inside the moving grid."></a>
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--tandem.mp4"><img src="media/thumbs/tandem.webp" width="800" alt="The moving computational domain slides over a fixed ground cylinder during a 30-degree turn. Two wing meshes pitch and flex inside the moving grid."></a>
 </p>
 
 <p align="center">
-  <a href="./media/tandem.mp4?raw=true"><strong>Full video (MP4, 16 s)</strong></a> ·
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--tandem.mp4"><strong>Full video (MP4, 16 s)</strong></a> ·
   <a href="./GUIDE.md#inspect-the-wing-and-cylinder-meshes">Inspect in 3D</a>
 </p>
 
@@ -108,7 +124,7 @@ In [XD² Lab’s OversetGym video](./references/gust.mp4), one wing follows anot
 
 ### How a collar mesh grows
 
-[Watch the 19-second video](./media/airfoil-collar.mp4?raw=true) or select **Wings in a gust → Collar growth** in `oversetgym.html`. At midspan, follow the orange nodes as each new layer joins the last. The 3D cutaway then shows how those rings form cells along the span.
+[Watch the 19-second video](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--airfoil-collar.mp4) or select **Wings in a gust → Collar growth** in `oversetgym.html`. At midspan, follow the orange nodes as each new layer joins the last. The 3D cutaway then shows how those rings form cells along the span.
 
 The animation uses the first wing's undeformed pyHyp grid. The eight layers contain 13,568 hexahedral cells per wing, including 1,280 in the two tip blocks. The spacing label measures one edge at the upper mid-chord station. The playback interpolates between saved grid planes to illustrate the march. [Rebuild the video](./VERIFICATION.md#airfoil-collar-video).
 
@@ -116,9 +132,9 @@ The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gus
 
 ### JetFoil 04F
 
-[![Animated preview of the 04F cutaway, inlet, duct, blade O-grids and assembly](./media/jetfoil-04f.webp)](./media/JetFoil-04F-viewer.zip?raw=true)
+[![Animated preview of the 04F cutaway, inlet, duct, blade O-grids and assembly](media/thumbs/jetfoil-04f.webp)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--JetFoil-04F-viewer.zip)
 
-[Watch the full tour](#jetfoil-04f-tour) · [Download the 3D viewer](./media/JetFoil-04F-viewer.zip?raw=true) · [Reproduce the checks](./examples/installed/README.md) · [Inspect the measurements](./examples/installed/audit.json)
+[Watch the full tour](#jetfoil-04f-tour) · [Download the 3D viewer](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--JetFoil-04F-viewer.zip) · [Reproduce the checks](./examples/installed/README.md) · [Inspect the measurements](./examples/installed/audit.json)
 
 Dewang Sahay’s LT_nac test case places a ducted fan in a wing with solid end plates. The grid has **257 blocks and 19,633,626 cells**. Each blade O-grid ends on the hub and casing walls. The rotor drum and 45 blades turn about the y axis. The other 211 blocks, including all stator vanes, stay fixed.
 
@@ -130,7 +146,7 @@ With the original release ZIP and a MACH environment, run
 ./mesh check-cfd fan/run
 ```
 
-The importer checks the original files, rebuilds both blade rows from the wall sections and audits every cell and block face. The full CGNS and solver inputs stay local. The [method and build instructions](./examples/installed/README.md#how-to-mesh-the-junctions) cover blade sections, drum spacing, end plates and the 100 m outer sphere.
+The importer checks the original files, rebuilds both blade rows from the wall sections and audits every cell and block face. The smaller [mesh download](#download-a-mesh) supports static checks. The recorded donor evidence and source scripts require the original release. The [method and build instructions](./examples/installed/README.md#how-to-mesh-the-junctions) cover blade sections, drum spacing, end plates and the 100 m outer sphere.
 
 <details>
 <summary>Earlier drawing-based previews and CAD-to-mesh film</summary>
@@ -138,12 +154,12 @@ The importer checks the original files, rebuilds both blade rows from the wall s
 ### JetFoil from a patent drawing
 
 <p align="center">
-  <a href="./media/jetfoil-cad-to-mesh.mp4?raw=true"><img src="./media/jetfoil-cad-to-mesh.webp" width="800" alt="A patent drawing leads into a three-dimensional fan assembly. Grid lines appear across the rounded spinner and tail, the rotor turns, and a cutaway reveals the fan in the wing."></a>
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-cad-to-mesh.mp4"><img src="media/thumbs/jetfoil-cad-to-mesh.webp" width="800" alt="A patent drawing leads into a three-dimensional fan assembly. Grid lines appear across the rounded spinner and tail, the rotor turns, and a cutaway reveals the fan in the wing."></a>
 </p>
 
 <p align="center">
-  <a href="./media/jetfoil-cad-to-mesh.mp4?raw=true"><strong>Watch CAD to mesh (1080p, 19 s)</strong></a> ·
-  <a href="./examples/installed-preview/streamlined/interactive.html#profile">Explore this mesh</a> ·
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-cad-to-mesh.mp4"><strong>Watch CAD to mesh (1080p, 19 s)</strong></a> ·
+  <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--streamlined--interactive.html">Explore this mesh</a> ·
   <a href="./examples/installed-preview/streamlined/replay.py">Get the script</a>
 </p>
 
@@ -154,17 +170,17 @@ The opening [drawing](./references/jetfoil-patent.png) is figure 2A of [Moore et
 
 | Whisper Aero · [US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en) | [JetFoil mesh](./examples/jetfoil-preview/replay.py) · Blender cutaway |
 | :---: | :---: |
-| [<img src="./references/jetfoil-patent.png" width="400" alt="Exploded view of a Whisper Aero propulsor">](./references/jetfoil-patent.png) | [<img src="./media/jetfoil.webp" width="400" alt="The ducted fan mesh comes together, then the rotor and hub turn past the stationary vanes">](./blender_views/jetfoil.mp4?raw=true) |
+| [<img src="./references/jetfoil-patent.png" width="400" alt="Exploded view of a Whisper Aero propulsor">](./references/jetfoil-patent.png) | [<img src="media/thumbs/jetfoil.webp" width="400" alt="The ducted fan mesh comes together, then the rotor and hub turn past the stationary vanes">](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--jetfoil.mp4) |
 
-[Watch the Blender video (12.5 s)](./blender_views/jetfoil.mp4?raw=true) · [Open the scene](./blender_views/JetFoil.blend) · [Inspect the mesh at 90°](./blender_views/jetfoil.png)
+[Watch the Blender video (12.5 s)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--jetfoil.mp4) · [Open the scene](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--JetFoil.blend) · [Inspect the mesh at 90°](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/blender_views--jetfoil.png)
 
 </details>
 
-To see the fan inside a wing, open the [installed fan viewer](./examples/installed-preview/interactive.html) locally. Select **Cutaway** to reveal the rotor or **Stator** to inspect the outlet guide vanes. The [270-block example](./examples/installed-preview/README.md) adds the cowl, wing, end plates and nested background grids. The spinner, inner drum, 45 blades and outer tension ring turn together. Open [Profile](./examples/installed-preview/interactive.html#profile) to see the longer fixed tail. Open [Tip section](./examples/installed-preview/interactive.html#tip) to follow the mesh from the blade to its cap. Replay checks every interface node on the blades and vanes through all layers, trims buried walls and checks each vane joint. Full overset connectivity is pending.
+To see the fan inside a wing, open the [installed fan viewer](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) locally. Select **Cutaway** to reveal the rotor or **Stator** to inspect the outlet guide vanes. The [270-block example](./examples/installed-preview/README.md) adds the cowl, wing, end plates and nested background grids. The spinner, inner drum, 45 blades and outer tension ring turn together. Open [Profile](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) to see the longer fixed tail. Open [Tip section](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) to follow the mesh from the blade to its cap. Replay checks every interface node on the blades and vanes through all layers, trims buried walls and checks each vane joint. Full overset connectivity is pending.
 
-Use **Centrebody → Rounded** to inspect the [smoothly closed spinner and tail](./examples/installed-preview/streamlined/interactive.html#profile). The two ends use curved multiblock caps with matching nodes through every layer. **Flat exit** restores the original profile.
+Use **Centrebody → Rounded** to inspect the [smoothly closed spinner and tail](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--streamlined--interactive.html). The two ends use curved multiblock caps with matching nodes through every layer. **Flat exit** restores the original profile.
 
-In the [front view](./examples/installed-preview/interactive.html#axial), switch from **Baseline** to [**1.08× pitch**](./examples/installed-preview/projected/interactive.html#axial). The patent describes blades that overlap in this view. The second rotor uses an assumed twist to illustrate that arrangement. The blades remain 4.69 mm apart in 3D. [Watch the baseline rotate](./examples/installed-preview/installed.mp4?raw=true) or [compare both designs](examples/installed-preview/README.md#geometry-and-angle-convention).
+In the [front view](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html), switch from **Baseline** to [**1.08× pitch**](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--projected--interactive.html). The patent describes blades that overlap in this view. The second rotor uses an assumed twist to illustrate that arrangement. The blades remain 4.69 mm apart in 3D. [Watch the baseline rotate](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--installed.mp4) or [compare both designs](examples/installed-preview/README.md#geometry-and-angle-convention).
 
 Select **Estimate wall y+** inside the tip section to compare the fast preview against a [separate near-wall mesh](examples/installed-preview/yplus/replay.py). The [XH1 sizing example](./mesh-replay/scripts/yplus.py) applies a [flat-plate correlation from Miner and Campbell (1975), equation 4](https://ntrs.nasa.gov/api/citations/19750007533/downloads/19750007533.pdf#page=13) using the fan diameter and tip speed. This estimates the first cell height. Actual wall y⁺ requires a viscous flow solution.
 
@@ -206,7 +222,7 @@ Sicheng He, [*Checking Cartesian stencil clearance on moving overset grids with 
 
 Can eight trial shifts of the background grid miss a stencil that enters a wing? At sevenfold refinement, all eight shifts passed at every saved pose. For **25 of the 41 poses**, we then constructed a shift that put a cell centre inside a wing. The test covers the eight Cartesian centres around each probe, before the solver selects donors.
 
-[Reproduce the experiment](./paper/README.md) · [Read the LaTeX source](./paper/main.tex) · [Inspect the 25 shifts](./paper/analysis/constructed.csv)
+[Get the 41 wing poses](./DOWNLOADS.md#reproduce-the-paper) · [Reproduce the experiment](./paper/README.md) · [Read the LaTeX source](./paper/main.tex) · [Inspect the 25 shifts](./paper/analysis/constructed.csv)
 
 ## Built with MACH-Aero and PyVista
 
@@ -232,10 +248,10 @@ The [PyVista viewer](./tools/render_pyvista.py) reads the saved CGNS coordinates
 | Output | Software used |
 | --- | --- |
 | [Desktop mesh viewer](./GUIDE.md#pyvista-visualization) | [PyVista 0.46.4](https://docs.pyvista.org/) and [VTK 9.5.2](https://vtk.org/) |
-| [Single-frame HTML exports](./pyvista_views) | [trame](https://kitware.github.io/trame/) 3.13.2, trame-vtk 2.11.8 and trame-vuetify 3.2.2 |
-| [PyVista wing movie](./pyvista_views/gust.mp4) | imageio 2.37.0 and imageio-ffmpeg 0.6.0 |
+| [Single-frame HTML exports](https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1) | [trame](https://kitware.github.io/trame/) 3.13.2, trame-vtk 2.11.8 and trame-vuetify 3.2.2 |
+| [PyVista wing movie](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/pyvista_views--gust.mp4) | imageio 2.37.0 and imageio-ffmpeg 0.6.0 |
 | [Interactive web scenes and CAD-to-mesh film](./tools/tandem_web) | [Three.js](https://threejs.org/) 0.180.0, esbuild 0.25.12 and Node.js 22. The film uses playwright-core 1.66.0, Chrome and [FFmpeg](https://ffmpeg.org/). |
-| [Blender scenes](./blender_views) | [Blender](https://www.blender.org/) 4.5.17 and its Python API |
+| [Blender scenes](https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1) | [Blender](https://www.blender.org/) 4.5.17 and its Python API |
 
 <details>
 <summary>Reference environments and PyVista launch command</summary>

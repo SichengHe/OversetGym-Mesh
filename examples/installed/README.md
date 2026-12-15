@@ -1,12 +1,24 @@
 # JetFoil 04F · LT_nac
 
-[Download the interactive viewer](../../media/JetFoil-04F-viewer.zip?raw=true) · [Watch the tour](../../media/jetfoil-04f.mp4?raw=true) · [Audit results](audit.json) · [Replay](replay.py)
+[Download the interactive viewer](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--JetFoil-04F-viewer.zip) · [Watch the tour](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-04f.mp4) · [Audit results](audit.json) · [Replay](replay.py)
 
 ![JetFoil 04F cutaway, wing and duct layers and midspan blade O-grids](jetfoil-04f.png)
 
 **Source.** Dewang Sahay, *JetFoil patent fan: geometry, mesh and the scripts that build them*, 15 December 2026, case `04F_jetfoil_patent_crossflow`, grid `LT_nac`. The release credits Purdue University and XD² Lab at the University of Tennessee, Knoxville. This is a research test case with assumed dimensions and blade profiles. The [patent figure](https://patents.google.com/patent/US12291977B2/en) provides layout context. The release provides the actual mesh.
 
 Extract the ZIP and open `JetFoil-04F.html` in a browser. In a local checkout, open `examples/installed/interactive.html`. The 325 mm cruise wing cell contains a 250 mm fan with 45 rotor blades and 28 vanes. The supplied CAD uses millimetres. The CFD mesh uses metres and adds two 37.5 mm solid end plates absent from the CAD. The offline viewer shows selected surface grids and sections from 122 near-body zones. It hides the plates in the initial view and omits the 135 background blocks. Turn the rotor or inspect a blade section without loading the full volume.
+
+## Download just the grid
+
+[JetFoil 04F grid and six cuts (ZIP, 208 MB)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/JetFoil-04F-LT_nac.zip) contains the original CGNS, mesh report and explicit cuts. From the project root, use the following for the static mesh audit.
+
+```sh
+./mesh fetch jetfoil
+unzip downloads/JetFoil-04F-LT_nac.zip -d downloads
+./mesh check-cfd downloads/LT_nac
+```
+
+The standalone mesh excludes the original solver logs, build scripts and CAD. The command below uses the complete source release to check recorded donor evidence.
 
 ## Install or verify
 

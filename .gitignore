@@ -12,10 +12,23 @@ verified/
 /custom/
 **/run/*
 !examples/ground_cylinder/run/manifest.json
-!examples/ground_cylinder/run/mesh_000.xyz
 !examples/sliding_block/run/manifest.json
-!examples/sliding_block/run/mesh_000.xyz
 !examples/sliding_block/run/mesh_000.iblank
 /jetfoil-04f/
 JetFoil_patent_release_*.zip
 JetFoil_patent_release_*/
+
+# Optional data restored by ./mesh fetch. See assets.json.
+/downloads/JetFoil-04F-LT_nac.zip
+/media/*.mp4
+/media/*.gif
+/media/*.webp
+/media/*.zip
+/media/samples/*.cgns.gz
+/blender_views/
+/pyvista_views/
+/examples/installed-preview/*.blend
+/examples/installed-preview/*.mp4
+/examples/installed-preview/**/*.png
+/examples/installed-preview/**/interactive.html
+/paper/analysis/wings.npz

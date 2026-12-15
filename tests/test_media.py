@@ -16,12 +16,12 @@ import check_media as media
 
 class MediaTests(unittest.TestCase):
     def test_file_and_video_limits_are_inclusive(self):
-        files = {f"clip{i}.mp4": media.FILE_LIMIT for i in range(6)}
+        files = {"clip.mp4": media.VIDEO_LIMIT // 2}
         files["last.MOV"] = media.VIDEO_LIMIT - sum(files.values())
         files["mesh.webp"] = media.FILE_LIMIT
         with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
             self.assertEqual(media.report(files), 0)
-            self.assertIn("7 videos, 40,000,000", out.getvalue())
+            self.assertIn(f"2 videos, {media.VIDEO_LIMIT:,}", out.getvalue())
             self.assertEqual(err.getvalue(), "")
             files["last.MOV"] += 1
             files["mesh.webp"] += 10
@@ -47,10 +47,13 @@ class MediaTests(unittest.TestCase):
             subprocess.run(["git", "add", "--", *files, "notes.txt"], cwd=root, check=True)
             (root / "new clip.MP4").write_bytes(b"changed file")
             (root / "untracked.mp4").write_bytes(b"draft")
+            initial = media.archive_size(root)
+            self.assertGreater(initial, 0)
             self.assertEqual(media.sizes(root, staged=True), files)
             self.assertEqual(media.sizes(root), {**files, "new clip.MP4": 12})
             subprocess.run(["git", "rm", "--cached", "-q", "frame.PNG"], cwd=root, check=True)
             self.assertNotIn("frame.PNG", media.sizes(root, staged=True))
+            self.assertLess(media.archive_size(root), initial)
 
 
 if __name__ == "__main__":

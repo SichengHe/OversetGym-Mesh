@@ -8,7 +8,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FILE_LIMIT = 6_500_000
-VIDEO_LIMIT = 40_000_000
+VIDEO_LIMIT = 3_000_000
+ZIP_LIMIT = 10_000_000
 VIDEO = (".mp4", ".m4v", ".mov", ".webm", ".ogv", ".mkv", ".avi", ".mpg", ".mpeg")
 # Browser assets and downloads. Exclude authoring files and raw research data.
 ASSETS = VIDEO + (".gif", ".webp", ".apng", ".png", ".jpg", ".jpeg", ".avif",
@@ -42,6 +43,17 @@ def sizes(root, staged=False):
     return dict(zip(objects, map(int, lengths)))
 
 
+def archive_size(root):
+    """Measure a source download from the Git index, including non-media files."""
+    tree = subprocess.check_output(["git", "write-tree"], cwd=root, text=True).strip()
+    cmd = ["git", "archive", "--format=zip", "--prefix=OversetGym-Mesh-main/", tree]
+    with subprocess.Popen(cmd, cwd=root, stdout=subprocess.PIPE) as p:
+        total = sum(len(b) for b in iter(lambda: p.stdout.read(1024 * 1024), b""))
+        if p.wait():
+            raise ValueError("Could not measure the Git archive")
+    return total
+
+
 def report(files):
     videos = [size for name, size in files.items() if name.lower().endswith(VIDEO)]
     total = sum(videos)
@@ -72,7 +84,14 @@ def main(argv=None):
                         help="measure the full Git index instead of current working files")
     args = parser.parse_args(argv)
     try:
-        return report(sizes(ROOT, args.staged))
+        failed = report(sizes(ROOT, args.staged))
+        if args.staged:
+            size = archive_size(ROOT)
+            print(f"Source ZIP from the Git index: {size:,} of {ZIP_LIMIT:,} bytes")
+            if size > ZIP_LIMIT:
+                print("Move large downloads to a release before committing.", file=sys.stderr)
+                return 1
+        return failed
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.error(f"Cannot measure tracked assets. {exc}")
 

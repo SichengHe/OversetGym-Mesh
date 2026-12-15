@@ -2,19 +2,19 @@
 
 For the current grid see [JetFoil 04F](../installed/README.md). These concept cases preserve the earlier film and paper inputs.
 
-[Watch CAD to mesh with the rounded centrebody](../../media/jetfoil-cad-to-mesh.mp4?raw=true) · [Rebuild the film](../../VERIFICATION.md#jetfoil-cad-to-mesh)
+[Watch CAD to mesh with the rounded centrebody](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-cad-to-mesh.mp4) · [Rebuild the film](../../VERIFICATION.md#jetfoil-cad-to-mesh)
 
-[Explore the 3D mesh](interactive.html) · [Watch the flat-ended model in Blender](installed.mp4?raw=true) · [Open the Blender scenes](Installed.blend) · [Inspect the script](replay.py)
+[Explore the 3D mesh](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) · [Watch the flat-ended model in Blender](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--installed.mp4) · [Open the Blender scenes](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--Installed.blend) · [Inspect the script](replay.py)
 
-[Compare the rounded centrebody in profile](streamlined/interactive.html#profile) · [Rounded centrebody with overlapping blades](projected/streamlined/interactive.html#profile)
+[Compare the rounded centrebody in profile](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--streamlined--interactive.html) · [Rounded centrebody with overlapping blades](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--projected--streamlined--interactive.html)
 
-Open `interactive.html` in a local WebGL 2 browser. Drag to orbit, scroll to zoom, and click a wall to inspect its block and minimum scaled Jacobian. [Profile](interactive.html#profile) shows the fixed tail and rotating tension ring in side view. **Cutaway** moves the duct section. **Opaque near plate** shows both plates as solids. **Domain** draws the three background grids. Select **Stator** to inspect the outlet guide vanes (OGVs) and their stagger. The counts include end patches and drums. In [Tip section](interactive.html#tip), switch between rotor and OGV and drag the slider through all 12 grid planes. The dots mark matching nodes on a projection of the mid-chord grid lines. The section uses actual untrimmed blocks.
+Download the desired HTML above or run `./mesh fetch viewers` at the repository root. Open `interactive.html` in a local WebGL 2 browser. Drag to orbit, scroll to zoom, and click a wall to inspect its block and minimum scaled Jacobian. [Profile](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) shows the fixed tail and rotating tension ring in side view. **Cutaway** moves the duct section. **Opaque near plate** shows both plates as solids. **Domain** draws the three background grids. Select **Stator** to inspect the outlet guide vanes (OGVs) and their stagger. The counts include end patches and drums. In [Tip section](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html), switch between rotor and OGV and drag the slider through all 12 grid planes. The dots mark matching nodes on a projection of the mid-chord grid lines. The section uses actual untrimmed blocks.
 
 | Installed view | Cutaway |
 | --- | --- |
-| ![Inlet, cowl, lower wing and end plates](installed.png) | ![Rotor, stator and centrebody](installed-cutaway.png) |
+| ![Inlet, cowl, lower wing and end plates](../../media/thumbs/installed.webp) | ![Rotor, stator and centrebody](../../media/thumbs/installed-cutaway.webp) |
 
-[![Mid-chord grid planes at the rotor tip. The highlighted sixth plane matches across both interfaces.](tip-section.png)](interactive.html#tip)
+[![Mid-chord grid planes at the rotor tip. The highlighted sixth plane matches across both interfaces.](../../media/thumbs/tip-section.webp)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html)
 
 ## Before running CFD
 
@@ -36,9 +36,9 @@ The 04F slate at 56 s describes a 19.6-million-cell test case with 257 overset b
 
 ### Compare the centrebody profiles
 
-| [Flat exit](interactive.html#profile) | [Rounded](streamlined/interactive.html#profile) |
+| [Flat exit](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) | [Rounded](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--streamlined--interactive.html) |
 | --- | --- |
-| [![Original short cylindrical exit](flat-profile.png)](interactive.html#profile) | [![Continuous taper to the axis](streamlined/rounded-profile.png)](streamlined/interactive.html#profile) |
+| [![Original short cylindrical exit](../../media/thumbs/flat-profile.webp)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) | [![Continuous taper to the axis](../../media/thumbs/rounded-profile.webp)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--streamlined--interactive.html) |
 
 Use **Centrebody** to switch profiles without changing the selected rotor. The flat-ended version retains the short cylindrical exit from the drawing and appears in the Blender video. The rounded version is an assumed solid fairing. Its outline is prescribed independently of the flow. The spinner still rotates and the 217.5 mm tail stays fixed. Both omit cooling flow.
 
@@ -55,9 +55,9 @@ Each rounded preview has 535,920 cells in 270 blocks. The minimum scaled corner 
 
 Open either view below and switch rotors with the two buttons under **Rotor**. Each opens at 0° with only the blades and rotating ring visible.
 
-| [Baseline](interactive.html#axial) | [Assumed 1.08× pitch](projected/interactive.html#axial) |
+| [Baseline](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) | [Assumed 1.08× pitch](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--projected--interactive.html) |
 | --- | --- |
-| [![Baseline rotor viewed along the shaft](baseline-axial.png)](interactive.html#axial) | [![Twisted rotor viewed along the shaft](projected/axial.png)](projected/interactive.html#axial) |
+| [![Baseline rotor viewed along the shaft](../../media/thumbs/baseline-axial.webp)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--interactive.html) | [![Twisted rotor viewed along the shaft](../../media/thumbs/axial.webp)](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/examples--installed-preview--projected--interactive.html) |
 | Constant stagger −23° | Stagger −27.45° at the root to −56.12° at the tip |
 | Chord projection 7.06° to 2.47° | Chord projection 8.64° at all nine span stations |
 | Full outline 7.39° to 2.58° | Full outline 8.91° to 8.64° |

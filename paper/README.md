@@ -6,6 +6,8 @@ This companion reproduces the clearance experiment, Table 1 and all four figures
 
 ## Run the experiment
 
+First run `./mesh fetch paper` from the repository root to restore `paper/analysis/wings.npz`. For a browser download, see [the data instructions](../DOWNLOADS.md#reproduce-the-paper).
+
 Run the following from the folder containing this README. The numerical run used Python 3.11.15, NumPy 2.4.3, SciPy 1.17.1 and manifold3d 4.0.0. Use a fresh environment. Keep Python assertions enabled.
 
 ```sh
