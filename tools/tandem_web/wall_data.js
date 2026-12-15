@@ -60,3 +60,29 @@ export function activeQuads(index, sample, start) {
   }
   return {cells:cells.subarray(0,active),mask:active===n?null:mask}
 }
+
+// OCP1 stores the little- and high-byte planes of the signed differences.
+// Keep only one decoded field. Reverse stepping subtracts the same deltas.
+export function cpSeries(raw, base, count=627220) {
+  const header=new DataView(raw)
+  if(raw.byteLength!==16+15*2*count || header.getUint32(0)!==0x4f435031 ||
+     header.getUint32(4,true)!==count || header.getUint32(8,true)!==489 ||
+     header.getUint32(12,true)!==16) throw Error('Invalid Cp sequence')
+  const delta=new Uint8Array(raw,16)
+  const field=new Int16Array(count)
+  for(let i=0;i<count;i++){
+    const v=base('cp',i)
+    field[i]=Number.isFinite(v)?Math.round(v*50):-32768
+  }
+  let current=489
+  function seek(step) {
+    if(!Number.isInteger(step)||step<489||step>504)throw RangeError('Invalid record step')
+    const sign=step>current?1:-1
+    while(current!==step){
+      const at=2*count*(Math.min(current,current+sign)-489)
+      for(let i=0;i<count;i++)field[i]+=sign*(delta[at+i] | (delta[at+count+i]<<8))
+      current+=sign
+    }
+  }
+  return {seek, sample:(_,i)=>field[i]===-32768?NaN:field[i]/50}
+}

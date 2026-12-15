@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {activeQuads, fieldReader, joinReader} from './wall_data.js'
+import {activeQuads, fieldReader, joinReader, cpSeries} from './wall_data.js'
 import * as T from 'three'
 
 function fixture(pressures) {
@@ -59,4 +59,26 @@ test('junction coordinates rotate around +y, field data stay distinct on every v
   assert.equal(sample('pressure',27),2.7)
   bytes[0]=0
   assert.throws(()=>joinReader(raw),/Invalid wall/)
+})
+
+test('Cp steps reproduce changing masks and signed values in either direction',()=>{
+  const raw=new ArrayBuffer(16+15*2*3)
+  const bytes=new Uint8Array(raw),header=new DataView(raw)
+  bytes.set(Buffer.from('OCP1'))
+  ;[3,489,16].forEach((v,i)=>header.setUint32(4+4*i,v,true))
+  const rows=Array.from({length:16},(_,i)=>[i===1?-32768:i*50, i%2?-100:-32768, 6000-1712*i])
+  for(let s=0;s<15;s++)for(let i=0;i<3;i++){
+    const d=rows[s+1][i]-rows[s][i]
+    bytes[16+6*s+i]=d
+    bytes[16+6*s+i+3]=d>>8
+  }
+  const row=s=>rows[s].map(v=>v===-32768?NaN:v/50)
+  const frames=cpSeries(raw,(_,i)=>row(0)[i],3)
+  for(const step of [489,490,491,504,502,490,489,504]){
+    frames.seek(step)
+    assert.deepEqual([0,1,2].map(i=>frames.sample('cp',i)),row(step-489))
+  }
+  assert.throws(()=>frames.seek(489.5),RangeError)
+  assert.throws(()=>frames.seek(505),RangeError)
+  assert.throws(()=>cpSeries(raw,()=>0,4),/Invalid Cp sequence/)
 })

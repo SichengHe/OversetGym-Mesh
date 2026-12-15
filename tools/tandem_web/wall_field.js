@@ -1,6 +1,6 @@
 // Optional web-only overlay. Preserve the order of quads in jetfoil_04f_view.py.
 import * as T from 'three'
-import {activeQuads, fieldReader, joinReader} from './wall_data.js'
+import {activeQuads, fieldReader, joinReader, cpSeries} from './wall_data.js'
 
 const $ = id => document.getElementById(id)
 const diverge = ['#17377e','#1675b8','#77bad9','#f0f2ed','#f7b074','#d85233','#8c1330']
@@ -27,9 +27,25 @@ async function read(url) {
 
 function maskWall(f, sample, lattice) {
   const geometry=f.mesh.geometry
+  if(f.cells) {
+    const a=geometry.index.array
+    // Only compact again if the active set actually changed.
+    let changed=false
+    for(let q=0;q<a.length/6;q++){
+      if(Number.isFinite(sample('cp',f.start+q))!==(!f.mask || !!f.mask[q])){changed=true;break}
+    }
+    if(!changed)return
+    // Restore the original quad order before applying the new step's mask.
+    for(let i=0,k=0;i<f.m-1;i++)for(let j=0;j<f.n-1;j++){
+      const v=i*f.n+j
+      a[k++]=v;a[k++]=v+f.n;a[k++]=v+1
+      a[k++]=v+1;a[k++]=v+f.n;a[k++]=v+f.n+1
+    }
+    f.wire.geometry.dispose()
+  }
   const {cells,mask}=activeQuads(geometry.index.array,sample,f.start)
   f.cells=cells
-  if(!mask)return
+  if(!mask && !f.mask)return
   // The same triangles are omitted by the renderer and Three.js raycaster.
   geometry.index.needsUpdate=true
   geometry.setDrawRange(0,cells.length*6)
@@ -93,7 +109,7 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
   if(new URL(location.href).searchParams.get('mode')!=='solution')return
   document.body.classList.add('solution')
   play(false)
-  setAngle(-124.5) // 235.5° about +y, rec09 step 9. The field is a single instant.
+  setAngle(-124.5) // 235.5° about +y, rec09 step 9.
   control.hidden=true
   $('lines').checked=false
   update()
@@ -103,7 +119,10 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
     Object.entries(fields).map(([id,v])=>'<option value="'+id+'">'+v.title+'</option>').join('')+
     '</select><div id="ramp"></div><div id="ticks"></div>'+
     '<div id="probe" role="status">Loading wall data…</div>'+
-    '<p id="snapshot">Step 489 of 504 · 235.5° about +y<br>Fixed instant · Active cells only</p>'
+    '<div id="cp-motion" hidden><button type="button" id="cp-play">Play</button>'+
+    '<input type="range" id="cp-step" aria-label="Recorded Cp step" min="489" max="504" value="489" step="1">'+
+    '<span id="cp-info" role="status">16 recorded steps</span></div>'+
+    '<p id="snapshot">Step 489 of 504 · 235.5° about +y</p>'
   aside.prepend(bar)
   $('section').textContent='Blades'
   document.querySelector('footer').textContent='Click a coloured face to read its value · Drag to orbit · Scroll to zoom'
@@ -199,13 +218,88 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
     }
     label()
   })
+  const original=sample, slider=$('cp-step'), action=$('cp-play')
+  let series=null, pending=null, timer=0, current=489
+  function stop(){
+    clearTimeout(timer)
+    timer=0
+    action.textContent='Play'
+    action.disabled=false
+  }
+  function stepTo(step){
+    const cp=picker.value==='cp'
+    $('cp-motion').hidden=!cp
+    slider.value=step
+    if(series)series.seek(step)
+    sample=step===489?original:series.sample
+    if(current!==step){
+      setAngle(-124.5-(step-489)*.5)
+      let active=0
+      for(const f of sheets){
+        // Extra rotor endwalls were exported in the frame of step 489.
+        if(f.name.startsWith('Rotor ')){
+          for(const obj of f.objects)obj.rotation.y=-(step-489)*Math.PI/360
+        }
+        maskWall(f,sample,lattice)
+        active+=f.cells.length
+      }
+      document.body.dataset.activeFaces=String(active)
+      current=step
+    }
+    $('snapshot').textContent='Step '+step+' of 504 · '+(235.5-.5*(step-489)).toFixed(1)+'° about +y'
+    $('source').innerHTML='Dewang Sahay · 04F / XV1<br>ADflow · rec09 · step '+(step-480)
+    if(series)$('cp-info').textContent=((step-489)*7.952980333).toFixed(1)+' µs from step 489'
+    document.body.dataset.step=String(step)
+    paint()
+  }
+  async function requestStep(step,run){
+    stop()
+    const request={}
+    pending=request
+    if(!series){
+      $('cp-info').textContent='Loading 16 steps…'
+      action.disabled=slider.disabled=true
+      try{
+        const raw=await read('cp-0489-0504.bin')
+        series=cpSeries(raw,original)
+        document.body.dataset.series='ready'
+      }catch(err){
+        console.error(err)
+        $('cp-info').textContent='Could not load steps. Retry.'
+        slider.value=current
+        return
+      }finally{
+        action.disabled=slider.disabled=false
+      }
+    }
+    if(request!==pending || picker.value!=='cp')return
+    stepTo(step)
+    if(run){
+      action.textContent='Pause'
+      const advance=()=>{
+        if(current>=504 || document.hidden){stop();return}
+        stepTo(current+1)
+        timer=setTimeout(advance,160)
+      }
+      timer=setTimeout(advance,160)
+    }
+  }
+  action.onclick=()=>timer?stop():requestStep(current===504?489:current,true)
+  slider.oninput=()=>requestStep(Number(slider.value),false)
   picker.disabled=false
-  picker.onchange=paint
+  picker.onchange=()=>{
+    stop()
+    pending=null
+    picked=null
+    stepTo(489)
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   window.addEventListener('hashchange',onView)
   for(const button of nav.querySelectorAll('button:not(#options)')){
     button.addEventListener('click',()=>requestAnimationFrame(onView))
   }
-  paint()
+  if(new URL(location.href).searchParams.get('field')==='cp')picker.value='cp'
+  stepTo(489)
   onView()
   document.body.dataset.field='ready'
 }

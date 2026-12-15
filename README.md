@@ -9,7 +9,7 @@
 <p align="center">
   <strong><a href="https://xd2lab.github.io/oversetgym/">Explore the meshes in 3D</a></strong> ·
   <strong><a href="https://xd2lab.github.io/oversetgym/#solution">Probe the 04F wall fields</a></strong> ·
-  <strong><a href="https://xd2lab.github.io/oversetgym/#video">Watch the pressure video</a></strong>
+  <strong><a href="https://xd2lab.github.io/oversetgym/#video">Watch the C<sub>p</sub> viewer tour</a></strong>
 </p>
 
 <p align="center">
@@ -144,9 +144,9 @@ The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gus
 
 Dewang Sahay’s LT_nac test case places a ducted fan in a wing with solid end plates. The grid has **257 blocks and 19,633,626 cells**. Each blade O-grid ends on the hub and casing walls. The rotor drum and 45 blades turn about the y axis. The other 211 blocks, including all stator vanes, stay fixed.
 
-[Select a blade or duct face in the live viewer](https://xd2lab.github.io/oversetgym/#solution) to read its wall pressure, pressure coefficient or skin-friction coefficient magnitude. The viewer holds the rotor at 235.5° for this single ADflow snapshot in a crosswind. The [mapping checks](./VERIFICATION.md#jetfoil-04f-wall-fields) explain how the viewer selects active faces across overlapping grids and how precisely the probe reads them.
+[Play the 04F solution in 3D](https://xd2lab.github.io/oversetgym/#solution). Drag the slider through 16 recorded steps and click a blade or duct face to read its pressure coefficient. The rotor moves 0.5° per step. Wall pressure and skin-friction coefficient magnitude are available at step 489. The [mapping checks](./VERIFICATION.md#jetfoil-04f-wall-fields) explain how the viewer handles overlap and which values the probe reports.
 
-[Watch the pressure video](https://xd2lab.github.io/oversetgym/#video) or [download the MP4](https://xd2lab.github.io/oversetgym/jetfoil-pressure.mp4) (19 s, 4.9 MB). Track three blades through a turn, see the rotor pass the stationary vanes and watch pressure fluctuations on the duct and wing. Dewang Sahay supplied the animations from the unsteady ADflow run.
+[Watch the 16-second viewer tour](https://xd2lab.github.io/oversetgym/#video) or [download the MP4](https://xd2lab.github.io/oversetgym/jetfoil-cp.mp4). The recording uses the same WebGL renderer, pressure coefficient data and probes as the interactive viewer. Dewang Sahay supplied the ADflow solution.
 
 With the original release ZIP and a MACH environment, run
 

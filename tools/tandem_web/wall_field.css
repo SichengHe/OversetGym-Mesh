@@ -75,3 +75,14 @@ select {font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;wid
  header nav {gap:3px}
  header button {padding:5px 4px;font-size:10px}
 }
+#cp-motion {display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#cp-play {min-width:60px;background:var(--teal);border:0;color:white;padding:7px 9px}
+#cp-step {flex:1;min-width:56px;width:auto;margin:0}
+#cp-info {flex-basis:100%;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+#snapshot {font-variant-numeric:tabular-nums}
+@media (max-width:860px) {
+ #cp-motion {grid-column:1/-1;margin:2px 0 0}
+ #cp-info {flex-basis:auto;font-size:10px}
+ #cp-play {padding:6px;min-width:50px}
+ #fields:has(#cp-motion:not([hidden])) #snapshot {display:block}
+}

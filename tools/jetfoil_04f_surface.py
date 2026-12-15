@@ -41,7 +41,7 @@ P_INF, MACH = 101325., 0.03637020431468052
 TOL = 1e-7  # metres, after float32 coordinate storage
 
 
-def viewer_parts(path):
+def viewer_parts(path, rec_step=9):
     page = path.read_text(encoding="utf-8")
     match = re.search(r'<script id="payload" type="application/json">([^<]+)</script>', page)
     if not match:
@@ -52,7 +52,7 @@ def viewer_parts(path):
     if hashlib.sha256(raw).hexdigest() != GEOMETRY_SHA or hashlib.sha256(parts).hexdigest() != PARTS_SHA:
         raise ValueError("Unexpected 04F viewer coordinates or part order")
     # Right-hand rotation about +y. Segment 09 begins at 240 degrees.
-    angle = np.deg2rad(240.0 - 9 * 0.5)
+    angle = np.deg2rad(240.0 - rec_step * 0.5)
     c, s = np.cos(angle), np.sin(angle)
     rotation = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
     offset, walls = 0, []
@@ -76,11 +76,15 @@ def trim(values, rind, shape):
     return cells
 
 
-def patches(base):
+def patches(base, rec_step=9):
+    time_s = 0.007634861119835215 + rec_step * 7.95298033316168e-6
+    info = f"Unsteady time step {rec_step}, physical time {time_s:.5E} seconds".encode()
+    if not 9 <= rec_step <= 24:
+        raise ValueError("Expected a saved step of 04F segment 09")
     ref = base["ReferenceState"]
     if (ref["Pressure/ data"][0] != P_INF or not np.isclose(ref["Mach/ data"][0], MACH)
             or base["DataClass/ data"][:].tobytes() != b"NormalizedByDimensional"
-            or base["UnsteadyInfo/ data"][:].tobytes() != b"Unsteady time step 9, physical time 7.70644E-03 seconds"):
+            or base["UnsteadyInfo/ data"][:].tobytes() != info):
         raise ValueError("Wrong timestep or freestream reference")
     # HDF5 metadata can vary by converter. Hash the ordered numeric arrays,
     # including all rind values and coordinates, rather than HDF5 file layout.
@@ -106,7 +110,7 @@ def patches(base):
         if not number:
             raise ValueError(f"Unexpected wall patch name {name}")
         zones[int(number[1])] = xyz, values
-    if digest.hexdigest() != SURFACE_SHA:
+    if rec_step == 9 and digest.hexdigest() != SURFACE_SHA:
         raise ValueError("Unexpected 04F wall solution SHA-256")
     if zones.keys() != set(range(1, 2772)):
         raise ValueError("Expected every 04F wall patch exactly once")
