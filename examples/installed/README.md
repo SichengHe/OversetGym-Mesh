@@ -1,12 +1,12 @@
 # JetFoil 04F · LT_nac
 
-[Explore the actual grid](interactive.html) · [Blade O-grids](interactive.html#section) · [Profile](interactive.html#profile) · [Audit results](audit.json) · [Replay](replay.py)
+[Download the interactive viewer](../../media/JetFoil-04F-viewer.zip?raw=true) · [Watch the tour](../../media/jetfoil-04f.mp4?raw=true) · [Audit results](audit.json) · [Replay](replay.py)
 
 ![JetFoil 04F cutaway, wing and duct layers and midspan blade O-grids](jetfoil-04f.png)
 
 **Source.** Dewang Sahay, *JetFoil patent fan: geometry, mesh and the scripts that build them*, 15 December 2026, case `04F_jetfoil_patent_crossflow`, grid `LT_nac`. The release credits Purdue University and XD² Lab at the University of Tennessee, Knoxville. This is a research test case with assumed dimensions and blade profiles. The [patent figure](https://patents.google.com/patent/US12291977B2/en) provides layout context. The release provides the actual mesh.
 
-The 325 mm cruise wing cell contains a 250 mm fan with 45 rotor blades and 28 vanes. The supplied CAD uses millimetres. The CFD mesh uses metres and adds two 37.5 mm solid end plates absent from the CAD. The offline viewer shows selected surface grids and sections from 122 near-body zones. It hides the plates in the initial view and omits the 135 background blocks. Turn the rotor or inspect a blade section without loading the full volume.
+Extract the ZIP and open `JetFoil-04F.html` in a browser. In a local checkout, open `examples/installed/interactive.html`. The 325 mm cruise wing cell contains a 250 mm fan with 45 rotor blades and 28 vanes. The supplied CAD uses millimetres. The CFD mesh uses metres and adds two 37.5 mm solid end plates absent from the CAD. The offline viewer shows selected surface grids and sections from 122 near-body zones. It hides the plates in the initial view and omits the 135 background blocks. Turn the rotor or inspect a blade section without loading the full volume.
 
 ## Install or verify
 
@@ -68,6 +68,6 @@ RELEASE=verified/jetfoil_20261215
 
 Append `--run` only in the appropriate environment. The [build wrapper](../../mesh-replay/scripts/jetfoil_build.py) checks the script and geometry inputs before staging a clean copy. The release reports a 12 GB container for generation. A newly built grid under `scripts/cases/04F_jetfoil_patent_crossflow/mesh/grids/LT_nac` can be passed directly to `./mesh check-cfd`. Use that directory as `--grid-dir` to run its own donor checks. The lab’s patched solver is required for selective rotor motion, independently prescribed wall speeds and the original acoustic setup. The archive does not include that fork. The full construction and gate were checked in plan mode only on this machine.
 
-To regenerate the offline viewer, install the dependencies from `tools/tandem_web/package-lock.json` with `npm ci` in that directory, then run `./mesh replay --backend mach tools/jetfoil_04f_view.py --preview` from the repository root. The PNG capture needs Chrome.
+To regenerate the offline viewer, install the dependencies from `tools/tandem_web/package-lock.json` with `npm ci` in that directory, then run `./mesh replay --backend mach tools/jetfoil_04f_view.py --preview --bundle media/JetFoil-04F-viewer.zip` from the repository root. The PNG capture needs Chrome. See [how to record the viewer](../../VERIFICATION.md#jetfoil-04f-viewer-tour).
 
 The [270-block installed concepts](../installed-preview/README.md) and [78-block isolated preview](../jetfoil-preview/replay.py) remain available through `./mesh installed --preview` and `./mesh jetfoil --preview`. The earlier movie and paper used these approximations.

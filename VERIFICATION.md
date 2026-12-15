@@ -4,6 +4,22 @@
 
 [The 257-block audit](examples/installed/audit.json) covers all 19,633,626 hexahedra. The minimum scaled corner Jacobian was 0.227060, in the passage. No missing or multiply assigned boundary faces were found. The largest absolute coordinate error after marching the two blade rows was 1.74 × 10⁻¹⁶ m. The source solver evidence and local checks have [different scopes](examples/installed/README.md#what-passed). The following smaller cases remain available to reproduce the earlier comparisons.
 
+## JetFoil 04F viewer tour
+
+The [16-second capture](media/jetfoil-04f.mp4?raw=true) runs the same [offline viewer](media/JetFoil-04F-viewer.zip?raw=true) distributed with the project. It drives the angle slider, presets, camera drag and zoom in Chrome. The controls are sized for video and an overlaid pointer follows the gestures. The angle is prescribed for inspection. The 122 near-body zones supply the displayed surfaces and slices. Background blocks are omitted.
+
+Use Node.js, Chrome and FFmpeg with H.264 and animated WebP support. From the repository root choose a fresh output folder.
+
+```sh
+cd tools/tandem_web
+npm ci
+npm run film:04f -- ../../verified/jetfoil-tour
+cd ../../verified/jetfoil-tour
+ffmpeg -i jetfoil-04f.mp4 -vf 'setpts=0.60*PTS,fps=12,scale=864:540:flags=lanczos' -an -c:v libwebp_anim -quality 76 -compression_level 4 -loop 0 jetfoil-04f.webp
+```
+
+For framing checks, append `--stills` to the npm command and skip the FFmpeg step. The WebP preview plays the tour in 9.6 seconds. The recording has 384 frames at 1440 × 900 and 24 fps. Rebuild the viewer from the CGNS with the [case instructions](examples/installed/README.md#rebuild-or-rerun-the-donor-checks). The earlier CAD film below uses the archived 270-block geometry.
+
 ## MACH workflow
 
 See the [software and version list](STACK.md) and the [separate CFD checks](CFD_CHECK.md). The latter check every face for missing or duplicate assignments and screen possible overset donors. The archived 270-block fans have zero BC records despite passing the file-format and geometry checks.

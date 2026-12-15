@@ -6,6 +6,7 @@
     "build": "node build.js",
     "installed": "node build_installed.js",
     "fan-film": "node fan_movie.js",
+    "film:04f": "node jetfoil04_movie.js",
     "check:installed": "node check_installed.js",
     "test": "node --test flight.test.js fan_camera.test.js",
     "movie": "node movie.js",

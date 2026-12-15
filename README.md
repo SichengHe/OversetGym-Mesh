@@ -11,7 +11,7 @@
   <a href="./paper/OversetGym-Mesh.pdf">Paper (PDF)</a> ·
   <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
   <a href="./media/airfoil-collar.mp4?raw=true">Airfoil collar video</a> ·
-  <a href="./examples/installed/README.md">JetFoil 04F</a> ·
+  <a href="#jetfoil-04f">JetFoil 04F</a> ·
   <a href="#built-with-mach-aero-and-pyvista">MACH-Aero &amp; PyVista</a> ·
   <a href="#references">References</a> ·
   <a href="./CFD_CHECK.md">CFD checks</a> ·
@@ -24,28 +24,29 @@
 
 **OversetGym Mesh** is a Python tool for building, moving, and checking structured CFD meshes. With the [Codex skill](./mesh-replay/SKILL.md), you can start with a sketch, a video, or a written request. You get a mesh **and the Python script that made it**.
 
+## JetFoil 04F tour
+
+Explore Dewang Sahay’s 19.6-million-cell mesh in 16 seconds, from the cutaway and inlet to the duct profile, blade O-grids and full assembly.
+
+https://github.com/user-attachments/assets/c01cd562-92e7-49c2-bdfb-f29a3ce590c7
+
+<p align="center">
+  <a href="./media/JetFoil-04F-viewer.zip?raw=true"><strong>Download the interactive 3D viewer (ZIP)</strong></a> ·
+  <a href="./media/jetfoil-04f.mp4?raw=true">Video (MP4)</a> ·
+  <a href="./examples/installed/README.md">Mesh and checks</a>
+</p>
+
+Unzip and open <code>JetFoil-04F.html</code> in your browser. Drag to orbit, scrub the rotor angle or select <strong>Blade grids</strong> to inspect the rotor and stator sections. The viewer works offline.
+
 **Prompt → Mesh → CFD → Optimization**
 
 Our focus is **Prompt → Mesh**. A drawing might give you a cylinder diameter and leave the span, grid topology, and wall spacing unspecified. The script makes these choices explicit so a colleague can review them, change them, and regenerate the grid.
-
-In [XD² Lab’s OversetGym video](./references/gust.mp4), one wing follows another through a gust at a distance of 0.9 m. What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the generated script](./examples/gust/replay.py). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
-
-<p align="center">
-  <a href="./media/tandem.mp4?raw=true"><img src="./media/tandem.gif" width="800" alt="The moving computational domain slides over a fixed ground cylinder during a 30-degree turn. Two wing meshes pitch and flex inside the moving grid."></a>
-</p>
-
-<p align="center">
-  <a href="./media/tandem.mp4?raw=true"><strong>Full video (MP4, 16 s)</strong></a> ·
-  <a href="./GUIDE.md#inspect-the-wing-and-cylinder-meshes">Inspect in 3D</a>
-</p>
-
-*The computational domain turns 30° and sweeps over a fixed cylinder. In this [visual example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) the wings use prescribed motion and the moving grid blanks nodes inside the cylinder. The MACH workflow below uses IDWarp for the volume deformation.*
 
 OversetGym Mesh builds the structured surface and uses [MDO Lab’s MACH-Aero](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/) for volume meshing, deformation and CGNS output. You can inspect the saved grids in [PyVista](https://docs.pyvista.org/). See [which packages do what](#built-with-mach-aero-and-pyvista) and [how to cite them](#references).
 
 ## Try it
 
-[Download the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) and open `oversetgym.html` in a browser. Pick a case, move the time slider, and download the Python script. To inspect the scene above, open `blender_views/Tandem-3D.html` and switch between **Ground** and **Domain**.
+[Download the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) and open `oversetgym.html` in a browser. Choose JetFoil for the 04F viewer, or select the cylinder and wing examples to download a Python script. To inspect the moving wings, open `blender_views/Tandem-3D.html` and switch between **Ground** and **Domain**.
 
 With [Docker and the MACH image](./MACH.md), run these commands from the repository root.
 
@@ -85,6 +86,21 @@ This lightweight preview uses analytic layers and prescribed motion, and writes 
 
 The [MeshReplay skill](./GUIDE.md#ask-for-a-mesh) helps Codex interpret a reference and write down which dimensions came from it and which you assumed. For example, the flight clip shows the formation, and the accompanying description gives the spacing. We prescribe the wing profiles and deformation. The command line takes explicit parameters, so you can also skip the skill entirely.
 
+### Two wings in a gust
+
+In [XD² Lab’s OversetGym video](./references/gust.mp4), one wing follows another through a gust at a distance of 0.9 m. What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the generated script](./examples/gust/replay.py). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
+
+<p align="center">
+  <a href="./media/tandem.mp4?raw=true"><img src="./media/tandem.gif" width="800" alt="The moving computational domain slides over a fixed ground cylinder during a 30-degree turn. Two wing meshes pitch and flex inside the moving grid."></a>
+</p>
+
+<p align="center">
+  <a href="./media/tandem.mp4?raw=true"><strong>Full video (MP4, 16 s)</strong></a> ·
+  <a href="./GUIDE.md#inspect-the-wing-and-cylinder-meshes">Inspect in 3D</a>
+</p>
+
+*The computational domain turns 30° and sweeps over a fixed cylinder. In this [visual example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) the wings use prescribed motion and the moving grid blanks nodes inside the cylinder. The MACH workflow below uses IDWarp for the volume deformation.*
+
 ### How a collar mesh grows
 
 [Watch the 19-second video](./media/airfoil-collar.mp4?raw=true) or select **Wings in a gust → Collar growth** in `oversetgym.html`. At midspan, follow the orange nodes as each new layer joins the last. The 3D cutaway then shows how those rings form cells along the span.
@@ -95,9 +111,9 @@ The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gus
 
 ### JetFoil 04F
 
-[![04F wing cutaway, wall layers and blade O-grids](./examples/installed/jetfoil-04f.png)](./examples/installed/interactive.html)
+[![Animated preview of the 04F cutaway, inlet, duct, blade O-grids and assembly](./media/jetfoil-04f.webp)](./media/JetFoil-04F-viewer.zip?raw=true)
 
-[Explore the mesh locally](./examples/installed/interactive.html) · [Reproduce the checks](./examples/installed/README.md) · [Inspect the measurements](./examples/installed/audit.json)
+[Watch the full tour](#jetfoil-04f-tour) · [Download the 3D viewer](./media/JetFoil-04F-viewer.zip?raw=true) · [Reproduce the checks](./examples/installed/README.md) · [Inspect the measurements](./examples/installed/audit.json)
 
 Dewang Sahay’s LT_nac test case places a ducted fan in a wing with solid end plates. The grid has **257 blocks and 19,633,626 cells**. Each blade O-grid ends on the hub and casing walls. The rotor drum and 45 blades turn about the y axis. The other 211 blocks, including all stator vanes, stay fixed.
 
