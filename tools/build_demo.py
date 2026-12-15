@@ -35,7 +35,8 @@ def prepare(case, mode, work):
     result = dict(script=script, settings=p, count=len(blocks),
                   cells=sum(int(np.prod(np.array(x.shape[:3])-1)) for _, _, x in blocks))
     if name == "gust":
-        ref = blocks[0][2]
+        grids = {name: x for name, _, x in blocks}
+        refs = [grids[name] for name in ("wing_1", "wing_1_tip_lo", "wing_1_tip_hi")]
         warp = scope["prepare_mach"](p, blocks, work, {}) if mode == "mach" else None
         for key in ["elastic", "rigid"]:
             frames = []
@@ -43,11 +44,13 @@ def prepare(case, mode, work):
             for g in np.linspace(0, 1, 13):
                 phase = np.arccos(1 - 2*g) / (2*np.pi) * p["gust_length"] / (p["gust_length"] + p["spacing"])
                 if warp and key == "elastic":
-                    volume = warp([scope["elastic"](params, ref[:, :, 0], g)])[0] if g else ref
-                    x = scope["place"](params, volume, 0, g)
+                    volumes = warp([scope["elastic"](params, x[:, :, 0], g) for x in refs]) if g else refs
+                    body, lo, hi = [scope["place"](params, x, 0, g) for x in volumes]
                 else:
-                    x = scope["motion"](params, "flight_0", ref, phase)
-                frames.append(rings(x[:, ::2], 2))
+                    body, lo, hi = [scope["motion"](params, "flight_0", x, phase) for x in refs]
+                # Keep every profile point at both ends so the real cap edges
+                # meet the skin. Only the k-min walls close the finite wing.
+                frames.append([*rings(body[:, ::2]), pack(lo[:, :, 0]), pack(hi[:, :, 0])])
             result[key] = frames
     elif name == "cylinder":
         result["section"] = pack(blocks[0][2][:, 2, :, :])

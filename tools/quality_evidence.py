@@ -64,14 +64,28 @@ def collar_metrics(x):
 def audit(folder):
     manifest = json.loads((folder / "manifest.json").read_text())
     blocks, frames = manifest["blocks"], manifest["snapshots"]
-    if manifest["settings"]["backend"] == "mach":
+    settings = manifest["settings"]
+    if settings["backend"] == "mach" or (settings["backend"] == "pyhyp" and "quality" in frames[0]):
+        if settings["case"] == "gust":
+            wings = settings["wings"]
+            walls = {f"wing_{i+1}{suffix}" for i in range(wings) for suffix in ("", "_tip_lo", "_tip_hi")}
+            if {b["name"] for b in blocks} != walls | {"background"}:
+                raise ValueError("Rebuild the gust reference with both tip grids on each wing")
+            for frame in frames:
+                topo = frame.get("wall_topology", {})
+                if (topo.get("closed_shells") != wings or topo.get("closed_tips") != 2*wings
+                        or any(topo.get(k) != 0 for k in ("open_edges", "nonmanifold_edges", "winding_errors"))):
+                    raise ValueError(f"Unverified gust wing closure in {frame['file']}")
+                if any("max_wall_angle_deg" not in frame["quality"].get(name, {}) for name in walls):
+                    raise ValueError(f"Missing wing or tip metrics in {frame['file']}")
         metrics = [q for f in frames for q in f["quality"].values() if "max_wall_angle_deg" in q]
         return dict(jacobian=min(f["min_scaled_jacobian"] for f in frames),
                     wall_angle_deg=max(q["max_wall_angle_deg"] for q in metrics),
                     growth=max(q["max_layer_growth"] for q in metrics),
                     frames=len(frames), cells=sum(math.prod(n-1 for n in b["shape"]) for b in blocks),
                     blocks=len(blocks))
-    if manifest["settings"]["backend"] != "pyhyp":
+    # The original pyHyp-only baselines predate per-block wall metrics and tip grids.
+    if settings["backend"] != "pyhyp":
         raise ValueError(f"Expected pyHyp reference data in {folder}")
     metrics = [collar_metrics(x) for frame in frames
                for x in read_frame(folder / frame["file"], frame["sha256"], blocks)]

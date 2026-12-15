@@ -4,6 +4,7 @@ import gc
 from pathlib import Path
 import hashlib
 import json
+import os
 import numpy as np
 import h5py
 import pyvista as pv
@@ -47,8 +48,21 @@ def panel(x):
 class View:
     def __init__(self,case,gui=False):
         self.case=case
-        source='flight' if case=='gust' and (ROOT/'verified/flight/run/manifest.json').exists() else case
-        self.folder=ROOT/'verified'/source/'run'
+        self.folder=ROOT/'verified'/case/'run'
+        if case=='gust':
+            # Prefer a closed reference even when a longer archived movie exists.
+            archived=None
+            for key in ('mach/flight','flight','mach/gust','gust'):
+                candidate=ROOT/'verified'/key/'run'
+                if (candidate/'manifest.json').is_file():
+                    blocks=json.loads((candidate/'manifest.json').read_text())['blocks']
+                    if any(b['name'].endswith('_tip_lo') for b in blocks):
+                        self.folder=candidate
+                        break
+                    archived=archived or candidate
+            else:
+                self.folder=archived or self.folder
+            self.folder=Path(os.environ.get('FLIGHT_RUN',self.folder)).resolve()
         self.meta=json.loads((self.folder/'manifest.json').read_text())
         self.frames=self.meta['snapshots']
         self.cache={}
@@ -56,6 +70,14 @@ class View:
         self.plot=pv.Plotter(off_screen=not gui,window_size=(1152,768) if gui else (1440,960),
                             title="OversetGym Mesh  /  PyVista  /  "+case.title())
         self.plot.set_background('#f5f9fe')
+        if case=='gust':
+            expected={f'wing_{i}_tip_{end}' for i in (1,2) for end in ('lo','hi')}
+            self.tips=expected.intersection(b['name'] for b in self.meta['blocks'])
+            if self.tips and self.tips!=expected:
+                raise ValueError("Incomplete wing tip blocks")
+            if not self.tips:
+                self.plot.add_text('Archived mesh · Open wing tips',position=(.03,.035),
+                                   viewport=True,color=INK,font_size=11,name='tip status')
         self.layers={}
         self.current=-1
         self.goto(self.default)
@@ -101,9 +123,11 @@ class View:
         if self.case=='gust':
             for name,color,line in [('wing_1',BLUE,'#144c81'),('wing_2',ORANGE,'#903b0f')]:
                 w=x[name]
-                self.layer(name+' wall',w[:,:,0],color,line,width=1.2)
+                # End patches have ordinary rectangular i,j connectivity.
+                wall=[w[:,:,0]]+[x[k][:,:,0] for k in sorted(self.tips) if k.startswith(name+'_')]
+                self.layer(name+' wall',wall,color,line,width=1.2)
                 self.layer(name+' collar',w[:,:,-1],line,alpha=.16)
-                self.layer(name+' tips',[w[:,0],w[:,-1]],line,alpha=.72)
+                self.layer(name+' tip sections',[w[:,0],w[:,-1]],line,alpha=.72)
             if self.current<0:
                 self.layer('background',x['background'][:,:,4],'#80a6c4',alpha=.35)
         elif self.case=='jetfoil':

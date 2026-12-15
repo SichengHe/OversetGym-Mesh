@@ -3,29 +3,37 @@
 blender -b --factory-startup --python-exit-code 1 -P tools/blender_flight.py
 """
 from pathlib import Path
-import bpy, hashlib, json, math
+import bpy, hashlib, json, math, os
 import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'blender_views'
 OUT.mkdir(exist_ok=True)
-run = ROOT/'verified/flight/run'
+default = ROOT/'verified/mach/flight/run'
+if not (default/'manifest.json').is_file():
+    default = ROOT/'verified/flight/run'
+run = Path(os.environ.get('FLIGHT_RUN',default)).resolve()
 meta = json.loads((run/'manifest.json').read_text())
 settings = meta['settings']
 shots = meta['snapshots']
 assert len(shots)==41 and settings['wings']==2
+blocks = meta['blocks']
+tip_names = {f'wing_{i}_tip_{end}' for i in (1,2) for end in ('lo','hi')}
+tips = tip_names.intersection(b['name'] for b in blocks)
+if tips and tips != tip_names:
+    raise ValueError('Incomplete wing tip blocks')
 times = np.array([e['time_seconds'] for e in shots])
 assert np.allclose(np.diff(times),.00375)
 def read(e):
     source=(run/e['file']).read_bytes()
     assert hashlib.sha256(source).hexdigest()==e['sha256']
-    lines=source.split(b'\n',4)
-    assert int(lines[0])==3
-    raw=np.fromstring(lines[4],sep=' ')
+    lines=source.split(b'\n',len(blocks)+1)
+    assert int(lines[0])==len(blocks)
+    raw=np.fromstring(lines[-1],sep=' ')
     parts={}
     i=0
-    for block,dims in zip(meta['blocks'],lines[1:4]):
+    for block,dims in zip(blocks,lines[1:-1]):
         shape=block['shape']
         assert shape == list(map(int,dims.split()))
         j=i+math.prod(shape)*3
@@ -36,7 +44,7 @@ def read(e):
 snapshots=[read(e) for e in shots]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-scene.name='Tandem wings  |  Prescribed 1-cos gust'
+scene.name='Tandem wings  |  Prescribed 1-cos gust'+('' if tips else '  |  Open tips')
 scene.frame_start=1
 scene.frame_end=121
 scene.render.fps=24
@@ -57,8 +65,9 @@ scene.render.filepath='//gust.png'
 scene.unit_settings.system='METRIC'
 scene['Physical time']='0 to 150 ms. Frames 1, 4, ... 121 are exact input snapshots.'
 scene['Motion']='Prescribed. The teal wave is the input envelope with illustrative vertical scale.'
-scene['Layer index']='Skin k=0, outer cage k=8. Grid lines are selected structured coordinate lines.'
-scene['Source']='verified/flight/run/manifest.json'
+scene['Layer index']='Skin k=0, outer cage k=max. Grid lines are selected structured coordinate lines.'
+scene['Wing tips']='Explicit k=0 end patches' if tips else 'Archived open-tip mesh'
+scene['Source']=str((run/'manifest.json').relative_to(ROOT)) if ROOT in run.parents else 'External flight/run/manifest.json'
 bpy.context.preferences.filepaths.save_version=0
 
 def collection(name):
@@ -151,24 +160,55 @@ def strips(name,arrays,mat,r,coll,moving=False):
     if moving: keys(o,points)
     tubes(o,mat,r)
     return o
+
+def wing_surface(name,w):
+    """Stitch k-min end patches to the skin without inventing outer faces."""
+    assert np.allclose(w[:,0],w[:,-1],atol=1e-10)
+    ni,nj=w.shape[1]-1,w.shape[2]
+    surf=w[:,:-1,:,0].reshape(len(w),-1,3)
+    faces=[(a*nj+b,(a+1)%ni*nj+b,(a+1)%ni*nj+b+1,a*nj+b+1)
+           for a in range(ni) for b in range(nj-1)]
+    smooth=[True]*len(faces)
+    surface=[w[:,a,:,0] for a in range(0,ni,2)]+[w[:,:,b,0] for b in range(nj)]
+    for end,b in [('lo',0),('hi',nj-1)]:
+        cap_name=name+'_tip_'+end
+        if cap_name not in tips:
+            continue
+        cap=np.stack([e[cap_name][:,:,0] for e in snapshots])
+        u,v=cap.shape[1:3]
+        ids=np.full((u,v),-1,dtype=int)
+        ids[1:-1,1:-1]=np.arange((u-2)*(v-2)).reshape(u-2,v-2)+surf.shape[1]
+        edge=ids<0
+        # Map each perimeter vertex once and check the mapping on all keys.
+        dist=np.linalg.norm(cap[0,edge][:,None]-w[0,:-1,b,0],axis=-1)
+        idx=dist.argmin(axis=1)
+        if (not np.array_equal(np.sort(idx),np.arange(ni))
+                or not np.allclose(cap[:,edge],w[:,idx,b,0],rtol=0,atol=1e-10)):
+            raise ValueError('End patch does not match the moving rim of '+cap_name)
+        ids[edge]=idx*nj+b
+        surf=np.concatenate([surf,cap[:,1:-1,1:-1].reshape(len(w),-1,3)],axis=1)
+        quads=np.stack([ids[:-1,:-1],ids[1:,:-1],ids[1:,1:],ids[:-1,1:]],-1).reshape(-1,4)
+        faces.extend(quads.tolist())
+        smooth.extend([False]*len(quads))
+        surface.extend(cap[:,a] for a in range(1,u-1))
+        surface.extend(cap[:,:,b] for b in range(1,v-1))
+    return surf,faces,smooth,surface
+
 for i,tag,fill,tint in [(1,'Leader',sky,cageblue),(2,'Follower',copper,cageorange)]:
     c=collection(f'0{i}    {tag}')
     w=np.stack([e[f'wing_{i}'] for e in snapshots])
-    assert np.allclose(w[:,0],w[:,-1],atol=1e-10)
-    ni,nj,nk=48,33,9
-    surf=w[:,:-1,:,0].reshape(len(shots),-1,3)
-    faces=[(a*nj+b,(a+1)%ni*nj+b,(a+1)%ni*nj+b+1,a*nj+b+1)
-           for a in range(ni) for b in range(nj-1)]
+    ni,nj,nk=w.shape[1]-1,w.shape[2],w.shape[3]
+    surf,faces,smooth,surface=wing_surface(f'wing_{i}',w)
     body=mesh(tag+' | wall',surf[0],[],faces,fill,c)
-    body.data.polygons.foreach_set('use_smooth',[True]*len(faces))
+    body.data.polygons.foreach_set('use_smooth',smooth)
     keys(body,surf)
     # Preserve every node along the displayed coordinate lines.
-    surface=[w[:,a,:,0] for a in range(0,ni,2)]+[w[:,:,b,0] for b in range(nj)]
     strips(tag+' | wall grid',surface,ink,.00082,c,True)
     outer=[w[:,a,:,-1] for a in range(0,ni,6)]+[w[:,:,b,-1] for b in range(0,nj,4)]
     strips(tag+' | collar',outer,tint,.00059,c,True)
-    ends=[w[:,:,b,k] for b in (0,32) for k in (2,4,6)]
-    ends+=[w[:,a,b,:] for a in range(0,ni,3) for b in (0,32)]
+    step=max(1,nk//4)
+    ends=[w[:,:,b,k] for b in (0,nj-1) for k in range(step,nk-1,step)]
+    ends+=[w[:,a,b,:] for a in range(0,ni,3) for b in (0,nj-1)]
     strips(tag+' | tip sections',ends,tint,.00076,c,True)
 
 grid=snapshots[0]['background'][:,:,4]

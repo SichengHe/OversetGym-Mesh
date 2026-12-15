@@ -4,8 +4,12 @@
   "type": "module",
   "scripts": {
     "build": "node build.js",
+    "installed": "node build_installed.js",
+    "fan-film": "node fan_movie.js",
+    "check:installed": "node check_installed.js",
     "test": "node --test flight.test.js",
-    "movie": "node movie.js"
+    "movie": "node movie.js",
+    "collar": "node collar_movie.js"
   },
   "dependencies": {
     "esbuild": "0.25.12",

@@ -24,7 +24,8 @@ nav{padding-bottom:14px}.source{width:100%;display:block;border-radius:8px;backg
 #pvRef #compareLink{border:1px solid #c6d9ee;background:#fff;color:#194566}
 #fanFilm{width:min(96vw,138vh,1176px);border:0;border-radius:12px;padding:12px;color:inherit}
 #fanFilm::backdrop{background:#0e2035aa}
-#fanFilm form{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#fanFilm form{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#fanFilm button{white-space:nowrap}
 #fanFilm video{display:block;width:100%;aspect-ratio:16/9;max-height:76vh;border-radius:6px;background:#142436}
 #fanFilm video[hidden]{display:none}
 #renders{padding:22px 0 24px;border-bottom:1px solid #d6e0ea;scroll-margin-top:15px}
@@ -37,12 +38,21 @@ nav{padding-bottom:14px}.source{width:100%;display:block;border-radius:8px;backg
 #renders a{color:#1454bd;text-decoration:none;font-size:13px;font-weight:500}
 #renders a:hover{text-decoration:underline}
 @media(max-width:720px){#renders .pair{grid-template-columns:1fr}}
-#pvRef #pv3d{background:#1254c4;color:#fff}
-#pvRef #pv3d:hover{background:#1049aa;text-decoration:none}
+#pvRef:not(.hasFeature) #pv3d,#pvRef .feature{background:#1254c4;color:#fff;text-align:center}
+#pvRef:not(.hasFeature) #pv3d:hover,#pvRef .feature:hover{background:#1049aa;text-decoration:none}
+#pvRef.hasFeature{gap:6px}
+.examples:has(.hasFeature){column-gap:10px}
+#pvRef.hasFeature a{padding:9px 8px}
 @media(max-width:530px){#pvRef{gap:6px;width:100%}#pvRef span{width:100%}#pvRef a{font-size:12px;padding:8px 9px}
 #pvRef:has(#blVideo:not([hidden])){display:grid;grid-template-columns:auto 1fr;align-items:center}
 #pvRef #blVideo{grid-row:1;grid-column:2;justify-self:end;padding:3px 0}
 #pvRef #pv3d{justify-self:start}}
+@media(max-width:620px){
+#pvRef.hasFeature{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+#pvRef.hasFeature a{padding:8px 9px;text-align:center}
+#pvRef.hasFeature #blVideo{grid-row:1;grid-column:2;justify-self:end;padding:3px 0}
+#pvRef.hasFeature #pv3d{justify-self:stretch}
+#pvRef .feature{grid-column:1/-1}}
 @media(max-width:900px){.stage{grid-template-columns:233px minmax(0,1fr)}.export{gap:10px;flex-wrap:wrap}.report{grid-template-columns:repeat(3,1fr)}.report>div:first-child{grid-column:1/-1}aside{padding:15px}.export .seg{min-width:165px}#hint{max-width:200px}}
 @media(max-width:720px){.stage{grid-template-columns:100%}aside{display:grid;grid-template-columns:40% 1fr;gap:10px;border:0;border-bottom:1px solid #dce5ed;padding:12px}
 aside .source{grid-column:1;grid-row:1/3}aside .introbox{grid-column:2;grid-row:1}aside .bodycopy{grid-column:2;grid-row:2}
@@ -62,12 +72,14 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <a id="compareLink" href="#renders" hidden>Compare views ↓</a>
 <a id="pv3d" target="_blank" rel="noopener" aria-describedby="pvLabel">Open PyVista 3D ↗</a>
 <a id="blVideo" target="_blank" rel="noopener" aria-describedby="pvLabel">Blender video ↗</a>
+<a id="collarVideo" class="feature" target="_blank" rel="noopener" aria-haspopup="dialog" title="Watch the airfoil collar mesh grow layer by layer" hidden>▶ Collar growth</a>
+<a id="installed3d" class="feature" target="_blank" rel="noopener" title="Explore the full fan, wing and end plates in 3D" hidden>Installed fan 3D ↗</a>
 </div>
 </div>
 <dialog id="fanFilm" aria-labelledby="fanTitle">
-<form method="dialog"><b id="fanTitle">JetFoil · Blender</b><button>Close ×</button></form>
-<video id="fanPlayer" controls playsinline muted autoplay preload="none" aria-label="JetFoil mesh with a rotating hub and blades inside a fixed stator and duct"></video>
-<p id="fanMissing" hidden>Couldn’t load the local video. <a href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/blender_views/jetfoil.mp4?raw=true" target="_blank" rel="noopener">Open the MP4 on GitHub ↗</a></p>
+<form method="dialog"><b id="fanTitle"></b><button>Close ×</button></form>
+<video id="fanPlayer" controls playsinline muted autoplay preload="none"></video>
+<p id="fanMissing" hidden>Couldn’t load the local video. <a target="_blank" rel="noopener">Open the MP4 on GitHub ↗</a></p>
 </dialog>
 <div class="stage">
 <aside>
@@ -111,12 +123,20 @@ player.onerror=()=>{
  player.hidden=true
  $('fanMissing').hidden=false
 }
-$('blVideo').onclick=e=>{
- if(kind!=='jetfoil'||!film.showModal||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+function showFilm(e){
+ if(!film.showModal||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
  e.preventDefault()
+ const link=e.currentTarget,collar=link.id==='collarVideo'
+ const cad=link.dataset.cad==='true'
+ $('fanTitle').textContent=collar?'Airfoil collar · 8 pyHyp layers':cad?'JetFoil · From drawing to mesh':'JetFoil · Blender'
+ player.setAttribute('aria-label',collar?'Eight layers of the collar mesh grow from the first wing’s surface':
+   cad?'Patent drawing to a rounded centrebody with surface grids, rotating blades and an installed cutaway':
+   'JetFoil mesh with a rotating hub and blades inside a fixed stator and duct')
+ $('fanMissing').querySelector('a').href='https://github.com/SichengHe/OversetGym-Mesh/blob/main/'+link.getAttribute('href')+'?raw=true'
  const resume=run
  playMotion(false)
  film.onclose=()=>{
+   player.pause()
    player.removeAttribute('src')
    player.load()
    playMotion(resume)
@@ -124,11 +144,13 @@ $('blVideo').onclick=e=>{
  player.hidden=false
  $('fanMissing').hidden=true
  film.showModal()
- player.src=e.currentTarget.href
+ player.src=link.href
 }
+$('blVideo').onclick=e=>{if(kind==='jetfoil')showFilm(e)}
+$('collarVideo').onclick=showFilm
 const notes={
  cylinder:['The drawing sets the diameter to 1 m.','Assume a uniform 1 m span. Toggle the background grid to compare two layouts.'],
- gust:['Blender shows two flexible wings 0.9 m apart. The gust reaches the second wing 60 ms later.','We prescribe a 15 m/s gust, 13.5 cm of tip bend and 12° of twist.'],
+ gust:['With 0.9 m between wings, the gust reaches the second wing 60 ms later. The mesh includes both tip grids on each wing.','We prescribe a 15 m/s gust, 13.5 cm of tip bend and 12° of twist.'],
  jetfoil:[info.jetfoil[2],'The drawing gives the layout. The prompt sets the blade counts. Profiles and dimensions are idealized.']}
 let url,keyUsed
 function showSource(){
@@ -138,18 +160,23 @@ function showSource(){
    $('pyStill').src=$('pvFull').href=q.py_render
    $('blStill').src=$('blFull').href=q.blender_render
    $('blScene').href=q.blend
-   $('renderNote').textContent=kind==='gust'?'Elastic reference at 45 ms. Teal lines show the prescribed gust envelope at an illustrative height.':kind==='jetfoil'?'One quarter turn of the rotor. Both views cut away part of the duct to expose the two blade rows.':'PyVista shows the selected midspan layout. Blender compares both grids at the same scale.'
+   $('renderNote').textContent=kind==='gust'?'Flight views at 45 ms. The archived motion clips predate the tip grids. Inspect the current tips in the interactive mesh above or the CGNS download.':kind==='jetfoil'?'One quarter turn of the rotor. Both views cut away part of the duct to expose the two blade rows.':'PyVista shows the selected midspan layout. Blender compares both grids at the same scale.'
    for(const [id,link] of [['pvClip',q.animation],['blClip',q.blender_video]]){
      $(id).hidden=!link
      if(link)$(id).href=link
      else $(id).removeAttribute('href')
    }
  }
- $('pvRef').classList.toggle('off',!q.view&&!q.blender_video&&!q.blend)
- $('pvLabel').textContent='pyHyp reference'+(kind==='gust'?' · elastic':kind==='jetfoil'?' · cutaway':'')
- $('blVideo').textContent=kind==='jetfoil'?'▶ Blender video':q.flight_view?'Wings + cylinder ↗':'Blender video ↗'
+ const feature=!!(q.installed_view||q.collar_video)
+ $('pvRef').classList.toggle('off',!q.view&&!q.blender_video&&!q.blend&&!feature)
+ $('pvRef').classList.toggle('hasFeature',feature)
+ $('pvLabel').textContent=q.installed_view?'Isolated fan · 78 blocks':q.collar_video?'pyHyp · elastic':'pyHyp reference'+(kind==='gust'?' · elastic':kind==='jetfoil'?' · cutaway':'')
+ $('compareLink').textContent=feature?'Compare ↓':'Compare views ↓'
+ $('pv3d').textContent=feature?'PyVista 3D ↗':'Open PyVista 3D ↗'
+ $('blVideo').dataset.cad=String(!!q.cad_video)
+ $('blVideo').textContent=q.cad_video?'▶ CAD to mesh':kind==='jetfoil'?'▶ Blender video':q.flight_view?'Wings + cylinder ↗':'Blender video ↗'
  $('blVideo').setAttribute('aria-haspopup',kind==='jetfoil'?'dialog':'false')
- for(const [id,src] of [['pv3d',q.view],['blVideo',q.flight_view||q.blender_video]]){
+ for(const [id,src] of [['pv3d',q.view],['blVideo',q.cad_video||q.flight_view||q.blender_video],['collarVideo',q.collar_video],['installed3d',q.installed_view]]){
    const link=$(id)
    link.hidden=!src
    if(src)link.setAttribute('href',src)

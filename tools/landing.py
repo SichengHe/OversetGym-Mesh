@@ -54,6 +54,16 @@ def render(data, src):
             interactive = movie.with_name("Tandem-3D.html")
             if interactive.is_file():
                 evidence[key]["flight_view"] = interactive.relative_to(ROOT).as_posix()
+            collar = ROOT / "media" / "airfoil-collar.mp4"
+            if collar.is_file() and collar.stat().st_size:
+                evidence[key]["collar_video"] = collar.relative_to(ROOT).as_posix()
+        if key == "jetfoil":
+            installed = ROOT / "examples" / "installed" / "interactive.html"
+            if installed.is_file() and installed.stat().st_size:
+                evidence[key]["installed_view"] = installed.relative_to(ROOT).as_posix()
+            film = ROOT / "media" / "jetfoil-cad-to-mesh.mp4"
+            if film.is_file() and film.stat().st_size:
+                evidence[key]["cad_video"] = film.relative_to(ROOT).as_posix()
     extra = (ROOT/"tools"/"landing.html").read_text()
     style, html, js = extra.split("<!--PART-->")
     page = src[:src.index("</style>")] + style + "</style>\n" + html

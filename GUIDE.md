@@ -181,6 +181,64 @@ The gust example uses a translating frame and a finite 1−cos envelope inspired
 
 The [JetFoil example](examples/jetfoil/replay.py) uses the [cover drawing](https://patentimages.storage.googleapis.com/65/29/39/5a161104e96b7f/US12291977-20250506-D00000.png) from Whisper Aero's [*Propulsor fan array*, US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en). Open the drawing in the viewer to see the hub (205), fan (209), housing (217) and stator vanes (219A). The mesh models one propulsor with idealized dimensions. Only the view cuts away the duct. The script records the original PNG's SHA-256 and the prompt that specifies the blade counts and motion.
 
+## Check a finite wing
+
+The default `gust` mesh has seven blocks. Each wing has a pyHyp collar and two domed tip caps on the MACH backend. Both wings share a Cartesian background. The caps close the physical wall at `kMin`. The outer faces at `kMax` are reserved for overset interpolation.
+
+At `tip_bulge=0.20`, the centre of each undeformed cap rises about **4.81 mm** beyond its rim, 20% of the local section thickness. The rise tapers to zero along the entire rim. Use `--set tip_bulge=0` for a flat cap.
+
+Open `run/manifest.json` and inspect `snapshots[].wall_topology`. For two wings expect `closed_shells=2`, `closed_tips=4` and zero `open_edges`, `nonmanifold_edges` and `winding_errors` in each frame. The mesh also checks that each tip perimeter matches its wing at every layer. The MACH replay verifies the CGNS one-to-one connections.
+
+| Gust setting | Wall and resolution |
+| --- | --- |
+| `--equations euler` (default) | Slip wall with 4 cells across the cap thickness. Resolve pressure gradients and the tip wake. Euler has no wall y+ target. |
+| `--equations rans --first-spacing 2e-5` | Viscous wall with 6 cells across the cap thickness and denser contour and span sampling. The example requests a 20 µm first layer. |
+
+Both settings keep the same rounded trailing edge and closed tips. For RANS you can also size the mesh with `--y-plus 1` and your own `--nu` and `--u-tau` in place of `--first-spacing`. See [MACH meshing choices](MACH.md#5-mesh-a-finite-wing) and [checking y+](MACH.md#6-size-and-check-the-first-layer).
+
+## Change the installed fan
+
+Open the [installed fan](examples/installed/interactive.html#tip) to inspect the closed rotor and outlet guide vane (OGV) ends. Both rows, the wing and the cowl have matching end caps through all layers. Other installed components have shell checks at `kMin` only. The simpler `jetfoil` layout is an open preview.
+
+The default `installed` geometry draws on [US 12,291,977 B2, figures 7–9 and 12C](https://patents.google.com/patent/US12291977B2/en). With `rotor_ring=True`, the spinner, rotor drum, blades and outer tension ring turn together. The blade tips end inside the ring. Check clearance between the **ring and casing** in each frame. The ring uses part of the nominal `tip_gap`. The OGVs remain attached to the fixed casing.
+
+The dimensions are illustrative. With rotor radius R = 0.125 m, the default tail is 1.74R long (`tail_length`) with exit radius 0.16R (`tail_exit_radius`). This model covers the exterior only and omits internal cooling flow. The ring attachment alone does not establish how the motor drives the rotor.
+
+Select **Centrebody → Rounded** in [Profile](examples/installed/streamlined/interactive.html#profile) for a smooth spinner and a tail that tapers all the way to the axis. Use `--set streamlined=True` to generate this assumed contour. Leave `tail_exit_radius` at its default when using this option. Only the flat-ended variant uses that radius.
+
+The separate 04F video shows no visible outer ring. Use `--set rotor_ring=False` for a free-tip comparison and measure clearance from the blade tips. The free-tip example below also approximates the shorter tail in that view. The 04F XH1 operating point enters only the optional [first-layer estimate](MACH.md#6-size-and-check-the-first-layer).
+
+~~~sh
+./mesh replay --backend mach -m pip install manifold3d==4.0.0
+./mesh installed --frames 5 --out banded
+./mesh installed --set rotor_ring=False --set tail_length=0.68 --set tail_exit_radius=0.045 --out free-tip
+~~~
+
+In the single-frame free-tip check, all 45 rotor caps remained exposed after trimming and the minimum blade-to-housing gap was 3.378 mm. The default ring encloses those caps. Its outer surface came within 2.020 mm of the casing across the five samples.
+
+Compare the [baseline](examples/installed/interactive.html#axial) with an [assumed overlapping rotor](examples/installed/projected/interactive.html#axial) along the shaft. Both viewers pause at zero degrees. Figures 6A–B describe overlap without specifying the angle. The optional setting below keeps the axial chord and sets the projected leading-to-trailing-edge angle to 1.08 × 8° = 8.64° at each span station. This changes blade length and twist. Read `wall_topology` for projected overlap and `junctions` for the minimum 3D separation of adjacent untrimmed blades.
+
+~~~sh
+./mesh installed --frames 5 --reuse banded/run --set rotor_pitch_ratio=1.08 --out twisted
+./mesh replay --backend mach twisted/replay.py --check
+~~~
+
+### Rebuild a component
+
+Use `--reuse` with an existing installed **run** folder and a fresh output folder. Changing the tail length also moves its end cap. The generator detects both changes from their surfaces. To force regeneration even for an unchanged surface, repeat `--remesh LABEL` for each pyHyp call you want to rerun.
+
+~~~sh
+./mesh installed --frames 5 --reuse banded/run --set tail_length=1.81 --out longer
+./mesh installed --frames 5 --reuse banded/run --remesh tail --out refreshed
+./mesh replay --backend mach longer/replay.py --check
+~~~
+
+Each installed run saves compressed reference volumes in `run/march_cache/`. Reuse requires matching surfaces, marching settings, code and dependency fingerprints. `--remesh blade` forces both blade rows because they share that label. Motion, mesh quality, CGNS output and enabled junction checks run again for the full assembly.
+
+Read `longer/run/reuse.json` for reused and regenerated calls plus changed, added, removed and bitwise unchanged reference blocks. The replay check verifies the local cache and regenerates independently from scratch. You can move the new case without the original run.
+
+After editing a saved script, use the same options on the replay command. For example, `./mesh replay --backend mach banded/replay.py --reuse banded/run --remesh rotor_ring --out ring-trial` writes the new manifest directly in `ring-trial`. Verify it with `./mesh replay --backend mach banded/replay.py --check --out ring-trial`.
+
 ## Use pyHyp or your own surface
 
 The default `mach` backend uses pyHyp for body grids, cgnsutilities for Cartesian backgrounds and CGNS, and IDWarp for elastic motion. It prescribes wall displacement and lets IDWarp propagate it into the volume before rigid placement. The CLI retains `--backend pyhyp` for the original analytic deformation and `--backend numpy` for a portable Plot3D preview. Neither preview path uses IDWarp.
@@ -188,10 +246,12 @@ The default `mach` backend uses pyHyp for body grids, cgnsutilities for Cartesia
 ~~~sh
 ./mesh gust --frames 5 --out marched
 ./mesh replay --backend mach marched/replay.py --check
-./mesh surface --input wing.xyz --set distance=0.05 --set first_spacing=0.0005 --set layers=17 --out custom
+./mesh surface --input wing.xyz --set closed=True --set distance=0.05 --set first_spacing=0.0005 --set layers=17 --out custom
 ~~~
 
 The surface entry point accepts formatted multiblock Plot3D, i-fastest and nk=1, with outward i-cross-j normals. It copies the input beside replay.py. Inspect patch junctions and edge conditions before using an unfamiliar grid. Split collapsed poles and caps first. For a y-span wing use root_y, half_span and axis_x, then prescribe heave, pitch_deg, bend and twist_deg. This default law treats all input patches as one moving body.
+
+Declare `--set closed=True` for one complete shell with no handles, such as a free wing with both tips supplied. This checks the supplied wall and does not fill missing patches. Use `--set closed=False` (default) for intentional openings such as a symmetry cut. Closure is then unverified. Record the intended boundary condition at each opening.
 
 Use the [official container](MACH.md) or an environment with compiled pyHyp, IDWarp and cgnsutilities. The launcher detects an optional Apple Silicon build in ~/Library/Caches/MeshReplay. The included tools/bootstrap-mac.sh targets a pre-existing mach-pyhyp conda environment and Homebrew PETSc 3.24, CGNS, Open MPI, libomp and gfortran. It builds pyHyp 2.6.3 and IDWarp 2.6.4 in the user cache. The accompanying patches adapt PETSc Fortran calls and the macOS linker. This optional build covers meshing only. ADflow is a separate dependency. It has been exercised on these examples only. Other platforms can use their own pyHyp installation. See the [upstream installation guide](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/install.html).
 
@@ -205,7 +265,7 @@ The check builds in a temporary directory, compares the manifest and Plot3D hash
 
 ## Scope and verification
 
-These are educational structured grids. Overlap placement leaves hole cutting, donor search, interpolation weights and assembly to a solver or connectivity tool. Open tips, span ends and block interfaces need case-specific treatment. The single-grid MACH cylinder has Euler boundary conditions. Wall resolution, aerodynamic loads and structural response still require case-specific verification. The check requires positive scaled Jacobians at the eight corners of each cell in each exported frame. It does not certify the cell interior, inter-block connectivity or unsampled times.
+These are educational structured grids. Overlap placement leaves hole cutting, donor search, interpolation weights and assembly to a solver or connectivity tool. Check boundary assignments and active donors throughout the motion. Only the single-grid MACH cylinder has a built-in Euler driver. Wall resolution, aerodynamic loads and structural response still require case-specific verification. The check requires positive scaled Jacobians at the eight corners of each cell in each exported frame. It does not certify the cell interior, overset interpolation or unsampled times.
 
 ~~~sh
 ./mesh replay --backend mach -m unittest discover -s tests

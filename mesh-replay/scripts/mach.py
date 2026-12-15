@@ -75,7 +75,7 @@ def prepare_mach(p, blocks, work, info):
     from cgnsutilities.cgnsutilities import Block, Grid, readGrid
     info["idwarp"] = idwarp.__version__
     info["deformation"] = "IDWarp from k=0 wall displacements"
-    zones = blocks[:1] if p["case"] == "gust" else blocks
+    zones = [b for b in blocks if b[1] == "flight_0"] if p["case"] == "gust" else blocks
     grid, pts, faces = Grid(), [], []
     offset = 0
     for name, _, ref in zones:

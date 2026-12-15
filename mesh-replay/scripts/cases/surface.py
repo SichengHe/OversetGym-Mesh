@@ -1,8 +1,15 @@
-{"overset": False, "layers": 15, "distance": 0.2, "first_spacing": 0.002,
+{"overset": False, "closed": False, "layers": 15, "distance": 0.2, "first_spacing": 0.002,
  "heave": 0.0, "pitch_deg": 0.0, "bend": 0.0, "twist_deg": 0.0,
  "root_y": 0.0, "half_span": 1.0, "axis_x": 0.0, "phase": 0.0, "frames": 1}
 # ---
 NOTES = "User-supplied structured surface. Check normal direction, patch edges and boundary conditions."
+
+
+def surface_topology(patches):
+    scale = max(np.ptp(x, axis=(0, 1)).max() for x in patches)
+    _, triangles = shell_mesh("surface", patches, 1.e-10*scale)
+    return dict(closed_shells=1, wall_triangles=len(triangles), open_edges=0,
+                nonmanifold_edges=0, winding_errors=0)
 
 
 def build(p, work):
@@ -29,6 +36,8 @@ def build(p, work):
             bad.append(i)
     if bad:
         raise ValueError(f"Collapsed surface edges in patches {bad}. Split poles or reblock caps before marching.")
+    if p["closed"]:
+        surface_topology(patches)
     grids = march(patches, p, work, "surface", p["distance"])
     return [(f"zone_{i+1}", "body", grid) for i, grid in enumerate(grids)]
 

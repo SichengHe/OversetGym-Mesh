@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JetFoil · Installed fan · OversetGym Mesh</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--ink:#152d42;--muted:#506678;--border:#d9e2e9;--accent:#006d71;--blue:#155abc;--tabular:ui-monospace,'SFMono-Regular',Consolas,monospace}
+body{margin:0;color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#fff}
+h1,h2,p{margin:0}button,select,input,a{font:inherit}button,a,select{color:inherit;cursor:pointer}
+button,select{border:0;background:transparent;padding:0}button,a{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:550}
+button:hover,a:hover{background:#e3edf4}button:focus-visible,a:focus-visible,select:focus-visible,canvas:focus-visible,input:focus-visible{outline:3px solid #488ad7;outline-offset:2px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:-.8px;font-weight:680}
+.brand b{color:var(--accent)}.brand svg{width:31px;height:31px;color:var(--accent)}
+.brand small{font-weight:450;color:var(--muted);font-size:14px;letter-spacing:0;padding-left:20px;margin-left:10px;border-left:1px solid var(--border)}
+#download{font-size:13px;border:1px solid #bbd1df;border-radius:8px;padding:8px 13px}
+#download svg{width:16px;height:16px}
+#cadMovie{margin-left:auto;margin-right:14px;gap:6px;font-size:13px;font-weight:600;color:var(--accent);padding:6px 10px;border-radius:8px;white-space:nowrap}
+#cadMovie svg{width:14px;height:14px}
+#cadMovie small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+main{display:grid;grid-template-columns:minmax(0,1fr) 302px;grid-template-rows:minmax(0,1fr) 80px;height:calc(100dvh - 64px);min-height:675px}
+#stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 46% 39%,#fff 4%,#f2f6fa 57%,#e1e9f1 105%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-3px!important}
+canvas:active{cursor:grabbing}
+nav,.zoom{display:flex;position:absolute;border-radius:10px;background:rgba(255,255,255,.94);border:1px solid #d6e0e9;padding:4px;box-shadow:0 2px 5px #3559760a;gap:3px}
+nav{top:22px;left:24px}
+nav button{padding:8px 15px;border-radius:7px;font-size:13px}
+nav [aria-pressed=true]{background:#17344b;color:white}
+.zoom{top:22px;right:22px;flex-direction:column}
+.zoom button,.icon{width:34px;height:34px;border-radius:6px}
+.zoom button:nth-child(3){border-top:1px solid var(--border)}
+#axes{position:absolute;left:20px;bottom:18px;width:92px;height:92px;pointer-events:none}
+#axes text{stroke:none;font:600 12px var(--tabular);text-anchor:middle;dominant-baseline:central}
+#hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:12px;color:#4b6478;white-space:nowrap;pointer-events:none}
+#picked{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 4px 15px #0f2b4620;padding:10px 10px 10px 17px;white-space:nowrap}
+#picked p{color:var(--muted);font-size:12px;margin-top:3px}
+#zone{white-space:normal;overflow-wrap:anywhere}
+#slice{position:absolute;top:22px;left:max(50%,530px);display:flex;gap:10px;align-items:center;border-radius:9px;padding:12px;background:#ffffffeb;border:1px solid var(--border);font-size:13px}
+#slice input{width:104px}output{font-variant-numeric:tabular-nums}
+aside{grid-area:1/2/3/3;border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:auto;min-height:0;padding:22px 22px 16px}
+.eyebrow{color:var(--accent);font:650 11px/1.5 var(--tabular);letter-spacing:1.3px;text-transform:uppercase}
+h1{font-weight:610;font-size:31px;line-height:1.1;letter-spacing:-1.4px;margin:6px 0}
+.sub{color:var(--muted)}.stats{display:flex;gap:18px;padding-top:18px}
+.stats b{display:block;font-size:20px;letter-spacing:-.6px;font-weight:590;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--muted)}
+.variants{display:grid;grid-template-columns:80px 1fr 1fr;max-width:330px;align-items:center;gap:4px;margin-top:10px;font-size:12px}
+.variants:not([hidden])+.variants{margin-top:5px}
+.variants b{font-weight:600}
+.variants a{padding:6px 2px;border:1px solid var(--border);border-radius:7px;color:var(--accent)}
+.variants [aria-current]{background:#e2f2f2;border-color:#afd6d7;color:#005c62;cursor:default}
+section.option{border-top:1px solid var(--border);margin-top:20px;padding-top:15px}
+h2{font-weight:620;font-size:15px;letter-spacing:-.25px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.reset{color:var(--accent);border-radius:4px;font-size:13px;padding:3px 5px}
+#parts{margin:9px -6px 0}
+.part{padding:0 4px;display:flex;gap:5px;align-items:center;min-height:37px;border-radius:7px}
+.part.picked{background:#e1f0f2}
+.part button{border-radius:6px;min-height:33px;color:var(--ink)}
+.part .solo{justify-content:flex-start;flex:1;font-weight:470;gap:10px;padding:0 5px}
+.swatch{width:10px;height:10px;border-radius:3px;background:var(--color);flex:none}
+.count{color:var(--muted);font:12px var(--tabular);margin-left:auto}
+.eye{width:31px}
+.part.dim .eye,.part.dim .solo{color:#778794}.part.dim .swatch{background:transparent;border:1.5px solid var(--color)}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+#display{display:grid;gap:10px}
+#plateToggle,#explain{grid-column:1/-1}
+.toggle{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:24px}
+.toggle input{appearance:none;margin:0;position:relative;width:34px;height:20px;border-radius:22px;background:#bfccd5;cursor:pointer;flex:none}
+.toggle input:checked{background:var(--accent)}
+.toggle input:before{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;background:white;border-radius:50%;box-shadow:0 1px 3px #10243544}
+.toggle input:checked:before{left:17px}
+#about .clips{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:8px}
+#about .clips a{font-size:13px;color:var(--accent);padding:5px 0}
+#about{margin-top:auto;padding-top:18px}
+#about div{padding:13px 0 8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px}
+#about b{font:600 15px var(--tabular);color:var(--accent)}
+#player{display:flex;align-items:center;gap:20px;padding:0 26px;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+#play{background:var(--ink);color:#fff;border-radius:50%;width:40px;height:40px;flex:none}
+#play:hover{background:var(--accent)}#play svg{fill:currentColor;stroke:none;width:17px;height:17px}
+#phase{position:relative;flex:1;min-width:0;display:flex;align-items:center;height:24px}
+#angle{width:100%;min-width:0}
+input[type=range]{accent-color:var(--accent);margin:0;cursor:pointer;height:22px}
+#value{font:600 16px var(--tabular);width:65px;text-align:right}
+select{font-size:13px;background:white;border-radius:7px;border:1px solid var(--border);padding:7px 6px}
+#loading{position:absolute;inset:0;display:grid;place-content:center;color:var(--muted);padding:32px;background:#f3f7fa;text-align:center}
+@media(max-height:820px) and (min-width:821px){aside{padding:17px 19px 13px}section.option{margin-top:13px;padding-top:11px}.stats{padding-top:8px}.part{min-height:32px}.part button{min-height:29px}#parts{margin-top:5px}#about{padding-top:11px}#about div{padding:9px 0 4px}#display{gap:7px}main{min-height:612px}}
+@media(max-width:1180px){#slice{left:24px;top:82px;padding:7px 10px}.zoom{top:18px;right:16px}nav{top:18px;left:16px}nav button{padding:7px 12px}#axes{left:7px;bottom:6px;width:74px;height:74px}#player{gap:13px;padding:0 17px}}
+@media(max-width:970px){main{grid-template-columns:minmax(0,1fr) 264px}aside{padding-left:15px;padding-right:15px}#hint{bottom:18px}#axes{width:65px;height:65px}}
+@media(max-width:820px){header{height:56px;padding:0 15px}.brand{font-size:17px;gap:7px}.brand svg{width:26px;height:26px}.brand small{display:none}main{height:auto;grid-template-columns:100%;grid-template-rows:clamp(380px,60dvh,680px) 64px auto;min-height:0}aside{grid-area:3/1;overflow:visible;border-left:0;border-top:1px solid var(--border);padding:18px}#facts{display:flex;justify-content:space-between;align-items:center}h1{font-size:25px}.stats{padding:0;gap:14px}.stats b{font-size:17px}#parts{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}#display{grid-template-columns:1fr 1fr;column-gap:20px}#display h2{grid-column:1/-1}#download{font-size:12px;padding:7px 10px}.toggle{font-size:13px}#axes{bottom:5px;left:5px}#picked{bottom:9px}#hint{font-size:11px}#slice{top:65px;left:12px}}
+@media(max-width:580px){nav{left:10px;top:12px;gap:1px;padding:3px}nav button{font-size:12px;padding:7px 10px}.zoom{top:63px;right:10px;padding:2px}.zoom button{width:30px;height:30px}#slice{font-size:12px;padding:5px 8px;left:10px}#slice input{width:80px}#hint{bottom:12px;left:auto;right:15px;transform:none}#picked{width:max-content;max-width:98%;padding:8px;font-size:13px;gap:4px}#picked p{font-size:11px;white-space:normal}#player{gap:10px;padding:0 11px}#play{width:35px;height:35px}#value{font-size:14px;width:54px}#player label{display:none}#speed{width:61px}#parts{grid-template-columns:1fr}.part{min-height:38px}.part button{min-height:35px}#facts{align-items:flex-start}.stats{padding-top:12px}.sub{font-size:13px}.stats b{font-size:16px}#display{grid-template-columns:1fr}#download span{display:none}.eyebrow{font-size:10px}#about{padding-top:12px}}
+@media(max-width:365px){nav button{padding:7px}#facts{flex-wrap:wrap}#parts{margin-top:5px}}
+@media(min-width:821px) and (max-height:920px){aside{padding-top:15px}.stats{padding-top:9px}section.option{margin-top:13px;padding-top:11px}#about{padding-top:11px}.part{min-height:34px}.part button{min-height:31px}#parts{margin-top:6px}#display{gap:7px}}
+@media(max-width:580px){#facts{display:block}.stats{padding-top:9px;gap:24px}.stats>div{display:flex;align-items:baseline;gap:5px}.stats b{white-space:nowrap}.sub{font-size:14px}#hint{font-size:10px}}
+@media(max-width:380px){.stats{gap:12px}.stats>div{display:block}}
+.solo[aria-pressed="true"]{background:#e2f2f2;color:#005c62}
+@media(max-width:970px){#cadMovie small{display:none}}
+@media(max-width:685px){#cadMovie{margin-right:6px;font-size:12px;padding:7px 6px;gap:3px}}
+@media(max-width:425px){header{padding:0 10px}.brand{font-size:15px;gap:5px;white-space:nowrap}.brand svg{width:22px}#download{padding:7px;gap:4px}}
+@media(max-width:375px){#cadMovie span{display:none}#cadMovie svg{width:16px;height:16px}}
+#tipDialog{width:min(750px,95vw);padding:22px;border:0;border-radius:16px;color:var(--ink);box-shadow:0 15px 65px #0b293b36}
+#tipDialog::backdrop{background:#152d426b}
+#tipDialog h2{font-size:20px}
+#tipDialog .row{gap:10px;flex-wrap:wrap}
+#tipDialog .tabs{display:flex;gap:4px}
+#tipDialog .tabs button{font-size:13px;border-radius:6px;padding:6px 12px}
+#tipDialog [aria-pressed=true]{color:white;background:var(--ink)}
+#tipPlot{width:100%;height:auto;border-radius:8px;background:#f3f7fa;margin:14px 0 6px;stroke-width:1.25}
+#tipPlot text{stroke:none;fill:var(--ink);font-size:15px;text-anchor:middle;font-weight:550}
+#tipLayer{flex:1;min-width:90px}
+#tipIndex{font:600 14px var(--tabular);color:var(--accent)}
+#tipNote{margin-top:12px;line-height:1.5;color:var(--muted)}
+#wallCheck{margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:13px}
+#wallCheck summary{cursor:pointer;font-weight:600;color:var(--accent);padding:3px 0}
+#wallCheck p{color:var(--muted);margin-top:6px}
+#wallGrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:10px 0 6px;align-items:center}
+#wallInputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#wallInputs label{min-width:0;color:var(--muted)}
+#wallInputs input{display:block;width:100%;margin-top:4px;padding:6px 8px;border:1px solid #bbd1df;border-radius:6px;color:var(--ink);font-size:16px}
+#wallGrid table{border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}
+#wallGrid th,#wallGrid td{padding:3px 4px}
+#wallGrid th{text-align:left;font-weight:500}
+#wallGrid thead th{color:var(--muted);border-bottom:1px solid var(--border)}
+#wallGrid thead th+th{text-align:right}
+#wallGrid td:last-child{font-weight:600;color:var(--accent)}
+#wallTarget{display:block;font-weight:550}
+@media(max-width:680px){#wallGrid{grid-template-columns:1fr;gap:6px}}
+@media(max-width:580px){#tipDialog{padding:14px}#tipDialog h2{font-size:16px}#tipDialog .tabs{order:3;width:100%}#tipPlot text{font-size:22px}}
+#wallMode{font-size:12px;color:var(--accent);padding:5px 7px;border:1px solid var(--border);border-radius:5px;margin-top:8px}
+@media(max-width:580px){nav button{padding:7px 6px;white-space:nowrap}nav{max-width:calc(100vw - 20px);overflow:auto}}
+@media(max-width:375px){nav button{font-size:11px;padding:8px 4px}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="display:none" aria-hidden="true"><defs>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="hidden" viewBox="0 0 24 24"><path d="M3 3L21 21M9 5.5Q16 3 22 12Q21 14 19 16M5 8L2 12Q8 21 16 18M10 10Q9 15 14 14"/></symbol>
+<symbol id="playIcon" viewBox="0 0 24 24"><path d="M5 3v18l16-9z"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><svg viewBox="0 0 32 32"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v12M8 13v13M22 12v13M8 26l16-7M2 16l12 7 16-7"/></svg><span>OversetGym <b>Mesh</b></span><small>JetFoil &nbsp; / &nbsp; Installed fan</small></div>
+<a id="cadMovie" target="_blank" rel="noopener" aria-label="Watch CAD to mesh with the baseline rotor and an illustrative streamlined centrebody" title="CAD to mesh · Baseline rotor with an illustrative streamlined centrebody"><svg viewBox="0 0 24 24" style="fill:currentColor"><use href="#playIcon"/></svg><span>CAD to mesh<small>Baseline rotor · illustrative streamlined centrebody</small></span></a>
+<a id="download" download="replay.py"><svg viewBox="0 0 24 24"><path d="M12 3v12M6 10l6 6 6-6M4 16v5h16v-5"/></svg><span>Download</span> replay.py</a>
+</header>
+<main>
+<div id="stage">
+<canvas id="model" tabindex="0" aria-label="JetFoil mesh. Drag to orbit, right-drag to pan, scroll to zoom. Select a block for details."></canvas>
+<nav aria-label="Model views">
+<button data-view="installed">Installed</button><button data-view="cutaway">Cutaway</button><button data-view="fan">Fan only</button><button data-view="axial" title="Inspect the rotor from the inlet at 0°">Axial</button><button data-view="profile" title="Inspect the centrebody from the side at 0°">Profile</button><button data-view="domain">Domain</button>
+</nav>
+<div class="zoom">
+<button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+<button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="home" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button>
+</div>
+<label id="slice" hidden>Duct cut<input type="range" min="0" max="100" value="50" id="depth"><output id="level">50%</output></label>
+<svg id="axes" viewBox="0 0 100 100" aria-hidden="true"></svg>
+<div id="hint">Drag to orbit · Scroll to zoom · Click a block</div>
+<div id="picked" hidden><div><strong id="zone"></strong><p id="dimensions"></p></div><button id="clear" aria-label="Clear selection" class="icon"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="loading" role="status">Loading the mesh…</div>
+</div>
+<div id="player">
+<button id="play" aria-label="Play"><svg><use href="#playIcon"/></svg></button>
+<label for="angle">Rotor angle</label>
+<div id="phase"><input id="angle" aria-label="Rotor angle" type="range" min="0" max="360" step="0.1" value="0"></div>
+<output id="value" for="angle">0.0°</output>
+<select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<aside>
+<div id="facts"><div><div class="eyebrow" id="variant">Installed fan</div><h1>JetFoil</h1><p class="sub">Ducted fan in a wing segment</p></div>
+<div class="stats"><div><b id="blocks">–</b><span>Blocks</span></div><div><b id="cells">–</b><span>Cells</span></div><div><b id="radius">–</b><span>Radius</span></div></div></div>
+<div id="rotors" class="variants" role="group" aria-label="Compare rotor projections" hidden>
+<b>Rotor</b><a id="baseline">Baseline</a><a id="projected" title="Assumed projected blade chord in the shaft view">1.08× pitch</a>
+</div>
+<div id="shapes" class="variants" role="group" aria-label="Compare centrebody profiles" hidden>
+<b>Centrebody</b><a id="flat">Flat exit</a><a id="rounded" title="Prescribed smooth centrebody profile">Rounded</a>
+</div>
+<section class="option">
+<div class="row"><h2>Components</h2><button class="reset" id="restore">Restore</button></div>
+<div id="parts"></div>
+<p class="small" id="componentNote" aria-live="polite">Select a name to isolate. Use the eye to show or hide each group.</p>
+</section>
+<section id="display" class="option"><div class="row"><h2>Mesh display</h2><button class="reset" id="tipSection">Tip section ↗</button></div>
+<label id="plateToggle" class="toggle">Opaque near plate<input id="opaque" type="checkbox" aria-describedby="explain"></label>
+<label class="toggle">Surface grid<input id="grid" type="checkbox" checked></label>
+<label class="toggle">Outer layer<input id="outer" type="checkbox"></label>
+<p class="small" id="explain" aria-live="polite"></p>
+</section>
+<div id="about"><div>Min. scaled Jacobian <b id="jac"></b></div>
+<p class="small" id="closure"></p>
+<p class="small">Illustrative geometry · Overset connectivity pending</p>
+<p class="clips"><a id="fanMovie" target="_blank" rel="noopener" title="Baseline rotor with a flat exit, installed and cutaway views">Flat exit video · 8 s ↗</a>
+<a id="collarMovie" target="_blank" rel="noopener">Watch the wing collar grow ↗</a></p></div>
+</aside>
+</main>
+<dialog id="tipDialog" aria-labelledby="tipTitle">
+<div class="row"><h2 id="tipTitle">Blade tip at mid-chord</h2>
+<div class="tabs"><button data-tip="rotor">Rotor 01</button><button data-tip="stator">OGV 01</button></div>
+<button class="icon" id="tipClose" aria-label="Close tip section"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<svg id="tipPlot" viewBox="0 0 720 344" role="img" aria-label="Mid-chord section with matching blade and tip block grid nodes"></svg>
+<div class="row"><label for="tipLayer">Grid plane</label><input type="range" id="tipLayer" min="0" step="1" value="6"><output id="tipIndex" for="tipLayer"></output></div>
+<p id="tipNote"></p>
+<details id="wallCheck">
+<summary>Estimate wall y+ <span>· optional</span></summary>
+<select id="wallMode" aria-label="Grid for wall estimate"><option value="preview">Displayed mesh</option><option value="sizing">Refined mesh · XH1 sizing</option></select>
+<p id="wallModel"></p>
+<p>Each d is the largest wall-normal distance to a first-cell centre in the full zone before trimming. Enter local values to estimate y+ ≈ d uτ / ν.</p>
+<div id="wallGrid">
+<div id="wallInputs">
+<label>Kinematic viscosity<br>ν (m²/s)<input id="wallNu" type="number" min="0" step="any" autocomplete="off"></label>
+<label>Friction velocity<br>uτ (m/s)<input id="wallUtau" type="number" min="0" step="any" autocomplete="off"></label>
+</div>
+<table aria-label="First-cell distances and local y+ estimates">
+<thead><tr><th scope="col">Zone</th><th scope="col">Max d (µm)</th><th scope="col">Est. max y+</th></tr></thead>
+<tbody id="wallRows"></tbody>
+</table>
+</div>
+<output id="wallTarget" for="wallNu wallUtau"></output>
+<p>Verify y+ on the exposed wall with a viscous flow solution.</p>
+</details>
+</dialog>
+<script id="source" type="application/octet-stream">__SCRIPT__</script>
+<script id="mesh" type="application/json">__DATA__</script>
+<script>__APP__</script>
+</body></html>

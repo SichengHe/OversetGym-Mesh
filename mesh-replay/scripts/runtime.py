@@ -48,7 +48,7 @@ def extrude(surface, delta, p, directory, label, edge, distance):
     return march([surface], p, directory, label, distance, edge)[0]
 
 
-def march(patches, p, directory, label, distance, edge=None):
+def march(patches, p, directory, label, distance, edge=None, **overrides):
     # The marching output is a reference template. The assembled frames are Plot3D.
     import pyhyp
     from cgnsutilities.cgnsutilities import readGrid
@@ -56,10 +56,12 @@ def march(patches, p, directory, label, distance, edge=None):
                 s0=p.get("first_spacing", distance / (4 * p["layers"])),
                 outerFaceBC="overset" if p["overset"] else "farfield",
                 autoConnect=False, unattachedEdgesAreSymmetry=False, families=label)
-    if label == "blade" and p["case"] == "jetfoil":
+    if ((label == "blade" and p["case"] == "jetfoil") or
+            (p["case"] == "installed" and label in ("blade", "cowl", "wing"))):
         opts.update(volSmoothIter=0, epsE=0.1)
     if edge:
         opts["BC"] = {1: {"jLow": edge, "jHigh": edge}}
+    opts.update(overrides)
     hyp = pyhyp.pyHyp(options=opts)
     hyp.run()
     path = directory / (label + ".cgns")
@@ -71,12 +73,18 @@ def march(patches, p, directory, label, distance, edge=None):
     return coords
 
 
-def cgns_digest(path):
+def cgns_digest(path, inspect=None):
     # CGNS/HDF5 container metadata can change even when the coordinates are identical.
     from cgnsutilities.cgnsutilities import readGrid
     grid = readGrid(str(path))
     if cylinder_euler():
         cylinder_boundaries(grid)
+    elif SETTINGS["case"] == "gust":
+        wing_boundaries(grid)
+    elif SETTINGS["case"] == "installed":
+        installed_interfaces(grid)
+    if inspect is not None:
+        inspect({b.name: b.coords for b in grid.blocks})
     return coordinate_digest((b.name, b.coords) for b in grid.blocks)
 
 
@@ -120,6 +128,8 @@ def cgns_tags(path, members, write=False):
                 raise ValueError("CGNS units differ from the script")
         if cylinder_euler():
             cylinder_families(lib, call, ct, f, write)
+        elif SETTINGS["case"] == "gust":
+            wing_families(lib, call, ct, f, write, root)
         for name, group in members.items():
             call(lib.cg_gopath, f, root + b"/" + name.encode())
             family = ("motion_"+group).encode()
@@ -152,17 +162,21 @@ def cylinder_euler():
     return SETTINGS["backend"] == "mach" and SETTINGS["case"] == "cylinder" and not SETTINGS["overset"]
 
 
-def write_cgns(path, members, arrays):
+def write_cgns(path, members, arrays, inspect=None):
     from cgnsutilities.cgnsutilities import Block, Grid
     grid = Grid()
     for name, x in zip(members, arrays):
         grid.addBlock(Block(name, np.asarray(x.shape[:3], dtype=np.int32), x))
     if cylinder_euler():
         cylinder_boundaries(grid, assign=True)
+    elif SETTINGS["case"] == "gust":
+        wing_boundaries(grid, assign=True)
+    elif SETTINGS["case"] == "installed":
+        installed_interfaces(grid, assign=True)
     grid.writeToCGNS(str(path))
     cgns_tags(path, members, write=True)
     cgns_tags(path, members)
-    digest = cgns_digest(path)
+    digest = cgns_digest(path, inspect)
     if digest != coordinate_digest(zip(members, arrays)):
         raise ValueError("CGNS readback differs from source mesh")
     return digest
@@ -172,6 +186,18 @@ def write_cgns(path, members, arrays):
 
 
 # CASE FUNCTIONS
+
+
+def normal_distance(x):
+    """Local wall-normal projection from quad centre to eight-corner cell centre."""
+    a = x[:, :, 0]
+    n = np.cross(a[1:, 1:]-a[:-1, :-1], a[:-1, 1:]-a[1:, :-1])
+    length = np.linalg.norm(n, axis=-1)
+    if np.any(length <= 0.):
+        raise ValueError("Degenerate first wall face")
+    edge = x[:, :, 1]-a
+    step = (edge[1:, 1:]+edge[:-1, :-1]+edge[1:, :-1]+edge[:-1, 1:])/8.
+    return np.abs(np.einsum("...i,...i->...", step, n))/length
 
 
 def wall_metrics(x):
@@ -193,13 +219,24 @@ def wall_metrics(x):
         return np.moveaxis(t, 0, axis)
 
     normal = np.cross(tangent(0), tangent(1))
+    # At a sharp patch corner, two extrapolated tangents can exchange order
+    # even if neither flips. Orient against the incident face, independently
+    # of the k edge so a genuinely inward march is still reported as such.
+    for i, di in ((0, 1), (-1, -1)):
+        for j, dj in ((0, 1), (-1, -1)):
+            pt = wall[i, j]
+            face = np.cross(di*(wall[i+di, j]-pt), dj*(wall[i, j+dj]-pt))
+            if np.dot(normal[i, j], face) <= 0:
+                normal[i, j] = face
     if np.any(np.linalg.norm(normal, axis=-1) == 0):
         raise ValueError("Degenerate surface normal on k=0")
     edge = x[:, :, 1] - wall
     length = np.linalg.norm(edge, axis=-1)
     cross = np.linalg.norm(np.cross(normal, edge), axis=-1)
     dot = np.einsum("...i,...i->...", normal, edge)
-    return dict(first_layer_min_m=float(length.min()), first_layer_max_m=float(length.max()),
+    d = normal_distance(x)
+    return dict(first_cell_normal_min_m=float(d.min()), first_cell_normal_max_m=float(d.max()),
+                first_layer_min_m=float(length.min()), first_layer_max_m=float(length.max()),
                 max_wall_angle_deg=float(np.degrees(np.arctan2(cross, dot)).max()))
 
 
@@ -258,8 +295,12 @@ def min_quality(x):
         return 0.
 
 
-def has_wall(name):
+def has_wall(name, case=None):
     # Only the extruded body grids have a known k=0 wall convention.
+    if case == "gust":
+        return name.startswith("wing_")
+    if case == "installed":
+        return name not in {"background", "core", "passage"}
     prefix, _, number = name.rpartition("_")
     return name == "cylinder" or (prefix in {"wing", "rotor", "stator", "zone"} and number.isdigit())
 
@@ -310,6 +351,14 @@ def generate(p, work):
                 notes=NOTES)
     if p["case"] == "surface":
         info["input_sha256"] = sha(HOME / "surface.xyz")
+    if p["case"] == "installed" and p["check_junctions"]:
+        from importlib.metadata import version
+        try:
+            import manifold3d
+        except ImportError as exc:
+            raise ImportError("Installed fan junction checks need manifold3d. Run "
+                              "python -m pip install manifold3d==4.0.0 in the MACH environment.") from exc
+        info["manifold3d"] = version("manifold3d")
     if p["backend"] in ("pyhyp", "mach"):
         import pyhyp
         import cgnsutilities
@@ -328,6 +377,13 @@ def generate(p, work):
         names.add(name)
         ref.setflags(write=False)
         info["blocks"].append(dict(name=name, group=group, shape=list(ref.shape[:3])))
+    if p["case"] == "installed":
+        component_parents(p, info["blocks"])
+        finish_reuse(info, blocks, work)
+    if p["case"] in ("installed", "gust"):
+        info["yplus_design"] = yplus_design(p)
+    if p["case"] == "gust":
+        info["wing_mesh"] = wing_profile(p)
     warp = prepare_mach(p, blocks, work, info) if p["backend"] == "mach" else None
     phases = [p["phase"]] if p["frames"] == 1 else np.linspace(0, 1, p["frames"]).tolist()
     for i, phase in enumerate(phases):
@@ -340,7 +396,7 @@ def generate(p, work):
             try:
                 with np.errstate(over="raise", invalid="raise", divide="raise"):
                     ring = p["backend"] == "mach" and name in {"hub", "duct", "rotor_drum", "stator_drum"}
-                    metrics = quality_metrics(x, wall=ring or has_wall(name))
+                    metrics = quality_metrics(x, wall=ring or has_wall(name, p["case"]))
             except (ValueError, FloatingPointError) as exc:
                 raise ValueError(f"Frame {i}, {name} at phase {phase:g}, {exc}") from exc
             q = metrics["min_scaled_jacobian"]
@@ -356,10 +412,29 @@ def generate(p, work):
         frame = info["snapshots"][-1]
         if p["case"] == "gust":
             frame["time_seconds"] = phase * (p["gust_length"] + (p["wings"]-1)*p["spacing"]) / p["speed"]
+            if p["backend"] == "numpy":
+                frame["wall_topology"] = wing_topology(p, {b[0]: x for b, x in zip(blocks, arrays)})
         if p["backend"] in ("pyhyp", "mach"):
             cgns = path.with_suffix(".cgns")
             frame["cgns"] = cgns.name
-            frame["cgns_coordinates_sha256"] = write_cgns(cgns, {b[0]: b[1] for b in blocks}, arrays)
+            inspect = None
+            if p["case"] == "gust":
+                def inspect(zones):
+                    frame["wall_topology"] = wing_topology(p, zones)
+                    if p["equations"] == "rans":
+                        frame["wall_resolution"] = wall_distance_summary(p, zones)
+            elif p["case"] == "surface" and p["closed"]:
+                def inspect(zones):
+                    frame["wall_topology"] = surface_topology([x[:, :, 0] for x in zones.values()])
+            elif p["case"] == "installed":
+                def inspect(zones):
+                    shells = installed_shells(p, zones)
+                    frame["wall_topology"] = wall_topology(p, zones, shells)
+                    if p["check_junctions"]:
+                        frame["junctions"] = audit_frame(p, shells, zones, cgns, frame)
+                    else:
+                        frame["wall_resolution"] = wall_distance_summary(p, zones)
+            frame["cgns_coordinates_sha256"] = write_cgns(cgns, {b[0]: b[1] for b in blocks}, arrays, inspect)
     if warp is not None:
         (work / "idwarp_reference.cgns").unlink()
     (work / "manifest.json").write_text(json.dumps(info, indent=2, allow_nan=False) + "\n")
@@ -370,6 +445,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=HOME / "run")
     ap.add_argument("--check", action="store_true", help="Regenerate and compare to an existing run")
+    if SETTINGS["case"] == "installed":
+        add_reuse_options(ap)
     if cylinder_euler():
         ap.add_argument("--simulate", action="store_true", help="Check one saved cylinder and run steady Euler with ADflow")
         ap.add_argument("--flow-out", type=Path, default=HOME / "flow", help="New solver output directory")
@@ -395,6 +472,8 @@ def main():
         work.mkdir()
         prev = Path.cwd()
         try:
+            if SETTINGS["case"] == "installed":
+                prepare_reuse(args, work)
             os.chdir(work)
             info = generate(SETTINGS, work)
         except (ImportError, ValueError, FileNotFoundError) as exc:
@@ -412,12 +491,42 @@ def main():
                     cgns_tags(grid, {b["name"]: b["group"] for b in info["blocks"]})
                     if cgns_digest(grid) != frame["cgns_coordinates_sha256"]:
                         ap.error("CGNS coordinates changed: " + frame["cgns"])
+                if "junctions" in frame:
+                    try:
+                        verify_junction_files(out, frame["junctions"])
+                    except ValueError as exc:
+                        ap.error(str(exc))
             print("PASS  Manifest and all mesh fingerprints match")
         else:
             work.rename(out)
             print("Saved", out)
         print(len(info["blocks"]), "blocks |", len(info["snapshots"]), "frames")
         print_quality(info["snapshots"])
+        if "wall_resolution" in info["snapshots"][0]:
+            worst = max((s["wall_resolution"] for s in info["snapshots"]), key=lambda r: r["overall"]["max_m"])
+            print("Largest projected first-cell distance (µm):", round(1.e6*worst["overall"]["max_m"],3), worst["worst"])
+            if info["yplus_design"]:
+                print(info["yplus_design"]["model"])
+                print("Estimated peak y+:", round(worst["overall"]["estimated_max"], 4),
+                      "target:", info["yplus_design"]["target"], "exceeds target" if worst["overall"]["above_target"] else "within estimate")
+            print("Actual y+ requires active wall faces and a converged viscous solution.")
+        if SETTINGS["case"] == "gust":
+            topo = info["snapshots"][0]["wall_topology"]
+            print(topo["closed_tips"], "closed wing tips per frame | all layers matched | 0 open edges")
+        if SETTINGS["case"] == "installed":
+            topo = info["snapshots"][0]["wall_topology"]
+            print(topo["closed_shells"], "closed shells per CGNS frame | 0 open or nonmanifold edges")
+            print("Exact tip edge matches per frame:", topo["exact_tip_edges"])
+            print(topo["conforming_end_caps"], "conforming end caps per frame, all layers matched")
+            if SETTINGS["check_junctions"]:
+                audits = [s["junctions"] for s in info["snapshots"]]
+                print("Trimmed wall |", audits[0]["through_passages"], "OGV passages | minimum rotor gap (mm):",
+                      round(1.e3*min(a["min_rotor_gap_m"] for a in audits), 5))
+                print("Outer-layer centres without a full Cartesian stencil by frame:",
+                      [a["cartesian_probe"]["no_complete_cartesian_stencil"] for a in audits])
+                print("Preliminary stencil screen only. Solver orphan count unknown.")
+            else:
+                print("Junction checks disabled. Overlapping bodies have not been trimmed.")
         print(NOTES)
         if SETTINGS["overset"]:
             print("Overlap placement only. Hole cutting and donor connectivity still required.")

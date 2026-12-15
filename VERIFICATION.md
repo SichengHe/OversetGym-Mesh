@@ -8,10 +8,18 @@ These results use pyHyp 2.6.3, cgnsutilities 2.9.0, IDWarp 2.6.4 for the elastic
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Cylinder, Euler boundaries | 1 | 1 | 0.9992 | 8.3 | <0.01° | 1.108 |
 | Cylinder with background | 2 | 1 | 0.9992 | 38.5 | <0.01° | 1.110 |
-| Tandem wings, IDWarp | 3 | 5 | 0.3739 | 31.4 | 34.90° | 1.512 |
-| JetFoil, marched blades, hub, drums and duct | 78 | 5 | 0.6852 | 553.7 | 22.71° | 1.838 |
+| Tandem wings with closed tips, IDWarp | 7 | 5 | 0.1426 | 34.1 | 66.06° | 1.551 |
+| JetFoil, isolated layout with open blade ends | 78 | 5 | 0.6852 | 553.7 | 22.71° | 1.838 |
 
-The five wing samples cover phases 0, 0.25, 0.5, 0.75 and 1. A separate peak-deflection test at phase 0.3 gave a minimum scaled Jacobian of 0.3641. This illustrates why the minimum over saved frames can miss the worst instant. The tests compare prescribed wall coordinates with IDWarp output, check that interior motion differs from the analytic preview and verify repeatability after changing phase. An imported 49 × 33 Plot3D wing surface also passed a three-frame replay with bending and twist.
+The five wing samples cover phases 0, 0.25, 0.5, 0.75 and 1. A denser sweep of the 39,232-cell grid passed independent replay and `cgnscheck` at all 41 phases. The five shared coordinate fingerprints matched exactly. The denser sweep caught a minimum scaled Jacobian of 0.1425 on the second wing tip near phases 0.3 and 0.7 and a maximum first-layer angle of 66.89°. The tests compare prescribed wall coordinates with IDWarp output, check that interior motion differs from the analytic preview and verify repeatability after changing phase. An imported 49 × 33 Plot3D wing surface also passed a three-frame replay with bending and twist.
+
+In each wing frame, all four domed tips matched the skin through all nine k-planes. Each wall formed one outward shell with zero open or nonmanifold edges. CGNS readback checked all cap and contour connections, including their directions. Tests disconnect a cap away from the wall and corrupt a stored connection. Both defects stop verification. The [installed fan checks](examples/installed/README.md) cover a separate 270-block assembly.
+
+A single RANS wing at maximum deflection (`--set wings=1 --set phase=0.5 --equations rans --first-spacing 2e-5`) passed replay and `cgnscheck`. Its 38 planes and six cells across each tip gave a minimum scaled corner Jacobian of 0.08749. First edges measured 10.93–20.52 µm, maximum wall-normal deviation reached 65.76° and maximum local layer ratio reached 1.367. The 20 µm input and 1.2 nominal growth describe the march. The swept rim still needs work for a viscous calculation. No flow or wall y+ was computed.
+
+Changing only the tail length from 1.74 R to 1.81 R reused 20 of 22 pyHyp marches. A comparison of CGNS coordinates confirmed bitwise identity in all 264 unchanged blocks. This saves local marching work. Regenerating motion, masks, junction audits and files still takes time.
+
+The [installed rotor comparison](examples/installed/README.md#compare-the-two-rotors) changes one pyHyp template. In both the five-frame preview and the one-frame near-wall design, 135 blade and cap blocks changed. The other 135 were bitwise identical by CGNS zone name. Both variants and their sizing runs passed independent replay and `cgnscheck` across 12 files. The tests include a blade rotated out of position without changing its stagger. This must fail the adjacent pitch check.
 
 The CLI identifies the worst frame and block per metric. Each entry under `snapshots[i].quality[block]` in `run/manifest.json` records the following measurements.
 
@@ -30,7 +38,39 @@ The single-grid cylinder has two matching seam connections and four physical bou
 
 Use a fresh output directory when regenerating a reference set.
 
+## JetFoil CAD to mesh
+
+The [19-second film](./media/jetfoil-cad-to-mesh.mp4?raw=true) opens with [Figure 2A from US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). The orthographic line drawing comes from the [rounded fan](examples/installed/streamlined/replay.py). The renderer locates visible contours using surface normals. It then shades the same geometry and reveals the structured edges in grid order. The rounded centrebody is an assumption. The reference drawing supplies the arrangement of parts.
+
+The script verifies the replay fingerprint and reads the wall planes from the packaged viewer. The exploded offsets, section plane and grid reveal are presentation choices. The rotor follows a prescribed turn in eight seconds. The 535,920 cells include the three background grids, hidden in the cutaway. The original overlapping blocks still need donor connectivity for CFD.
+
+To rebuild from the checked-in viewer with Node.js 22, Chrome and FFmpeg, run the commands below from the repository root. Pick a fresh output path.
+
+~~~sh
+npm --prefix tools/tandem_web ci
+FAN_MP4="$PWD/jetfoil-preview.mp4" npm --prefix tools/tandem_web run fan-film
+npm --prefix tools/tandem_web run fan-film -- --stills "$PWD/jetfoil-stills"
+ffmpeg -n -i jetfoil-preview.mp4 -vf 'fps=10,scale=800:450:flags=lanczos' -c:v libwebp_anim -lossless 0 -q:v 78 -compression_level 4 -loop 0 -an jetfoil-preview.webp
+~~~
+
+## Airfoil collar video
+
+[Airfoil collar mesh](./media/airfoil-collar.mp4?raw=true) shows the first wing in the MACH gust case at phase zero. The renderer checks the Plot3D hash, the periodic section seam, the dimensions and the recorded minimum scaled corner Jacobian. It reads all nine k-planes from `wing_1` and both tip blocks, and verifies the two cap perimeters at every plane. Every completed layer uses the original nodes. Between planes, only the advancing front is interpolated. The camera cuts the wing at midspan, then repeats the march on a spanwise segment. The 19-second timeline illustrates grid construction and carries no physical time.
+
+With a MACH environment, Node.js 22, Chrome and FFmpeg, run the following from the repository root. Choose a fresh output folder for the grid.
+
+~~~sh
+./mesh gust --backend mach --frames 5 --out collar-source
+./mesh replay --backend mach collar-source/replay.py --check
+(cd tools/tandem_web && npm ci)
+COLLAR_RUN="$PWD/collar-source/run" npm --prefix tools/tandem_web run collar
+~~~
+
+The default input is `verified/mach/gust/run`. Set `COLLAR_MP4` to an absolute path to keep the bundled video unchanged. The annotation measures the Euclidean k-edge length at zero-based indices i = 12 and j = 16, from 1.98 mm in the first layer to 21.25 mm in the last.
+
 ## Earlier NumPy and pyHyp references with analytic motion
+
+The archived three-block wing data and the corresponding flight renders predate the closed tips. Use the seven-block MACH example above for current wing checks.
 
 The local run used Python 3.11.15, NumPy 2.4.3, patched pyHyp 2.6.3 and cgnsutilities 2.9.0 on Apple Silicon for the marching backend. The NumPy runs used a separate Python environment. Each row was built and regenerated from the saved script with each backend. All eight checks matched their own baselines.
 

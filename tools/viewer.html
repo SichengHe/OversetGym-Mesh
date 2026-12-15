@@ -90,7 +90,7 @@ function refresh(){
  $('facts').innerHTML='<span>'+D.count+' block'+(D.count>1?'s':'')+'</span><span>'+D.cells.toLocaleString('en-US')+' cells</span>'
  $('hint').textContent=cyl?'Includes the selected topology and a replay check.':'One snapshot. Set frames to 21 for a sequence.'
  $('how').textContent='Save replay.py in an empty folder. The first run writes the mesh and manifest. The check rebuilds both and compares the results.'
- $('limit').textContent=(meta.overset?'Overlap only. Hole cutting and donor search are pending. ':(cyl&&mode==='mach'?'Euler wall, farfield and span symmetry. ':'Open span ends. '))+(jet?'Blade ends are open.':cyl?'':'Wing tips are open.')
+ $('limit').textContent=(meta.overset?'Overlap only. Hole cutting and donor search are pending. ':(cyl&&mode==='mach'?'Euler wall, farfield and span symmetry. ':'Open span ends. '))+(jet?'Blade ends are open.':cyl?'':'Closed wing tips · Rounded trailing edge')
  $('cmd').textContent=(mode==='numpy'?'python3 -m venv .venv\n. .venv/bin/activate\npython -m pip install numpy\n':'# In a MACH-Aero environment\n')+'python3 replay.py\npython3 replay.py --check'+(cyl&&!flag&&mode==='mach'?'\n# Optional steady Euler simulation\npython3 replay.py --simulate':'')
  $('note').textContent=cyl?(flag?'Overlapping O-grid and Cartesian background':'Single body-fitted O-grid'):(jet?'Drag to orbit · 1 revolution':'Drag to orbit · 1−cos gust moving downstream')
  $('legend').innerHTML=(cyl?[[blue,'O-grid'],...(flag?[['#7891a6','Background']]:[])]:jet?[[orange,'Rotor'],[blue,'Stator'],[green,'Hub']]:[[blue,'Leader'],[orange,'Follower'],[green,'Gust']]).map(([color,text])=>'<span class="chip" style="--c:'+color+'">'+text+'</span>').join('')
@@ -169,14 +169,17 @@ function gust(){
      return P(x+a[0],a[1],a[2])
    }))
    const body=grid(0),shell=grid(1)
-   wire(shell,col+'4a',.62,2);skin(body,col,.66);shells.push([body,shell,col])
+   wire(shell,col+'4a',.62,2)
+   skin(body,col,.55)
+   for(const k of [2,3])skin(grid(k),col,.55)
+   shells.push([body,shell,col])
  }
  paint()
  for(const [body,shell,col] of shells){
-   for(const i of [0,12])line(shell[i],col+'9a',.93)
-   for(const j of [0,16]){
+   for(const i of [0,(shell.length-1)/2])line(shell[i],col+'9a',.93)
+   for(const j of [0,shell[0].length-1]){
      line(shell.map(r=>r[j]),col+'ad',.89)
-     for(let i=0;i<24;i+=2)line([shell[i][j],body[i][j]],col+'61',.74)
+     for(let i=0;i<shell.length-1;i+=4)line([shell[i][j],body[i][j]],col+'61',.74)
    }
  }
 }
