@@ -14,7 +14,7 @@ Use `python3 tools/check_media.py --staged` to measure the source ZIP from the G
 
 [Explore the wall fields](https://xd2lab.github.io/oversetgym/#solution) from Dewang Sahay’s *JetFoil patent fan in a hover crosswind*, 04F results package, 15 November 2026. This ADflow test case uses unsteady RANS with Spalart–Allmaras, a 12.4 m/s crosswind and a rotor speed of 10,478 rpm. No experimental validation is available for this fan.
 
-The [interactive viewer](https://xd2lab.github.io/oversetgym/#solution) plays the pressure coefficient at recorded steps 489–504 (absolute steps 609–624, segment 09, steps 9–24). The first and last samples span 15 intervals of 7.953 µs, or 119.3 µs. The rotor moves from 235.5° to 228° about +y. Select wall pressure or skin friction to return to the first frame.
+The [interactive viewer](https://xd2lab.github.io/oversetgym/#solution) loops through pressure coefficient samples at recorded steps 489–504 (absolute steps 609–624, segment 09, steps 9–24). The first and last samples span 15 intervals of 7.953 µs, or 119.3 µs. The rotor moves from 235.5° to 228° about +y. Orbit and zoom during playback. Clicking a cell pauses the loop and displays its value. Drag the slider to inspect an individual step. Select wall pressure or skin friction to return to the first frame.
 
 ### Data selection and checks
 
@@ -24,7 +24,7 @@ The [interactive viewer](https://xd2lab.github.io/oversetgym/#solution) plays th
 - At step 489, 570,253 of 627,220 cells across 2,771 wall patches have `Iblank` equal to 1 or −1. This active set changes as the rotor turns. Each frame removes both triangles of each inactive face from drawing and picking. The probe indexes the original cell. No value is interpolated across a blanked region.
 - The exporter computes pressure relative to the freestream as `(Pressure − 1) × 101.325` kPa, reads `CoefPressure` directly and takes the Euclidean norm of the three `SkinFriction` components. It checks the pressure against the supplied coefficient and freestream Mach number.
 - The browser reads the [base fields](https://xd2lab.github.io/oversetgym/wall-0489.bin) and [junction surfaces and fields](https://xd2lab.github.io/oversetgym/wall-0489-joins.bin) in structured face order. Together they take 3.34 MB. Quantization increments are 1 Pa, 0.02 in Cp and 1/30,000 in |Cf|. Colour limits of ±12 kPa, ±120 and 0–1 apply to the display only. Click a coloured face to read its stored value.
-- The [sequence exporter](tools/jetfoil_04f_passage.py) checks the time, freestream and coordinates at each step and verifies a digest of all quantized values and masks. The 3.94 MB [Cp sequence](https://xd2lab.github.io/oversetgym/cp-0489-0504.bin) encodes the difference from the previous frame in 16-bit integers with a reserved blank value. Forward and reverse playback reconstruct the same arrays. The viewer only loads the sequence on demand.
+- The [sequence exporter](tools/jetfoil_04f_passage.py) checks the time, freestream and coordinates at each step and verifies a digest of all quantized values and masks. The 3.94 MB [Cp sequence](https://xd2lab.github.io/oversetgym/cp-0489-0504.bin) encodes the difference from the previous frame in 16-bit integers with a reserved blank value. Forward and reverse playback reconstruct the same arrays. The viewer loads the sequence when playback starts or the slider moves. Playback starts automatically unless the browser requests reduced motion or data saving.
 
 ### Rebuild the web view
 
@@ -45,16 +45,6 @@ Open [the local viewer](http://127.0.0.1:8000/jetfoil.html?mode=solution&field=c
 python3 tools/jetfoil_04f_surface.py ta_LT_nac_rec09_000_surf_Timestep0009.cgns \
   --out verified/web/wall-0489.bin --joins verified/web/wall-0489-joins.bin
 python3 tools/jetfoil_04f_passage.py . --out verified/web/cp-0489-0504.bin
-```
-
-### Pressure coefficient video
-
-The [16-second film](https://xd2lab.github.io/oversetgym/#video) records the interactive solution viewer at 24 fps. It orbits the cutaway, advances through the 16 solver frames with the time slider, probes blade faces and displays mesh edges. The camera can move while a solver frame is paused. The playback uses the recorded data without synthesizing intermediate flow fields.
-
-With the three data files and viewer above, Chrome and FFmpeg installed, run the [recording script](tools/tandem_web/cp_movie.js) from the project root.
-
-```sh
-node tools/tandem_web/cp_movie.js verified/web verified/cp-film
 ```
 
 ## JetFoil 04F viewer tour

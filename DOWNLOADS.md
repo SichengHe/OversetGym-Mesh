@@ -2,7 +2,7 @@
 
 The [project ZIP](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) contains the code, recipes, compact previews and interactive 04F viewer. The [assets-v1 release](https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1) holds the large files. Browser downloads are public.
 
-The [lab viewer](https://xd2lab.github.io/oversetgym/) runs without a local install. Opening [Wall fields](https://xd2lab.github.io/oversetgym/#solution) loads 3.34 MB for step 489. Playing or scrubbing the pressure coefficient sequence loads a further 3.94 MB for steps 490–504. The [16-second viewer recording](https://xd2lab.github.io/oversetgym/jetfoil-cp.mp4) downloads separately. The offline viewer and grid ZIP contain geometry only.
+The [interactive pressure coefficient viewer](https://xd2lab.github.io/oversetgym/#solution) loads 3.34 MB of wall data for step 489. Playback loads another 3.94 MB for steps 490–504 and loops through all 16 samples automatically. Browsers that request reduced motion or data saving start paused. Press **Play** or move the slider to load the sequence. The [mesh view](https://xd2lab.github.io/oversetgym/#jetfoil) skips both downloads. The offline viewer and grid ZIP contain geometry only.
 
 ## Get a grid without installing a solver
 

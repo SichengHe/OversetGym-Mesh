@@ -8,7 +8,7 @@
 
 Extract the ZIP and open `JetFoil-04F.html` in a browser. In a local checkout, open `examples/installed/interactive.html`. The 325 mm cruise wing cell contains a 250 mm fan with 45 rotor blades and 28 vanes. The supplied CAD uses millimetres. The CFD mesh uses metres and adds two 37.5 mm solid end plates absent from the CAD. The offline viewer shows selected surface grids and sections from 122 near-body zones. It hides the plates in the initial view and omits the 135 background blocks. Turn the rotor or inspect a blade section without loading the full volume.
 
-[Play the wall solution in 3D](https://xd2lab.github.io/oversetgym/#solution) or [watch the viewer tour](https://xd2lab.github.io/oversetgym/#video). Select **Pressure coefficient**, drag the time slider and click a coloured face to probe the result. See the [reproduction notes](../../VERIFICATION.md#jetfoil-04f-wall-fields) for the 16 recorded steps, units and masking.
+[Explore the pressure coefficient in 3D](https://xd2lab.github.io/oversetgym/#solution) or [inspect the mesh](https://xd2lab.github.io/oversetgym/#jetfoil). The solution viewer loops through steps 489–504. Drag to orbit, click a face to pause and probe, or scrub through the individual steps. The [reproduction notes](../../VERIFICATION.md#jetfoil-04f-wall-fields) describe the units, masking and data checks.
 
 ## Download just the grid
 

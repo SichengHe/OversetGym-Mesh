@@ -106,7 +106,8 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
   nav.appendChild(controls)
   document.querySelector('footer').textContent='Drag to orbit · Scroll or pinch to zoom · Select a view to reset'
   $('source').innerHTML='Grid by Dewang Sahay · XD² Lab<br>Sampled surfaces before hole cutting.'
-  if(new URL(location.href).searchParams.get('mode')!=='solution')return
+  const params=new URL(location.href).searchParams
+  if(params.get('mode')!=='solution')return
   document.body.classList.add('solution')
   play(false)
   setAngle(-124.5) // 235.5° about +y, rec09 step 9.
@@ -125,7 +126,7 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
     '<p id="snapshot">Step 489 of 504 · 235.5° about +y</p>'
   aside.prepend(bar)
   $('section').textContent='Blades'
-  document.querySelector('footer').textContent='Click a coloured face to read its value · Drag to orbit · Scroll to zoom'
+  document.querySelector('footer').textContent='Click a face to pause and probe · Drag to orbit · Scroll to zoom'
   $('source').innerHTML='Dewang Sahay · 04F / XV1<br>ADflow · rec09 · step 9'
   const sheets=[]
   let sample
@@ -157,6 +158,8 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
   }
   const picker=$('field')
   let picked=null
+  const palettes={pressure:palette(diverge),cf:palette(sequential)}
+  palettes.cp=palettes.pressure
   function label() {
     const def=fields[picker.value]
     const unit=def.unit?' '+def.unit:''
@@ -170,7 +173,7 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
       (Number.isFinite(v)?def.name+' = '+v.toFixed(def.precision)+unit:'No active cell')
   }
   function paint(){
-    const key=picker.value,def=fields[key],lut=palette(def.colors)
+    const key=picker.value,def=fields[key],lut=palettes[key]
     const unit=def.unit?' '+def.unit:''
     $('ramp').style.background='linear-gradient(to right,'+def.colors.join(',')+')'
     $('ticks').innerHTML='<span>'+(def.lo<0?'≤ ':'')+def.lo+'</span><span>'+((def.hi+def.lo)/2)+
@@ -202,10 +205,16 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
   }
   const ray=new T.Raycaster()
   let down=null
-  canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
+  canvas.addEventListener('pointerdown',e=>{
+    down=e.isPrimary && e.button===0 ? [e.clientX,e.clientY] : null
+  })
+  const dragged=e=>down && Math.hypot(e.clientX-down[0],e.clientY-down[1])>5
+  canvas.addEventListener('pointermove',e=>{if(dragged(e))down=null})
+  canvas.addEventListener('pointercancel',()=>{down=null})
   canvas.addEventListener('pointerup',e=>{
-    if(!down || Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return
+    const click=down && !dragged(e)
     down=null
+    if(!click)return
     const rect=canvas.getBoundingClientRect()
     ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera)
     const hits=ray.intersectObjects(sheets.filter(s=>s.mesh.visible).map(s=>s.mesh),false)
@@ -213,18 +222,30 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
     for(const hit of hits) {
       const s=hit.object.userData.sheet
       if(s.clippable && $('cut').checked && hit.point.x<0)continue
+      stop()
       picked=[s,s.start+s.cells[Math.floor(hit.faceIndex/2)]]
       break
     }
     label()
   })
   const original=sample, slider=$('cp-step'), action=$('cp-play')
-  let series=null, pending=null, timer=0, current=489
+  let series=null, loading=null, pending=null, timer=0, current=489
+  let running=false, inView=true
+  function schedule(){
+    clearTimeout(timer)
+    if(!running || document.hidden || !inView)return
+    timer=setTimeout(()=>{
+      // Replay only the sampled interval. Never extrapolate beyond step 504.
+      stepTo(current===504?489:current+1)
+      schedule()
+    },160)
+  }
   function stop(){
     clearTimeout(timer)
     timer=0
+    pending=null
+    running=false
     action.textContent='Play'
-    action.disabled=false
   }
   function stepTo(step){
     const cp=picker.value==='cp'
@@ -246,7 +267,8 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
       document.body.dataset.activeFaces=String(active)
       current=step
     }
-    $('snapshot').textContent='Step '+step+' of 504 · '+(235.5-.5*(step-489)).toFixed(1)+'° about +y'
+    $('snapshot').textContent=(cp?'Loop 489–504 · Step ':'Step ')+step+' · '+(235.5-.5*(step-489)).toFixed(1)+'°'
+    slider.setAttribute('aria-valuetext','Step '+step+' of 504')
     $('source').innerHTML='Dewang Sahay · 04F / XV1<br>ADflow · rec09 · step '+(step-480)
     if(series)$('cp-info').textContent=((step-489)*7.952980333).toFixed(1)+' µs from step 489'
     document.body.dataset.step=String(step)
@@ -258,48 +280,54 @@ export async function wallField({faces,camera,canvas,play,setAngle,update,addFac
     pending=request
     if(!series){
       $('cp-info').textContent='Loading 16 steps…'
-      action.disabled=slider.disabled=true
+      action.textContent=run?'Pause':'Play'
       try{
-        const raw=await read('cp-0489-0504.bin')
-        series=cpSeries(raw,original)
+        loading ??= read('cp-0489-0504.bin').then(raw=>cpSeries(raw,original))
+        series=await loading
         document.body.dataset.series='ready'
       }catch(err){
+        loading=null
+        stop()
         console.error(err)
         $('cp-info').textContent='Could not load steps. Retry.'
         slider.value=current
         return
-      }finally{
-        action.disabled=slider.disabled=false
       }
+      if(pending===null)$('cp-info').textContent='16 recorded steps'
     }
     if(request!==pending || picker.value!=='cp')return
+    pending=null
     stepTo(step)
     if(run){
+      picked=null
+      label()
+      running=true
       action.textContent='Pause'
-      const advance=()=>{
-        if(current>=504 || document.hidden){stop();return}
-        stepTo(current+1)
-        timer=setTimeout(advance,160)
-      }
-      timer=setTimeout(advance,160)
+      schedule()
     }
   }
-  action.onclick=()=>timer?stop():requestStep(current===504?489:current,true)
+  action.onclick=()=>running || pending ? stop() : requestStep(current===504?489:current,true)
   slider.oninput=()=>requestStep(Number(slider.value),false)
   picker.disabled=false
   picker.onchange=()=>{
     stop()
-    pending=null
     picked=null
     stepTo(489)
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+  document.addEventListener('visibilitychange',schedule)
+  new IntersectionObserver(([entry])=>{
+    inView=entry.isIntersecting
+    schedule()
+  }).observe(canvas)
   window.addEventListener('hashchange',onView)
   for(const button of nav.querySelectorAll('button:not(#options)')){
     button.addEventListener('click',()=>requestAnimationFrame(onView))
   }
-  if(new URL(location.href).searchParams.get('field')==='cp')picker.value='cp'
+  const initial=params.get('field')
+  picker.value=Object.hasOwn(fields,initial)?initial:'cp'
   stepTo(489)
   onView()
   document.body.dataset.field='ready'
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData
+  if(picker.value==='cp' && !reduced && params.get('autoplay')!=='0')requestStep(489,true)
 }
