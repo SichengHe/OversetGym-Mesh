@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#try-it">Quick start</a> ·
+  <a href="./paper/OversetGym-Mesh.pdf">Paper (PDF)</a> ·
   <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
   <a href="./media/airfoil-collar.mp4?raw=true">Airfoil collar video</a> ·
   <a href="./media/jetfoil-cad-to-mesh.mp4?raw=true">JetFoil · CAD to mesh</a> ·
@@ -153,6 +154,14 @@ Run `./mesh check-cfd flight/run` in a native MACH environment. Add `--overlap` 
 | Installed fan | Both centrebodies have closed surfaces. All 24 CGNS files lack boundary conditions, so ADflow cannot use them directly. |
 
 The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) includes a cylinder mask. Overset assembly, donor selection and flow convergence still require solver checks. No flow solution was computed for these examples.
+
+## Research note
+
+Sicheng He, [*Checking Cartesian stencil clearance on moving overset grids with OversetGym Mesh*](./paper/OversetGym-Mesh.pdf) (draft, 5 pages).
+
+Can eight trial shifts of the background grid miss a stencil that enters a wing? At sevenfold refinement, all eight shifts passed at every saved pose. For **25 of the 41 poses**, we then constructed a shift that put a cell centre inside a wing. The test covers the eight Cartesian centres around each probe, before the solver selects donors.
+
+[Reproduce the experiment](./paper/README.md) · [Read the LaTeX source](./paper/main.tex) · [Inspect the 25 shifts](./paper/analysis/constructed.csv)
 
 ## Built with MACH-Aero and PyVista
 

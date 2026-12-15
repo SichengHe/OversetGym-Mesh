@@ -1,0 +1,163 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,top=0.91in,bottom=0.89in,left=1.03in,right=1.03in,headheight=14pt,headsep=14pt,footskip=26pt]{geometry}
+\usepackage{amsmath,graphicx,booktabs,xcolor}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype,caption,fancyhdr,titlesec}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{142F47}
+\definecolor{sea}{HTML}{006F6D}
+\definecolor{slate}{HTML}{465D70}
+\hypersetup{colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+pdftitle={Checking Cartesian stencil clearance on moving overset grids with OversetGym Mesh},
+pdfauthor={Sicheng He}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{sea}\bfseries OVERSETGYM MESH}
+\fancyhead[R]{\sffamily\footnotesize\color{slate}Cartesian stencil clearance}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}S. He \quad / \quad Research note}
+\fancyfoot[R]{\sffamily\footnotesize\color{navy}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{first}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\titleformat{\section}{\sffamily\Large\bfseries\color{navy}}{\textcolor{sea}{\thesection}}{0.65em}{}
+\titlespacing*{\section}{0pt}{11pt}{5pt}
+\captionsetup{hypcap=false,font=small,labelfont={bf,sf,color=navy},labelsep=period,skip=5pt,justification=raggedright,singlelinecheck=false}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\newcommand{\lead}[1]{\textbf{\color{navy}#1}}
+\newcommand{\fig}[2]{\par\begin{minipage}{\linewidth}\centering\includegraphics[width=\linewidth]{figures/#1.pdf}\captionof{figure}{#2}\end{minipage}\par}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\R}{\mathbb R}
+\raggedbottom
+\begin{document}
+\thispagestyle{first}
+{\sffamily\bfseries\color{navy}\fontsize{22.5}{25.5}\selectfont
+Checking Cartesian stencil clearance on\\
+moving overset grids with OversetGym Mesh\par}
+\vspace{3pt}
+{\sffamily\large Sicheng He\par}
+{\color{sea}\hrule height 1pt}
+\vspace{3pt}
+
+{\small
+\lead{Abstract.}
+Testing a few shifts of a Cartesian background grid can miss an interpolation stencil that crosses a moving wall. We study this question with OversetGym Mesh, a Python workflow that records modelling assumptions, replays structured grid motion and audits exported grids. We derive a clearance test for the eight cell centres bracketing a prescribed probe. The test covers all translations of a uniform Cartesian lattice at a fixed pose. In a tandem-wing example, eight translations at each of 41 poses show no flagged probes at sevenfold refinement. Yet 25 of the 41 poses admit a shift that places a centre inside a wing. We construct and verify one such shift for each of the 25 poses. Eightfold refinement clears the prescribed probes at all sampled poses. This geometric result precedes hole cutting and donor selection.\par}
+
+\section{What can a saved grid tell us?}
+
+A solver exchanging data between overlapping grids must select donors for each receiver. Consider the eight Cartesian cell centres bracketing a possible receiver point. We call the point a probe and flag it if any of these eight centres lies inside a solid. A wing can cross a plane of background cell centres without changing a single body-fitted cell. Figure~\ref{fig:translation} shows the effect of moving the background instead. At fixed pose and resolution, a half-cell shift changes the number of flagged probes from zero to 6,436 out of 6,784.
+
+\fig{translation}{\label{fig:translation}The same wing and probe at time zero. Each panel shows the front wing's midspan section and four of the eight Cartesian centres around the projected probe. Both lattices have a centre plane at spanwise coordinate $y=0$. Translating the lattice vertically by half a cell puts two displayed centres inside the wing. The fractional shifts are $(0,\frac12,0)$ and $(0,\frac12,\frac12)$. Counts cover both wings.}
+
+Automated overset workflows already generate near-body grids, build off-body grids and repair connectivity~\cite{chan24}. Wall distances and donor maps also guide hole cutting~\cite{chan15,kenway}. We ask a narrower question before assembly. For a given set of potential receivers, can \emph{any} translation put a bracketing centre inside the solid? We separate this question from mesh quality and boundary coverage, then compute a translation that a finite set of trial offsets misses.
+
+The distinction matters when choosing a grid. All 41 tandem-wing files have complete boundary coverage and positive scaled corner Jacobians. Even so, the unshifted background flags probes in 33 of the files. A replay of the same wing motion lets us vary the background alone and identify which poses are most sensitive to its placement.
+
+\newpage
+\section{From a reference to a replayable grid}
+
+Language-driven CFD tools such as Foam-Agent~\cite{yue} automate case preparation. In OversetGym Mesh, a human or a coding assistant turns a drawing, video or written request into a Python script that records observations and assumptions separately. The script can be edited and replayed without model inference. The \href{https://sichenghe.github.io/files/oversetgym_demo.mp4}{XD\textsuperscript{2} Lab demonstration} gives the tandem spacing and gust shape. We prescribe the speed and deformation law. The fan uses the layout in \href{https://patents.google.com/patent/US12291977B2/en}{Moore et al., US 12,291,977 B2, figs.~2A, 7--9 and 12C} with assumed blade sections.
+
+\fig{cases}{\label{fig:cases}Grid samples from the exported coordinates. (a) A cylinder section. (b) The upper surfaces of two wings. (c) An axial view of the 45-blade rotor with a schematic hub. Counts refer to each complete case before hole cutting. Selected grid lines are omitted for clarity.}
+
+\lead{Generation and replay.}
+The script constructs surface patches, marches volume layers with pyHyp~2.6.3 and closes finite tips with additional blocks. For the wings, IDWarp~2.6.4 propagates wall deformation through the volume before each rigid transformation~\cite{secco}. The \href{https://github.com/mdolab/cgnsutilities}{MACH-Aero utility cgnsUtilities}~2.9.0 builds Cartesian blocks and reads and writes CGNS files. A manifest records settings, package versions, coordinate digests and cell metrics for each pose. An independent replay regenerates the grids and compares fingerprints within the same build environment.
+
+\lead{What changes after an edit?}
+The fan script stores reference volumes for groups of surface patches. Each cache key covers the surface coordinates, marching options, marching code and selected software fingerprints. When the flat-ended model's tail length changed from $1.74R$ to $1.81R$, where $R=0.125$~m, the generator reused 20 of 22 marches. Only the tail block and its five cap blocks changed. The other 264 reference blocks retained identical coordinate hashes. A clean replay matched the edited run. We did not time these runs.
+
+\lead{Independent checks on the exported file.}
+For each block, we compute signed, scaled Jacobians at all eight corners of each hexahedron. At a corner we divide the determinant of three edges oriented along increasing indices by the product of their lengths. We also count how often a boundary condition or a one-to-one interface covers each block-face quadrilateral. This detects gaps and duplicate assignments even on partially connected faces.
+
+The single-grid cylinder has four physical boundary patches and a paired seam. All its boundary quadrilaterals are covered exactly once. For the fan we paired two centrebody shapes with two rotor designs. Each variant has five frames over one revolution and one additional near-wall grid. All 24 files had positive corner Jacobians, 82 closed component shells and zero boundary-condition records. At zero rotor angle, 720 block faces on the flat model and 674 on the rounded model had uncovered quadrilaterals. These files need boundary assignments and interface review before a solver run.
+
+\newpage
+\section{A clearance test for every lattice translation}
+
+Fix a pose. Let $S\subset\R^3$ be a bounded solid equal to the closure of its interior, with a triangulated boundary. Let $Q$ be a finite, nonempty set of probe points outside $S$. A Cartesian background has base spacings $h_i>0$ and diagonal matrix $H=\operatorname{diag}(h_1,h_2,h_3)$. At refinement $r>0$, its cell centres lie on a translate of $(H/r)\mathbb Z^3$. We assume that every probe has a complete bracketing box throughout the translations under consideration.
+
+Take the eight corners of the centre-lattice box containing a probe $q$. For a tie on a grid plane, use the interval starting at that plane. A probe is flagged if at least one of the eight centres lies in the interior of $S$. Define the dimensionless clearance
+\begin{equation}
+ d(Q,S;H)=\min_{q\in Q}\min_{x\in S}
+ \left\|H^{-1}(x-q)\right\|_\infty
+ =\min_{q\in Q}\min_{x\in S}\max_{i=1,2,3}\frac{|x_i-q_i|}{h_i}.
+ \label{eq:d}
+\end{equation}
+
+\fig{clearance}{\label{fig:box}Two-dimensional section in scaled coordinates. The dashed box encloses all possible stencil corners for $q$. The smaller rectangle is one translated stencil. (a) The larger box clears the wall. (b) A shift places two stencil corners in the solid.}
+
+\lead{Proposition.}
+If $rd>1$, every bracketing centre is outside the closed solid for every translation. If $rd<1$, some translation places a bracketing centre strictly inside the solid. At $rd=1$, no centre can lie strictly inside the solid. We exclude possible wall contact from the numerical decision.
+
+\lead{Proof.}
+Each bracketing centre $c$ satisfies $|c_i-q_i|\le h_i/r$ in every direction. A centre in $S$ would therefore give $d\le1/r$. An interior centre would give a strict inequality, since moving it slightly towards its probe stays inside the solid. Conversely, if $d<1/r$, there is an interior point $x$ within the open box $|x_i-q_i|<h_i/r$ for some probe. We can perturb $x$ inside this box so that no coordinate equals the corresponding coordinate of $q$. Translate the lattice to put a centre at $x$. In each direction this centre is one of the two neighbours of $q$, so it belongs to the eight-point stencil. \hfill$\square$
+
+\lead{Computing the minimum.}
+Scale all coordinates by $H^{-1}$. The first cube centred at a probe to touch $S$ meets a boundary triangle. For a triangle $T$ and a nonzero separating axis $a$, let $I_a(T)$ be the interval of its vertex projections onto $a$. A cube of half-width $s$ projects to an interval of half-width $s\|a\|_1$. The triangle--box separating-axis test~\cite{sat} thus gives the first contact radius
+\begin{equation}
+ s(q,T)=\max_{a\in\mathcal A(T)}
+ \frac{\operatorname{dist}(a^\top q,I_a(T))}{\|a\|_1}.
+ \label{eq:sat}
+\end{equation}
+Here $q,T$ denote scaled coordinates. The axes are the three coordinate directions, the triangle normal and the nonzero cross products of triangle edges with coordinate directions. Minimising $s$ over all probes and triangles gives $d$.
+
+\newpage
+\section{A translation missed by eight trial offsets}
+
+The tandem wings have root chord $0.28$~m, semispan $0.62$~m and streamwise separation $0.90$~m. A prescribed $1-\cos$ pulse of length $1.35$~m travels at $15$~m/s. Each wing undergoes up to $0.11$~m of heave, $8^\circ$ of pitch, $0.135$~m of tip bending and $12^\circ$ of tip twist. We save 41 poses at $3.75$~ms intervals, from 0 to 150~ms. The wing motion is prescribed independently of aerodynamic loads.
+
+Each pose contributes 6,784 probes, the arithmetic means of the eight vertices of each cell in the outer two layers of the six wing blocks. The original background has $36\times24\times14$ cells with $h=(73.61,85.25,92.86)$~mm, rounded here for display. Keeping the wing grids fixed, we query virtual background lattices at $r=1,\ldots,8$. With the lower corner $b=(-0.75,-1.023,-0.65)$~m, the centres are
+\[
+ b+(H/r)(k+\tfrac12\mathbf 1+\delta),\qquad
+ k\in\mathbb Z^3,\quad \delta\in[0,1)^3.
+\]
+The trial offsets use $\delta\in\{0,\tfrac12\}^3$. We classify centres by winding number against the two closed wing surfaces. All queries remain inside the background extent.
+
+\fig{sampling}{\label{fig:motion}The worst pose depends on the diagnostic. (a) The original grid has 4,288 flagged probes at 75~ms. The shifted grid has none at that instant. (b) The largest reciprocal clearance occurs at 45 and 105~ms, when a wing reaches its maximum prescribed deflection.}
+
+\begin{minipage}{\linewidth}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+Refinement $r$ & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 \\
+\midrule
+Flagged pose--offset pairs & 292 & 312 & 320 & 307 & 72 & 16 & 0 & 0\\
+Largest flagged count & 6,436 & 2,384 & 308 & 44 & 8 & 2 & 0 & 0\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Each column covers 328 combinations of pose and trial offset. The first row counts combinations with at least one flagged probe. The second gives the maximum number of flagged probes in any one combination.}\label{tab:screen}
+\end{minipage}
+
+At $r=6$, the original offset passes at every pose, yet 16 shifted combinations fail. At $r=7$, all 328 combinations pass. Yet the curve in figure~\ref{fig:motion}(b) lies above seven at 25 of the 41 poses. Each of these admits a failing shift. Equation~\eqref{eq:d} gives $d_{\min}=0.13816916$ over the 41 poses, so $1/d_{\min}=7.2375$.
+
+For each of these 25 poses, we displace a closest wall point slightly into the wing to obtain $x$. We place a centre there with $\delta=\operatorname{frac}(rH^{-1}(x-b)-\tfrac12\mathbf 1)$, taking fractional parts componentwise. Each such shift flags exactly one probe. At 105~ms, even the rounded value $\delta=(0.854,0.408,0.214)$ places a centre inside the rear wing near its tip. At $r=8$, the clearance inequality holds for all lattice translations at the sampled poses.
+
+\newpage
+\section{Interpretation and limits}
+
+The shift experiment isolates a dependence on grid alignment. At time zero the original vertical centre planes lie above and below the thin wing. They miss the solid altogether. A zero count on this coarse lattice can therefore coexist with poor geometric resolution. The number of flagged pose--offset pairs initially increases under refinement (table~\ref{tab:screen}). The all-translation inequality is monotone in $r$ for fixed probes and walls.
+
+For this motion, the test identifies the wingtip at maximum deflection as the place to inspect first. A designer could extend the body-fitted layers or refine the background locally, then recompute the clearance with the new geometry. Uniform eightfold refinement would raise the background cell count from 12,096 to 6,193,152. Our experiment queries only the required centre locations and makes no recommendation to incur that cost.
+
+The guarantee concerns only the prescribed probe set, eight-point Cartesian stencil, triangulated walls and sampled poses. A wing could approach a probe more closely between frames. A solver can blank centres outside the body, choose different fringe points or use other donor blocks. The test cannot predict solver orphan counts, interpolation error or flow convergence. A next validation would compare these geometric flags against assembled donor maps at matched poses and offsets, followed by a conservation check with moving grids.
+
+\lead{Reproducibility.}
+The companion data contain the wall triangulations, probes and lattice parameters for all 41 poses. The script evaluates 2,624 pose--offset--refinement combinations. Distances are evaluated in double precision. A nearest vertex supplies an upper bound for bounding-box pruning. At each pose a linear program independently checks the distance of the minimising probe--triangle pair. A second implementation sums the oriented solid angles of the wall triangles at the eight centres of each implicated stencil. It confirms all 25 constructed failures and the rounded example. The grids were recorded for \href{https://github.com/SichengHe/OversetGym-Mesh}{OversetGym Mesh} revision \texttt{96176d8}. We checked the coordinates against the audit in \texttt{c1320d2}. The numerical experiment runs from the companion data without access to the private repository. Rebuilding the original CGNS files requires the full project and MACH-Aero installation.
+
+\lead{Disclosure.}
+OpenAI Codex assisted with drafting, software development, numerical experiments and figures.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{chan24} W.~M. Chan, A.~M. Chuen and J.~C. Jensen. Advances in automation of overset structured volume mesh generation and domain connectivity. AIAA Paper 2024-4305, 2024. \doi{10.2514/6.2024-4305}.
+\bibitem{chan15} W.~M. Chan and S.~A. Pandya. Advances in distance-based hole cuts on overset grids. 22nd AIAA Computational Fluid Dynamics Conference, 2015. \href{https://ntrs.nasa.gov/citations/20160000312}{NASA NTRS 20160000312}.
+\bibitem{kenway} G.~K.~W. Kenway, N. Secco, J.~R.~R.~A. Martins, A. Mishra and K. Duraisamy. An efficient parallel overset method for aerodynamic shape optimization. AIAA Paper 2017-0357, 2017. \doi{10.2514/6.2017-0357}.
+\bibitem{yue} L. Yue, N. Somasekharan, T. Zhang, Y. Cao and S. Pan. Foam-Agent 2.0: An end-to-end composable multi-agent framework for automating CFD simulation in OpenFOAM. \href{https://arxiv.org/abs/2509.18178v2}{arXiv:2509.18178v2}, 2025.
+\bibitem{secco} N.~R. Secco, G.~K.~W. Kenway, P. He, C.~A. Mader and J.~R.~R.~A. Martins. Efficient mesh generation and deformation for aerodynamic shape optimization. \emph{AIAA Journal}, 59(4), 1151--1168, 2021. \doi{10.2514/1.J059491}.
+\bibitem{sat} T. Akenine-M\"oller. Fast 3D triangle-box overlap testing. \emph{Journal of Graphics Tools}, 6(1), 29--33, 2001. \doi{10.1080/10867651.2001.10487535}.
+\end{thebibliography}
+\endgroup
+\end{document}

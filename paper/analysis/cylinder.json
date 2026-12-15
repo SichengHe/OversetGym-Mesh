@@ -1,0 +1,24 @@
+[
+  {
+    "file": "../verified/mach/cylinder/run/mesh_000.cgns",
+    "phase": 0.0,
+    "case": "cylinder",
+    "zones": 1,
+    "cells": 7680,
+    "bc_count": 4,
+    "boundary_labels": {
+      "body_wall": 1,
+      "farfield": 1,
+      "span_low": 1,
+      "span_high": 1
+    },
+    "directed_1to1": 2,
+    "uncovered_faces": 0,
+    "multiply_assigned_faces": 0,
+    "uncovered_quads": {},
+    "multiply_assigned_quads": {},
+    "min_scaled_jacobian": 0.999229034608135,
+    "blockers": [],
+    "overset_assembly_pending": false
+  }
+]
