@@ -81,7 +81,17 @@ For local `installed` changes, run `"$M" replay --backend mach fan-in-wing/repla
 
 ## Optional CFD handoff
 
-For `installed`, inspect each snapshot's `wall_topology` and `junctions`. Check expected shell count, edge pairing, rotor clearance and through passages. The geometric masks identify centres inside solids. The Cartesian probe checks the outer two layers against three background grids. Report incomplete stencils separately from solver orphans. The solver must still assign boundary conditions, cut overlaps and find active donors through rotation. If `check_junctions=False` was explicitly chosen, report that trimmed walls, body masks and junction checks are absent.
+Before handing off a MACH grid for CFD, run the read-only preflight. Use `--overlap` for installed fans and gust wings when the extra dependencies are present (SciPy for the fan and manifold3d for wings). Pass a run folder to check every frame. For one snapshot, pass its CGNS file alongside the manifest.
+
+~~~sh
+"$M" check-cfd single/run
+"$M" check-cfd --overlap flight/run
+"$M" check-cfd --overlap --json fan-in-wing/run/mesh_000.cgns
+~~~
+
+A zero exit covers static checks only. Report blockers (exit 1) or verification errors (exit 2) before recommending a solve. Inspect uncovered and multiply assigned face quads after accounting for partial one-to-one connections. Check the physical meaning of each boundary. Buried surfaces at fan junctions need special treatment. A file can pass `cgnscheck` and still contain zero boundary conditions.
+
+For `installed`, inspect each snapshot's `wall_topology` and `junctions`. Check expected shell count, edge pairing, rotor clearance and through passages. The geometric masks identify centres inside solids. The Cartesian probe checks the outer two layers against three background grids. Report incomplete stencils separately from solver orphans. Assign the missing boundary conditions before starting ADflow. The solver must still cut overlaps and find active donors through rotation. If `check_junctions=False` was explicitly chosen, report that trimmed walls, body masks and junction checks are absent.
 
 For an explicit simulation request, start with the single-grid cylinder. Keep mesh generation and replay in the same native installation or container image.
 

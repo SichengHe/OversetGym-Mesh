@@ -253,7 +253,7 @@ The surface entry point accepts formatted multiblock Plot3D, i-fastest and nk=1,
 
 Declare `--set closed=True` for one complete shell with no handles, such as a free wing with both tips supplied. This checks the supplied wall and does not fill missing patches. Use `--set closed=False` (default) for intentional openings such as a symmetry cut. Closure is then unverified. Record the intended boundary condition at each opening.
 
-Use the [official container](MACH.md) or an environment with compiled pyHyp, IDWarp and cgnsutilities. The launcher detects an optional Apple Silicon build in ~/Library/Caches/MeshReplay. The included tools/bootstrap-mac.sh targets a pre-existing mach-pyhyp conda environment and Homebrew PETSc 3.24, CGNS, Open MPI, libomp and gfortran. It builds pyHyp 2.6.3 and IDWarp 2.6.4 in the user cache. The accompanying patches adapt PETSc Fortran calls and the macOS linker. This optional build covers meshing only. ADflow is a separate dependency. It has been exercised on these examples only. Other platforms can use their own pyHyp installation. See the [upstream installation guide](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/install.html).
+Use the [official container](MACH.md) or an environment with compiled pyHyp, IDWarp and cgnsutilities. The launcher detects an optional Apple Silicon build in ~/Library/Caches/MeshReplay. The included tools/bootstrap-mac.sh targets a pre-existing mach-pyhyp conda environment and Homebrew PETSc 3.24, CGNS, Open MPI, libomp and gfortran. It builds pyHyp 2.6.3 and IDWarp 2.6.4 in the user cache. The accompanying patches adapt PETSc Fortran calls and the macOS linker. The [native environment](STACK.md) covers meshing. The ADflow driver needs a separate solver installation and has only been checked through input preparation here. Other platforms can use their own pyHyp installation. See the [upstream installation guide](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/install.html).
 
 ## Keep the interface small
 
@@ -264,6 +264,8 @@ Use existing [CGNS conventions](https://cgns.org/standard/SIDS/time.html) for me
 The check builds in a temporary directory, compares the manifest and Plot3D hashes, then checks saved CGNS zone coordinates, units and motion families where present. It expects the same script and software environment. Rebuild a local baseline after changing machines or dependencies. It makes no cross-platform bitwise guarantee.
 
 ## Scope and verification
+
+Use `./mesh check-cfd path/to/run` to inspect saved MACH grids without rerunning mesh generation. For installed fans and gust wings, `--overlap` adds a geometric stencil screen. See the [CFD preflight report](CFD_CHECK.md) for prerequisites, exit codes and examples. The [software list](STACK.md) distinguishes the active mesh and viewer packages from solver and optimization dependencies.
 
 These are educational structured grids. Overlap placement leaves hole cutting, donor search, interpolation weights and assembly to a solver or connectivity tool. Check boundary assignments and active donors throughout the motion. Only the single-grid MACH cylinder has a built-in Euler driver. Wall resolution, aerodynamic loads and structural response still require case-specific verification. The check requires positive scaled Jacobians at the eight corners of each cell in each exported frame. It does not certify the cell interior, overset interpolation or unsampled times.
 

@@ -32,6 +32,10 @@ else
     runner="$HOME/miniconda3/bin/python"
   fi
 fi
+if [ "${1:-}" = check-cfd ]; then
+  shift
+  exec "$runner" "$here/check_cfd.py" "$@"
+fi
 if [ "${1:-}" = replay ]; then
   shift
   if [ "${1:-}" = --backend ]; then shift 2; fi

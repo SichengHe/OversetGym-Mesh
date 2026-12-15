@@ -11,6 +11,8 @@
   <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
   <a href="./media/airfoil-collar.mp4?raw=true">Airfoil collar video</a> ·
   <a href="./media/jetfoil-cad-to-mesh.mp4?raw=true">JetFoil · CAD to mesh</a> ·
+  <a href="./STACK.md">MACH-Aero &amp; PyVista</a> ·
+  <a href="./CFD_CHECK.md">CFD checks</a> ·
   <a href="./MACH.md">ADflow</a> ·
   <a href="./VERIFICATION.md">Verification</a> ·
   <a href="./mesh-replay/SKILL.md">Skill</a>
@@ -37,7 +39,7 @@ Suppose you have a [video of two wings flying through a gust](./references/gust.
 
 *The computational domain turns 30° and sweeps over a fixed cylinder. In this [visual example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) the wings use prescribed motion and the moving grid blanks nodes inside the cylinder. The MACH workflow below uses IDWarp for the volume deformation.*
 
-The default workflow uses [MACH-Aero](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/). We supply the structured surface, [pyHyp](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/) generates the volume mesh, [IDWarp](https://mdolab-idwarp.readthedocs-hosted.com/en/latest/tutorial.html) propagates prescribed wall deformation into the volume, and [cgnsutilities](https://github.com/mdolab/cgnsutilities) builds Cartesian backgrounds and writes CGNS. Every saved frame includes [mesh quality measurements](./VERIFICATION.md).
+The default workflow uses [MACH-Aero](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/). We supply the structured surface, [pyHyp](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/) generates the volume mesh, [IDWarp](https://mdolab-idwarp.readthedocs-hosted.com/en/latest/tutorial.html) propagates prescribed wall deformation into the volume, and [cgnsutilities](https://github.com/mdolab/cgnsutilities) builds Cartesian backgrounds and writes CGNS. [PyVista](https://docs.pyvista.org/) and VTK let you inspect the saved CGNS grids. See the [full software list](./STACK.md) for versions and upstream links.
 
 ## Try it
 
@@ -48,9 +50,10 @@ With [Docker and the MACH image](./MACH.md), run these commands from the reposit
 ```sh
 ./mesh image gust --frames 5 --out flight
 ./mesh image replay flight/replay.py --check
+./mesh image check-cfd flight/run
 ```
 
-This produces five snapshots of the two wings and their background grid in the local frame. Each contains **39,232 hexahedral cells** in seven blocks, including four conforming wingtip grids. The second command rebuilds the mesh and checks the saved files. Open `flight/run/manifest.json` for the worst block and [quality metrics](./VERIFICATION.md) at each time.
+This produces five snapshots of the two wings and their background grid in the local frame. Each contains **39,232 hexahedral cells** in seven blocks, including four conforming wingtip grids. The second command rebuilds the mesh and checks the saved files. The third reads each CGNS grid and checks boundary coverage without regenerating it. Open `flight/run/manifest.json` for the worst block and [quality metrics](./VERIFICATION.md) at each time.
 
 For a first CFD case, start with the [single-grid cylinder](./MACH.md). Its script also defines the boundary conditions and an optional steady Euler run. The longer-term goal is to reuse the mesh in an ADflow adjoint loop with pyGeo design variables and pyOptSparse. Optimization is future work.
 
@@ -100,7 +103,7 @@ The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gus
   <a href="./examples/installed/streamlined/replay.py">Get the script</a>
 </p>
 
-The opening [Whisper Aero drawing](./references/jetfoil-patent.png) shows the assembly layout. The [prompt](./references/jetfoil.txt) specifies 45 blades and 28 guide vanes. The film follows an illustrative rounded centrebody from the line drawing through assembly, surface grids and one rotor revolution. The cutaway shows the installed configuration with 270 blocks and 535,920 cells before hole cutting. [How the film was made](./VERIFICATION.md#jetfoil-cad-to-mesh).
+The opening [Whisper Aero drawing](./references/jetfoil-patent.png) shows the assembly layout. The [prompt](./references/jetfoil.txt) specifies 45 blades and 28 guide vanes. The spinner, rotor, guide vanes and tail take shape in place on the drawing. The camera then follows the assembly, surface grids and one rotor revolution. The rounded centrebody is an illustrative design. The cutaway shows the installed configuration with 270 blocks and 535,920 cells before hole cutting. [How the film was made](./VERIFICATION.md#jetfoil-cad-to-mesh).
 
 <details>
 <summary>Original patent figure and isolated fan in Blender</summary>
@@ -138,4 +141,25 @@ In this test the generator reused 20 of 22 pyHyp calls. The tail and its five en
 
 Each run records its settings, software versions, file fingerprints, and the minimum scaled Jacobian over all eight corners of every cell in every exported frame. A nonpositive value stops the run. [The verification report](./VERIFICATION.md) also covers first-layer angles, spacing ratios, and CGNS readback.
 
-These checks cover individual grids before overset assembly. The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) includes a cylinder mask. General hole cutting, donor search, interpolation, boundary conditions, and a flow solve remain separate steps. The [user guide](./GUIDE.md#scope-and-verification) describes what to check before using a grid in a simulation.
+## Can I run CFD on it?
+
+Run `./mesh check-cfd flight/run` in a native MACH environment. Add `--overlap` to screen interpolation stencils for the wings or installed fan and `--json` to locate issues by block. The [CFD check report](./CFD_CHECK.md) covers dependencies, commands and results.
+
+| Mesh | What the checks show |
+| --- | --- |
+| Single-grid cylinder | Boundary coverage is complete. An [Euler driver](MACH.md) is included. |
+| Moving wings | All 41 frames have complete boundaries. The geometric overlap screen flags 33 frames for donor review. |
+| Installed fan | Both centrebodies have closed surfaces. All 24 CGNS files lack boundary conditions, so ADflow cannot use them directly. |
+
+The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) includes a cylinder mask. Overset assembly, donor selection and flow convergence still require solver checks. No flow solution was computed for these examples.
+
+## Built with MACH-Aero and PyVista
+
+| Step | Packages used here |
+| --- | --- |
+| Volume grids and CGNS | pyHyp 2.6.3, cgnsUtilities 2.9.0 |
+| Deformation and shared utilities | IDWarp 2.6.4, baseClasses 1.8.5 |
+| Mesh inspection | PyVista 0.46.4, VTK 9.5.2, h5py and trame |
+| Web views and films | Three.js, Blender and FFmpeg |
+
+The [complete MACH-Aero list](./STACK.md) includes the optional ADflow cylinder driver and explains where pySpline, pyGeo, pyOptSparse, multiPoint and DAFoam fit in the upstream framework.

@@ -17,6 +17,7 @@ docker pull mdolab/public:u24-gcc-ompi-stable
   --observed "The diameter is 1 m" \
   --assume "Use a uniform 1 m span with symmetry at both ends"
 ./mesh image replay cyl/replay.py --check
+./mesh image check-cfd cyl/run
 ```
 
 The [wrapper](mesh-replay/scripts/mesh) mounts the script templates read-only and the working directory at `/home/mdolabuser/mount`. It sources the image's MACH environment and runs the same CLI as a native installation. Use relative paths under the working directory. For a reproducible environment, record the image digest and set `MACH_IMAGE` to that digest for subsequent runs.
@@ -89,7 +90,7 @@ Both presets use a rounded analytic trailing edge. Preserve the intended geometr
 - **Sharp** — join the two sides at one edge. Keep any wake cut separate from the physical wall and avoid a collapsed base face.
 - **Blunt** — mesh the finite base with resolved cells, match the adjacent spacing and continue the base into both tips. The [preFoil example](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/machAeroTutorials/airfoilanalysis_prefoil.html) shows how to prescribe a blunt edge.
 
-The wing commands generate grids only. Before overset CFD, verify wall and outer boundary conditions, hole cutting, active donors and interpolation throughout the motion. The built-in `--simulate` option is limited to the stationary, single-grid cylinder.
+The [CFD preflight](CFD_CHECK.md) checks boundary coverage on saved grids. The wing commands generate grids only. Before overset CFD, verify wall and outer boundary conditions, hole cutting, active donors and interpolation throughout the motion. The built-in `--simulate` option is limited to the stationary, single-grid cylinder.
 
 ## 6. Size and check the first layer
 

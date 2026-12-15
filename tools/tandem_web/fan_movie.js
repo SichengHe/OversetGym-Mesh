@@ -17,6 +17,10 @@ if(!data.streamlined||data.rotorPitchRatio!==0||data.cells!==535920||data.blocks
     data.blades!==45||data.vanes!==28||data.frames!==5||!data.banded||
     createHash('sha256').update(readFileSync(join(folder,'replay.py'))).digest('hex')!==data.scriptSha256)
   throw Error('Expected the verified rounded centrebody with baseline rotor')
+const drawing='references/jetfoil-patent.png'
+if(createHash('sha256').update(readFileSync(join(root,drawing))).digest('hex')!==
+    'ee29e4e067a6da580a0f045c1978d01554f06bddb44abf1bfffbba42251a226a')
+  throw Error('Figure 2A changed. Recheck fan_camera.js registration before rendering.')
 const asset=(kind,file)=>'data:image/'+kind+';base64,'+readFileSync(join(root,file)).toString('base64')
 const poster=process.argv[2]==='--stills'?resolve(process.argv[3]):null
 const output=resolve(process.env.FAN_MP4||join(root,'media/jetfoil-cad-to-mesh.mp4'))
@@ -31,14 +35,14 @@ try {
   page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
   await page.addScriptTag({content:script})
   await page.evaluate(inputs=>window.makeFilm(...inputs),
-    [data,asset('png','references/jetfoil-patent.png'),asset('svg+xml','media/oversetgym.svg')])
+    [data,asset('png',drawing),asset('svg+xml','media/oversetgym.svg')])
   async function frame(t){
     const url=await page.evaluate(args=>window.filmFrame(...args),[t,!!poster])
     return Buffer.from(url.split(',')[1],'base64')
   }
   if(poster){
     mkdirSync(poster,{recursive:true})
-    for(const t of [0,3.35,4.75,5.8,6.8,8.5,10.3,12.7,14.4,16.1,16.8,17.3,18.8])
+    for(const t of [0,1.75,2.125,2.25,2.375,2.5,2.875,3.125,3.375,3.5,3.75,3.875,4.25,4.75,5.1,5.45,5.8,6.8,8.5,10.3,12.7,14.4,16.1,16.8,17.3,18.8])
       writeFileSync(join(poster,'t'+t+'.png'),await frame(t))
   }else{
     const fps=24

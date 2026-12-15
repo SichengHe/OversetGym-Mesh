@@ -2,9 +2,9 @@
 // section planes and the prescribed rigid rotation change during the film.
 import * as T from 'three'
 
-const ease = t => (t=Math.max(0,Math.min(t,1)), t*t*(3-2*t))
-const step = (time,a,b) => ease((time-a)/(b-a))
-const W=1920, H=1080, ink='#143247', teal='#007678'
+import {W,H,drawing as figure,pose,step,slant,traceStation} from './fan_camera.js'
+
+const ink='#143247', teal='#007678'
 const image = async src => { const el = new Image(); el.src=src; await el.decode(); return el }
 
 function geometry(block, coords) {
@@ -32,16 +32,18 @@ function geometry(block, coords) {
 
 function model(data){
   const coords=new Float32Array(Uint8Array.from(atob(data.positions),c=>c.charCodeAt(0)).buffer)
-  const world=new T.Scene(), rotor=new T.Group(), vanes=new T.Group(), spinner=new T.Group(), casing=new T.Group()
+  const world=new T.Scene(), rotor=new T.Group(), vanes=new T.Group(), nose=new T.Group(), casing=new T.Group()
   const cut=new T.Plane(new T.Vector3(0,1,0)), sweep=new T.Plane(new T.Vector3(-1,0,0))
+  const fairing=new T.Group()
+  vanes.add(fairing)
   world.add(rotor,vanes,casing)
-  rotor.add(spinner)
+  rotor.add(nose)
   const grids=[]
   for(const b of data.blocks){
     const n=b.name
     if(['core','passage','background'].includes(n))continue
     const isSpinner=n.startsWith('hub'), band=n==='rotor_ring', tail=n.startsWith('tail')
-    const group=isSpinner?spinner:b.group==='rotor'?rotor:b.group==='stator'||tail?vanes:casing
+    const group=isSpinner?nose:b.group==='rotor'?rotor:tail?fairing:b.group==='stator'?vanes:casing
     const mounting=group===casing
     const color=band?0xc67a1f:isSpinner?0xf39a4c:group===rotor?0xe87b28:
       tail?0x19b5aa:group===vanes?0x3882cc:n.startsWith('port_')?0xead3c7:n==='duct'?0xbcd4e0:0x77abbc
@@ -61,14 +63,15 @@ function model(data){
     world.add(lamp)
   }
   world.add(new T.HemisphereLight(0xf7fbff,0xbfcfdc,1.75))
-  return {world,rotor,spinner,vanes,casing,sweep,cut,grids}
+  return {world,rotor,nose,vanes,fairing,casing,sweep,cut,grids}
 }
 
 // A discontinuity in the visible surface normal gives a view-dependent CAD
 // outline, including silhouettes. No tracing or warping of the patent image.
 function outlinePass(renderer){
   const target=new T.WebGLRenderTarget(W,H,{samples:4})
-  const normal=new T.MeshNormalMaterial({side:T.DoubleSide})
+  const front=new T.Plane(new T.Vector3(-1,0,-slant).normalize())
+  const normal=new T.MeshNormalMaterial({side:T.DoubleSide,clippingPlanes:[front]})
   const plane=new T.Scene(), view=new T.OrthographicCamera(-1,1,1,-1,0,1)
   plane.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:{source:{value:target.texture}, pixel:{value:new T.Vector2(1/W,1/H)}},
@@ -78,12 +81,18 @@ function outlinePass(renderer){
         vec4 c=texture2D(source,p);
         vec4 x=texture2D(source,p+vec2(pixel.x,0.))-texture2D(source,p-vec2(pixel.x,0.));
         vec4 y=texture2D(source,p+vec2(0.,pixel.y))-texture2D(source,p-vec2(0.,pixel.y));
-        float edge=smoothstep(.095,.32,max(length(x),length(y)));
+        // Keep the visible centre of even a one-pixel blade edge.
+        float silhouette=max(abs(c.a-texture2D(source,p+vec2(pixel.x,0.)).a),
+                             abs(c.a-texture2D(source,p+vec2(0.,pixel.y)).a));
+        float edge=smoothstep(.095,.32,max(silhouette,max(length(x),length(y))));
         vec3 base=mix(vec3(.88,.92,.94),vec3(.995),c.z*.85+c.y*.15);
-        gl_FragColor=vec4(mix(base,vec3(.065,.18,.26),edge),max(c.a,edge));
+        // Canvas compositing requires premultiplied alpha, even off the model.
+        float alpha=max(c.a,edge);
+        gl_FragColor=vec4(alpha*mix(base,vec3(.035,.21,.28),edge),alpha);
       }`
   })))
-  return (scene,camera)=>{
+  return (scene,camera,station)=>{
+    front.constant=station/Math.hypot(1,slant)
     scene.overrideMaterial=normal
     renderer.setRenderTarget(target)
     renderer.render(scene,camera)
@@ -100,26 +109,31 @@ window.makeFilm=async(data,source,brand)=>{
   const ctx=c.getContext('2d',{alpha:false})
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
   renderer.setSize(W,H); renderer.localClippingEnabled=true
-  const {world,rotor,spinner,vanes,casing,cut,sweep,grids}=model(data)
+  const parts=model(data)
+  const {world,casing,cut,sweep,grids}=parts
+  if(drawing.width!==figure.width||drawing.height!==figure.height)throw Error('Uncalibrated reference crop')
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,100)
-  camera.up.set(0,0,1)
   const outline=outlinePass(renderer)
   function text(str,x,y,size,weight=500,color=ink,align='left',face='Arial'){
     ctx.fillStyle=color; ctx.textAlign=align; ctx.font=weight+' '+size+'px '+face
     ctx.fillText(str,x,y)
   }
-  function intro(){
-    const w=1050,h=w*drawing.height/drawing.width
-    ctx.drawImage(drawing,80,(H-h)/2,w,h)
+  function intro(t){
+    const {x,y,scale}=figure
+    ctx.save()
+    ctx.globalAlpha=(1-.73*step(t,1.52,2.43))*(1-step(t,3.41,3.84))
+    ctx.drawImage(drawing,x,y,drawing.width*scale,drawing.height*scale)
+    ctx.globalAlpha=1-step(t,2.75,3.82)
     text('JETFOIL',1230,390,30,700,teal)
     text('From drawing',1226,493,78,700)
     text('to mesh',1226,578,78,700)
     ctx.fillStyle=teal; ctx.fillRect(1232,631,91,5)
     text('A ducted fan in a wing',1230,705,39,400,'#476374')
+    ctx.restore()
   }
   const titles=[
     [0,'Reference drawing','Whisper Aero    /    US 12,291,977 B2    /    Figure 2A','Exploded view'],
-    [2.75,'Geometry','Prescribed centrebody profile    /    Rounded spinner and tail','Illustrative model'],
+    [3.85,'Geometry','Prescribed centrebody profile    /    Rounded spinner and tail','Illustrative model'],
     [6.65,'Surface mesh','Surface grid lines follow the exported wall nodes.','45 rotor blades    /    28 fixed vanes'],
     [10.65,'Rotor motion','The spinner, blades and outer ring turn together.','One turn in 8 s'],
     [14.95,'Installed fan','Cutaway    /    Wing, duct and end plates','270 blocks    /    535,920 cells']
@@ -142,20 +156,8 @@ window.makeFilm=async(data,source,brand)=>{
     ctx.fillStyle=teal;ctx.fillRect(74,960,1772*t/19,4)
   }
   window.filmFrame=(t,still=false)=>{
-    const assemble=step(t,3.55,6.55), solid=step(t,4.95,6.45), move=step(t,10.3,14.5)
-    const mount=step(t,14.35,17.95), transition=step(t,2.42,3.12)
-    const angle=-.83*(1-assemble)-1.03*move+.54*mount
-    const pitch=.46*(1-assemble)+.29*move-.13*mount
-    const target=new T.Vector3(.635-.48*move+.36*mount,0,-.035*mount)
-    // Widen the frame before the tall end plate crosses the section plane.
-    const half=1.51+.76*(1-assemble)+1.49*step(t,14.35,16.12)
-    camera.left=-(camera.right=half*W/H);camera.bottom=-(camera.top=half)
-    camera.position.set(Math.sin(angle)*Math.cos(pitch),-Math.cos(angle)*Math.cos(pitch),Math.sin(pitch))
-    camera.position.multiplyScalar(30).add(target);camera.lookAt(target);camera.updateProjectionMatrix()
-    rotor.position.x=-.32*(1-assemble)
-    spinner.position.x=-1.08*(1-assemble)
-    vanes.position.x=1.14*(1-assemble)
-    rotor.rotation.x=2*Math.PI*stepLinear(t,11,19)
+    const {half,target,mount}=pose(t,camera,parts)
+    const solid=step(t,4.75,6.4)
     casing.visible=mount>0
     const cutProgress=step(t,14.9,18.45)
     cut.normal.set(-.28*(1-cutProgress),1,0).normalize()
@@ -164,16 +166,14 @@ window.makeFilm=async(data,source,brand)=>{
     sweep.constant=-.84+2.96*reveal
     for(const g of grids)g.visible=reveal>0
     ctx.fillStyle='white';ctx.fillRect(0,0,W,H)
-    if(transition<1){ctx.globalAlpha=1-transition;intro();ctx.globalAlpha=1}
-    if(transition>0){
-      if(solid<1){
-        outline(world,camera)
-        ctx.globalAlpha=transition;ctx.drawImage(renderer.domElement,0,0);ctx.globalAlpha=1
-      }
-      if(solid>0){
-        renderer.render(world,camera)
-        ctx.globalAlpha=solid;ctx.drawImage(renderer.domElement,0,0);ctx.globalAlpha=1
-      }
+    if(t<3.82)intro(t)
+    if(t>1.48&&solid<1){
+      outline(world,camera,traceStation(t))
+      ctx.drawImage(renderer.domElement,0,0)
+    }
+    if(solid>0){
+      renderer.render(world,camera)
+      ctx.globalAlpha=solid;ctx.drawImage(renderer.domElement,0,0);ctx.globalAlpha=1
     }
     if(reveal>0&&reveal<1){
       const px=W/2+(sweep.constant-target.x)*H/(2*half)
@@ -183,7 +183,8 @@ window.makeFilm=async(data,source,brand)=>{
       ctx.fillStyle=teal;ctx.fillRect(px-6,140,12,7);ctx.fillRect(px-6,932,12,7);ctx.restore()
     }
     overlay(t)
+    // Catch invalid alpha in the normal pass before encoding a dark flash.
+    if(t<6.4&&ctx.getImageData(24,540,1,1).data[0]<250)throw Error('Dark background at '+t+' s')
     return c.toDataURL(still?'image/png':'image/jpeg',.98)
   }
 }
-function stepLinear(t,a,b){return Math.min(1,Math.max(0,(t-a)/(b-a)))}

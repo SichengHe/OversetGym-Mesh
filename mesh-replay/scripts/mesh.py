@@ -74,7 +74,8 @@ def reference_note(path, observed, assumptions):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 epilog="Run './mesh check-cfd RUN [--overlap] [--json]' to audit saved MACH grids.")
     ap.add_argument("case", choices=CASES)
     ap.add_argument("--reference", type=Path, help="optional source image, clip or text for the record")
     ap.add_argument("--observed", default="", help="what is known from the reference")

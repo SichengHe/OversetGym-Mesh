@@ -2,6 +2,8 @@
 
 ## MACH workflow
 
+See the [software and version list](STACK.md) and the [separate CFD checks](CFD_CHECK.md). The latter check every face for missing or duplicate assignments and screen possible overset donors. The installed fans have zero BC records despite passing the file-format and geometry checks.
+
 These results use pyHyp 2.6.3, cgnsutilities 2.9.0, IDWarp 2.6.4 for the elastic wings, Python 3.11.15 and NumPy 2.4.3 on Apple Silicon. All four cases passed replay. All 12 CGNS snapshots passed `cgnscheck` without warnings or errors.
 
 | Case | Blocks | Frames | Min. scaled Jacobian | Max. aspect ratio | Max. first-layer angle | Max. layer ratio |
@@ -40,7 +42,9 @@ Use a fresh output directory when regenerating a reference set.
 
 ## JetFoil CAD to mesh
 
-The [19-second film](./media/jetfoil-cad-to-mesh.mp4?raw=true) opens with [Figure 2A from US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). The orthographic line drawing comes from the [rounded fan](examples/installed/streamlined/replay.py). The renderer locates visible contours using surface normals. It then shades the same geometry and reveals the structured edges in grid order. The rounded centrebody is an assumption. The reference drawing supplies the arrangement of parts.
+The [19-second film](./media/jetfoil-cad-to-mesh.mp4?raw=true) opens with [Figure 2A from US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). The [orthographic camera](tools/tandem_web/fan_camera.js) uses the ellipse of the rotor front rim and the shaft direction to line up the [rounded fan](examples/installed/streamlined/replay.py) with the drawing. Between 1.48 and 3.76 s a moving plane cuts through the actual wall geometry, revealing the spinner, rotor, guide vanes and tail in place. The drawing fades out before the camera moves at 3.85 s. The renderer shades the same surfaces and reveals the structured grid edges.
+
+The [registration tests](tools/tandem_web/fan_camera.test.js) check four projected landmarks through frame 92 (counting from zero). For 22 points sampled by hand on the visible rotor front rim, the distance to the projected mesh rim has an RMS of 2.17 pixels and a maximum of 5.70 pixels at 1920 × 1080. This measures alignment in the film. The rounded nose, blade profiles and tail are design assumptions.
 
 The script verifies the replay fingerprint and reads the wall planes from the packaged viewer. The exploded offsets, section plane and grid reveal are presentation choices. The rotor follows a prescribed turn in eight seconds. The 535,920 cells include the three background grids, hidden in the cutaway. The original overlapping blocks still need donor connectivity for CFD.
 
@@ -48,6 +52,7 @@ To rebuild from the checked-in viewer with Node.js 22, Chrome and FFmpeg, run th
 
 ~~~sh
 npm --prefix tools/tandem_web ci
+npm --prefix tools/tandem_web test
 FAN_MP4="$PWD/jetfoil-preview.mp4" npm --prefix tools/tandem_web run fan-film
 npm --prefix tools/tandem_web run fan-film -- --stills "$PWD/jetfoil-stills"
 ffmpeg -n -i jetfoil-preview.mp4 -vf 'fps=10,scale=800:450:flags=lanczos' -c:v libwebp_anim -lossless 0 -q:v 78 -compression_level 4 -loop 0 -an jetfoil-preview.webp

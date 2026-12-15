@@ -14,6 +14,10 @@ Open `interactive.html` in a local WebGL 2 browser. Drag to orbit, scroll to zoo
 
 [![Mid-chord grid planes at the rotor tip. The highlighted sixth plane matches across both interfaces.](tip-section.png)](interactive.html#tip)
 
+## Before running CFD
+
+The flat and rounded grids have 720 and 674 block faces with at least one unassigned quadrilateral, respectively. Both need boundary conditions. After generating the two runs, use `./mesh check-cfd --overlap examples/installed/run examples/installed/streamlined/run` from the repository root. See [CFD checks and results](../../CFD_CHECK.md) for per-zone inspection and limitations.
+
 ## Geometry and angle convention
 
 The 04F mesh video gives the installation layout and row counts. The [replay](replay.py) preserves its fingerprint. The larger assembly combines this reference with selected features in [US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). It is an illustrative exterior with an assumed blade radius of 125 mm. Playback shows one revolution in eight seconds.
