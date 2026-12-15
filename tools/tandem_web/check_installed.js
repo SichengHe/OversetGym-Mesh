@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
-const base = new URL('../../examples/installed/', import.meta.url)
+const base = new URL('../../examples/installed-preview/', import.meta.url)
 const stills = process.env.FAN_STILLS
 if (stills) mkdirSync(stills)
 const browser = await chromium.launch({ channel: 'chrome', headless: true,

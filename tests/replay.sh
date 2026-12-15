@@ -9,6 +9,7 @@ for name in cylinder overlap gust jetfoil; do
     case "$name" in
       cylinder) set -- cylinder --overset off ;;
       overlap) set -- cylinder --overset on ;;
+      jetfoil) set -- jetfoil --preview --frames 5 ;;
       *) set -- "$name" --frames 5 ;;
     esac
     ./mesh "$@" --backend "$backend" --out "$dest/$name"

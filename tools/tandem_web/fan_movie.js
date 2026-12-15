@@ -10,7 +10,7 @@ import {chromium} from 'playwright-core'
 import {build} from 'esbuild'
 
 const here=fileURLToPath(new URL('.',import.meta.url)), root=resolve(here,'../..')
-const folder=join(root,'examples/installed/streamlined')
+const folder=join(root,'examples/installed-preview/streamlined')
 const html=readFileSync(join(folder,'interactive.html'),'utf8')
 const data=JSON.parse(html.match(/<script id="mesh" type="application\/json">([^<]+)<\/script>/)[1])
 if(!data.streamlined||data.rotorPitchRatio!==0||data.cells!==535920||data.blocks.length!==270||

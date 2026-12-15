@@ -1,142 +1,73 @@
-# Ducted fan in a wing segment
+# JetFoil 04F · LT_nac
 
-[Watch CAD to mesh with the rounded centrebody](../../media/jetfoil-cad-to-mesh.mp4?raw=true) · [Rebuild the film](../../VERIFICATION.md#jetfoil-cad-to-mesh)
+[Explore the actual grid](interactive.html) · [Blade O-grids](interactive.html#section) · [Profile](interactive.html#profile) · [Audit results](audit.json) · [Replay](replay.py)
 
-[Explore the 3D mesh](interactive.html) · [Watch the flat-ended model in Blender](installed.mp4?raw=true) · [Open the Blender scenes](Installed.blend) · [Inspect the script](replay.py)
+![JetFoil 04F cutaway, wing and duct layers and midspan blade O-grids](jetfoil-04f.png)
 
-[Compare the rounded centrebody in profile](streamlined/interactive.html#profile) · [Rounded centrebody with overlapping blades](projected/streamlined/interactive.html#profile)
+**Source.** Dewang Sahay, *JetFoil patent fan: geometry, mesh and the scripts that build them*, 15 December 2026, case `04F_jetfoil_patent_crossflow`, grid `LT_nac`. The release credits Purdue University and XD² Lab at the University of Tennessee, Knoxville. This is a research test case with assumed dimensions and blade profiles. The [patent figure](https://patents.google.com/patent/US12291977B2/en) provides layout context. The release provides the actual mesh.
 
-Open `interactive.html` in a local WebGL 2 browser. Drag to orbit, scroll to zoom, and click a wall to inspect its block and minimum scaled Jacobian. [Profile](interactive.html#profile) shows the fixed tail and rotating tension ring in side view. **Cutaway** moves the duct section. **Opaque near plate** shows both plates as solids. **Domain** draws the three background grids. Select **Stator** to inspect the outlet guide vanes (OGVs) and their stagger. The counts include end patches and drums. In [Tip section](interactive.html#tip), switch between rotor and OGV and drag the slider through all 12 grid planes. The dots mark matching nodes on a projection of the mid-chord grid lines. The section uses actual untrimmed blocks.
+The 325 mm cruise wing cell contains a 250 mm fan with 45 rotor blades and 28 vanes. The supplied CAD uses millimetres. The CFD mesh uses metres and adds two 37.5 mm solid end plates absent from the CAD. The offline viewer shows selected surface grids and sections from 122 near-body zones. It hides the plates in the initial view and omits the 135 background blocks. Turn the rotor or inspect a blade section without loading the full volume.
 
-| Installed view | Cutaway |
-| --- | --- |
-| ![Inlet, cowl, lower wing and end plates](installed.png) | ![Rotor, stator and centrebody](installed-cutaway.png) |
+## Install or verify
 
-[![Mid-chord grid planes at the rotor tip. The highlighted sixth plane matches across both interfaces.](tip-section.png)](interactive.html#tip)
+Run from the repository root with [MACH](../../MACH.md), NumPy and cgnsutilities. Both `./mesh installed` and `./mesh jetfoil` select 04F. For a new checkout, supply the original ZIP or the extracted release folder. The binary and solver logs stay local. The archive is not distributed in Git.
 
-## Before running CFD
+```sh
+./mesh installed --release "$HOME/Downloads/JetFoil_patent_release_2026-12-15.zip" --out examples/installed
+```
 
-The flat and rounded grids have 720 and 674 block faces with at least one unassigned quadrilateral, respectively. Both need boundary conditions. After generating the two runs, use `./mesh check-cfd --overlap examples/installed/run examples/installed/streamlined/run` from the repository root. See [CFD checks and results](../../CFD_CHECK.md) for per-zone inspection and limitations.
+For an existing installation, run only the checks. They leave the files untouched.
 
-## Geometry and angle convention
-
-The 04F mesh video gives the installation layout and row counts. The [replay](replay.py) preserves its fingerprint. The larger assembly combines this reference with selected features in [US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). It is an illustrative exterior with an assumed blade radius of 125 mm. Playback shows one revolution in eight seconds.
-
-The 04F slate at 56 s describes a 19.6-million-cell test case with 257 overset blocks and a 100 m domain radius. This demonstration uses 270 blocks, a background box extending 1 m in each direction from the origin and 503,280 preview cells. The five snapshots sample prescribed geometry. The reference's 0.5° flow time step and ADflow setup are outside this replay.
-
-| Feature | Reference and implementation |
-| --- | --- |
-| Blade support | Figures 7–9 show the roots retained by locking ring 210 and the tips by tension ring 211. We represent the inner lock with the rotor drum. The spinner, drum, rotor blades and outer ring turn together. The drive mechanism, slots and bearings are omitted. An outer ring alone does not identify the motor location. |
-| Outer clearance | The external ring envelope and its clearance to the stationary duct are assumptions. The 04F isolated view at 47 s shows blades with no visible tip band. Use `--set rotor_ring=False` to study a free tip. |
-| Stationary blades | All 28 OGVs extend from the central motor housing into the casing, following Fig. 11D. The case uses the 04F row counts. |
-| Tail | In [Fig. 12C](https://patentimages.storage.googleapis.com/41/b9/98/a69a4b05fd2241/US12291977B2.pdf#page=22), drawing proportions suggest length/inlet diameter ≈ 1.85 and outlet/inlet diameter ≈ 0.34. The model uses a 217.5 mm taper and exit section together, a 117.5 mm inlet and a 40 mm outlet. The last 16% is cylindrical. This replaces a 0.68 R tail. The cooling bore 1207 in Fig. 12D is omitted and the exterior ends in a cap. |
-| Blade overlap | Figures 6A–B describe overlap of adjacent leading and trailing edges in the axial view. The baseline leaves gaps. The second rotor illustrates overlap using an assumed projection of 1.08 blade pitches. The original chord, twist and camber distributions remain unknown. |
-
-### Compare the centrebody profiles
-
-| [Flat exit](interactive.html#profile) | [Rounded](streamlined/interactive.html#profile) |
-| --- | --- |
-| [![Original short cylindrical exit](flat-profile.png)](interactive.html#profile) | [![Continuous taper to the axis](streamlined/rounded-profile.png)](streamlined/interactive.html#profile) |
-
-Use **Centrebody** to switch profiles without changing the selected rotor. The flat-ended version retains the short cylindrical exit from the drawing and appears in the Blender video. The rounded version is an assumed solid fairing. Its outline is prescribed independently of the flow. The spinner still rotates and the 217.5 mm tail stays fixed. Both omit cooling flow.
-
-The rounded profile joins a cylindrical shoulder tangentially and reaches the shaft with a rounded end. With normalized axial distance `s` from the shoulder and normalized radius `h`, the contour satisfies `s² + h² + a s² h² = 1`. The spinner uses `a = 0` and the tail uses `a = 3`. At each end, four sectors surround a central square patch. Each cap follows the same analytic curve as its skin. This avoids collapsing a ring of nodes onto the axis. pyHyp grows each set of six surfaces together. The 26 seam pairs, including periodic edges, match through every layer and contribute 52 directed CGNS connections.
-
-Each rounded preview has 535,920 cells in 270 blocks. The minimum scaled corner Jacobian on the two curved skins and their end patches is 0.649. All 253 blocks outside the spinner and tail retain their original coordinates. The [near-wall sizing example](streamlined/yplus/replay.py) has 1,576,656 cells and uses the same XH1 estimate described below.
-
-~~~sh
-./mesh installed --frames 5 --set streamlined=True --out rounded
-./mesh replay --backend mach rounded/replay.py --check
-~~~
-
-### Compare the two rotors
-
-Open either view below and switch rotors with the two buttons under **Rotor**. Each opens at 0° with only the blades and rotating ring visible.
-
-| [Baseline](interactive.html#axial) | [Assumed 1.08× pitch](projected/interactive.html#axial) |
-| --- | --- |
-| [![Baseline rotor viewed along the shaft](baseline-axial.png)](interactive.html#axial) | [![Twisted rotor viewed along the shaft](projected/axial.png)](projected/interactive.html#axial) |
-| Constant stagger −23° | Stagger −27.45° at the root to −56.12° at the tip |
-| Chord projection 7.06° to 2.47° | Chord projection 8.64° at all nine span stations |
-| Full outline 7.39° to 2.58° | Full outline 8.91° to 8.64° |
-| Closest adjacent blades 5.037 mm | Closest adjacent blades 4.693 mm |
-| [Script](replay.py) · [Near-wall sizing](yplus/replay.py) | [Script](projected/replay.py) · [Near-wall sizing](projected/yplus/replay.py) |
-
-The pitch is 360° / 45 = 8°. At each station the second rotor preserves the baseline axial chord and sets the tangential chord magnitude to `2 r tan(8.64° / 2)` at midpoint radius `r`. The resulting chord spans 0.64° more than one pitch. The full outline also includes thickness. Replay checks adjacent midpoint spacing, including blade 45 to 1, and measures the signed leading-to-trailing-edge angle through the ±180° seam. The 3D distances above include the buried roots and tips. Flow passage widths require a separate measurement on the exposed surface.
-
-Stagger is the chord angle from downstream (+x), positive in the direction of rotation. The baseline uses `rotor_stagger_deg=-23.0` and `ogv_stagger_deg=29.0`. With `rotor_pitch_ratio=1.08`, the baseline angle controls the axial chord and handedness. All section profiles are symmetric. The OGVs remain untwisted with zero mean-line turning. Both stagger inputs are assumptions. Assessing swirl recovery would require the rotor exit velocity distribution, vane inlet and exit metal angles, incidence and deviation at the operating point. See [MIT's axial compressor velocity triangles](https://web.mit.edu/16.unified/OldFiles/www/FALL/thermodynamics/notes/node93.html).
-
-## Reproduce the five snapshots
-
-Run from the repository root in a MACH environment with pyHyp, cgnsutilities and SciPy. Install the geometry library once. Use a fresh output path for a new baseline. If the example already has a `run` folder, use the last command to check it.
-
-~~~sh
-./mesh replay --backend mach -m pip install manifold3d==4.0.0
-./mesh replay --backend mach examples/installed/replay.py
+```sh
 ./mesh replay --backend mach examples/installed/replay.py --check
-./mesh replay --backend mach examples/installed/projected/replay.py --reuse examples/installed/run
-./mesh replay --backend mach examples/installed/projected/replay.py --check
-~~~
+./mesh check-cfd --json examples/installed/run
+```
 
-The second run reuses 21 of 22 pyHyp calls. One new template generates 45 blades and both sets of caps. The other 135 blocks retain identical coordinates in all five CGNS snapshots. The final check rebuilds independently of the cache.
+A new output folder such as `--out fan` gets its own replay script and local checking modules. To supply the archive once, set `JETFOIL_RELEASE`. The importer also recognises the local `verified/jetfoil_20261215` extraction and the release ZIP in the current folder or Downloads. An unknown archive fails closed. Import copies only the 98 named data files, verifies their hashes and atomically installs the checked run. It executes no release scripts.
 
-For another scale, use `./mesh installed --set radius=0.15 --frames 5 --out new-fan`. Use `--set phase=0.137` with one frame for a non-quarter-turn sample. Setting `--set check_junctions=False` skips the Boolean geometry and stencil checks and their outputs. Per-component wall checks remain enabled.
+The solver input is `run/OVERALL_04F_LT_nac.cgns`. Keep the six explicit cut surfaces with `explicit.json`, the build report, sponge, FW-H and microphone files alongside it. The source archive includes separate CAD and generator files. The mesh and ten STEP/STL files matched the release checksums. Its SHA-256 is `c9e4de3c8c195306f6882f316fe45868b84c39b6609fd6c7efcb0cadcb26efb5`. The CGNS SHA-256 is `89d86cafcc26e8b30306ea7ab6ced9948670b1cecbede27fffe00444f199f2d1`.
 
-## What the checks establish
+## How to mesh the junctions
 
-Each of the five frames has 270 structured blocks and 503,280 cells before hole cutting. All five passed CGNS readback, `cgnscheck` and replay. The tests also evaluate motion at 2.25° and 49.32° and deliberately break seams, caps, winding, blade angles and junctions.
+1. **Match the drum radii.** At each of the 54 graded radii, unwrap a closed section into circumferential distance and axial position, `(r θ, y)`. Include the blunt trailing-edge base. Grow a periodic O-grid with smoothed normals and tangential redistribution. Wrap each layer back to its cylinder. The 32 outward steps start at 30 µm, grow by 1.25 and are capped at 0.75 mm before smoothing.
+2. **End the blade grid on the walls.** Each O-grid has 35 × 54 × 33 nodes. Join the duplicated i seam. Assign k-min to the blade or vane wall and k-max to the overset fringe. The two j faces are hub and casing walls with patch families split by axial position. A free blade tip needs its own closure and a resolved gap. Applying a free-tip cap here would introduce a surface inside the wall junction.
+3. **Keep each row in its own drum.** The two drums have 720 circumferential cells, or 16 cells per rotor pitch. The rows have at least 17.08 mm and 17.53 mm of axial margin inside their respective drums. The drums overlap axially by 7.5 mm. The rotor moves about +y at −1097.28 rad/s. Only `R1_b00` through `R1_b44` and `drum_R1` move. All 211 other blocks are static. Wall velocity is specified independently from block motion.
+4. **Close the wing cell.** Use the passage, cowl, wing and 14 hub zones, plus 15 zones per plate. The cowl, wing, two ribs and two plates have distinct explicit cut masks and target zones. Preserve those mappings. Three nested Cartesian levels contribute 81 blocks. The 54 outer blocks reach a sphere of radius 100 m.
 
-| Check | Baseline result |
-| --- | --- |
-| CGNS k-min walls | 82 closed component shells, 103,024 triangles, zero open or nonmanifold edges |
-| Blade tip seams | Each of 45 rotor and 28 OGV caps matches its 24 skin edges exactly, before any tolerance-based welding |
-| Conforming caps | All 150 caps on the blades, vanes, wing and cowl match through every layer. CGNS readback checks 1,650 directed connections including the periodic seams. |
-| Trimmed union | One connected surface, 45 banded rotor passages, 28 OGV passages, all four duct / plate / wing or cowl junctions closed |
-| Minimum ring-to-duct clearance | 2.020 mm over the five samples |
-| Minimum scaled corner Jacobian | 0.25151 on the port cowl cap |
-| Minimum corner determinant | 1.231 × 10⁻¹² m³ |
-| Maximum edge aspect ratio | 633.24 on a stator vane |
-| First off-wall edge | 13.91–435.07 µm |
-| Maximum wall-normal deviation | 49.48° at a rotor rim |
-| Maximum adjacent layer ratio | 2.31 on a hub nose patch |
+[Row replay](../../mesh-replay/scripts/jetfoil_omesh.py) uses just the two first blade skins at k-min and their drum radii. It remarches both template volumes, rotates them through the row pitches and checks all 73 volumes against the delivered coordinates. The source method and parameters are described in the release's `shared/ducted_fan/mesh/blade_omesh.py` and `drums.py`. This test is independent of the full geometry-to-volume build.
 
-The second rotor also has 270 blocks and 503,280 cells. The five samples have the same closure counts, minimum scaled Jacobian and casing clearance as the baseline. Maximum wall-normal deviation increases to 54.06° at the rotor. At 0° the Cartesian probe finds 22,506 of 77,808 tested centres without a complete stencil.
+## What passed
 
-The [MACH Pointwise tutorial](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/machAeroTutorials/aero_pointwise.html) uses five domains with an O-grid at the tip. The [MACH overset example](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/machAeroTutorials/overset_surface_mesh.html) overlaps the tip and wing meshes along the span. This example uses its own conforming topology for flat ends. The pyHyp collar turns outward near the ends. At each k, the same rim defines a transfinite H patch with two cells across the thickness. The section seam splits the leading-edge connector, so each cap has five one-to-one subfaces. Only the wall geometry is checked on the remaining drum, hub, tail, duct and plate patches. The coarse cap and the 49.48° deviation at a sharp rim call for refinement before viscous analysis.
+| Local readback | Result |
+| --- | ---: |
+| Structured blocks / cells / nodes | 257 / 19,633,626 / 21,069,727 |
+| Minimum scaled Jacobian over all eight corners | 0.227060 in the passage |
+| Minimum signed corner determinant | 4.419 × 10⁻¹⁴ m³ |
+| Maximum edge aspect ratio | 334.89 on the left plate |
+| Maximum adjacent spacing ratio | 2.613 in the passage |
+| Viscous / overset / far-field BC patches | 2,771 / 238 / 54 |
+| Directed one-to-one interfaces | 994 with coincident nodes |
+| Uncovered / multiply assigned face quads | 0 / 0 |
+| Maximum remarched coordinate difference | 1.74 × 10⁻¹⁶ m |
+| First cell-centre normal distance on blade and vane skins | 12.29–15.00 µm |
+| Largest blade or vane first-layer angle from normal | 17.99° |
 
-Each `run/mesh_*.cgns` retains the overlapping volume blocks. The viewer displays their original structured surface grids. The separately trimmed surface in `run/wall_*.npz` has vertices in metres and zero-based triangles. The rotor caps lie inside the rotating ring and the OGV caps lie inside the casing. Both sets disappear from the trimmed skin. With the ring removed, all 45 rotor tip surfaces must remain exposed. In `run/inside_*.npz`, each block has an (i,j,k) Boolean array with true for cell centres inside the union. These files and their hashes are checked on replay. No surface is added solely for display.
+The high aspect ratio and adjacent spacing change identify areas to inspect in a refinement study. Actual wall y⁺ requires a viscous solution. The supplied ADF file passes the local `cgnscheck` read with 7,154 metadata warnings. The warning counts are 771 missing data classes, 257 missing zone families, 3,063 unresolved family references and 3,063 explicit BC types paired with family names. The audit reads the explicit face types and verifies complete coverage. It does not rewrite the original file.
 
-**Overset connectivity is pending.** The preliminary check takes the outer two cell layers of the body grids, excludes centres inside solids and looks for eight surrounding cell centres outside solids in a single Cartesian grid. At 0°, 21,219 of 78,033 centres lack such a stencil. The other four counts are 21,155, 21,217, 21,247 and 21,219. The probe omits body-grid donors, priorities, final blanking and fringe assignment. Even a complete stencil can span a thin wall. Review the blade resolution and junction overlaps, apply boundary conditions, run solver hole cutting and inspect active donors and orphan cells through rotation before CFD.
+**Solver evidence.** The supplied frozen summary and 40 position logs report zero final orphans with `nearWallDist=0.002` m. The fine check uses 0° through −8° in 0.5° steps. The other sweep uses −15° through −345° in 15° steps. The release uses selected outer-slab priorities of 1.01. Early passes contain orphans. The final pass is the relevant count. These records apply to this exact grid and solver setup only. No local flow solution or new donor search is claimed.
 
-## Near-wall design example
+## Rebuild or rerun the donor checks
 
-At 56 s the 04F clip labels XH1 as an assumed sea-level test case. It gives 12 m/s at 45°, 10,478 rpm, tip speed 137 m/s and a tip-speed Reynolds number of 2.4 million based on diameter. It gives no local shear stress. The [sizing example](yplus/replay.py) uses a [flat-plate estimate](https://ntrs.nasa.gov/api/citations/19750007533/downloads/19750007533.pdf#page=13) as a common design input, with ν = 1.46 × 10⁻⁵ m²/s and uτ ≈ 5.42 m/s. Target y+ = 1 corresponds to a first-cell centre distance of 2.69 µm. The model applies that input to every wall. Actual relative velocity and shear depend on the local flow.
+Extract the trusted release first. These commands print the four-stage build plan and a separate solver check plan without executing external scripts. Choose new output folders. The build stages are the near-body meshes, drum refinement, plate and passage generation, and background assembly. Set `RELEASE` to your extracted root.
 
-~~~sh
-./mesh installed --y-plus 1 --out fan-wall
-./mesh replay --backend mach fan-wall/replay.py --check
-~~~
+```sh
+RELEASE=verified/jetfoil_20261215
+./mesh build-04f "$RELEASE" --out verified/04f-build
+./mesh build-04f "$RELEASE" --gate --grid-dir examples/installed/run --out verified/04f-gate
+```
 
-On the baseline the trial maximum was 1.73 on the hub. Remarching 11 grid groups brought the estimate below 1. Each one-frame sizing grid has 1,481,136 cells and passed CGNS readback, `cgnscheck` and independent replay. Both peak at the outer ring. The second rotor's skin reaches 2.058 µm and an estimated y+ of 0.765. The table gives baseline projections onto local wall normals after excluding first-cell centres inside the geometric solid.
+Append `--run` only in the appropriate environment. The [build wrapper](../../mesh-replay/scripts/jetfoil_build.py) checks the script and geometry inputs before staging a clean copy. The release reports a 12 GB container for generation. A newly built grid under `scripts/cases/04F_jetfoil_patent_crossflow/mesh/grids/LT_nac` can be passed directly to `./mesh check-cfd`. Use that directory as `--grid-dir` to run its own donor checks. The lab’s patched solver is required for selective rotor motion, independently prescribed wall speeds and the original acoustic setup. The archive does not include that fork. The full construction and gate were checked in plan mode only on this machine.
 
-| Region | Maximum d (µm) | Estimated maximum y+ |
-| --- | ---: | ---: |
-| Rotor skin | 2.070 | 0.769 |
-| Rotor trailing edge | 1.238 | 0.460 |
-| Outer ring | 2.434 | 0.904 |
-| Duct | 2.426 | 0.901 |
-| Spinner | 2.423 | 0.900 |
+To regenerate the offline viewer, install the dependencies from `tools/tandem_web/package-lock.json` with `npm ci` in that directory, then run `./mesh replay --backend mach tools/jetfoil_04f_view.py --preview` from the repository root. The PNG capture needs Chrome.
 
-The pooled 95th percentile was 0.834. Geometric masks can be sensitive to wall triangulation. Local face-normal projection approximates a solver's associated wall distance. The display mesh remains coarse. Use [the ADflow check](../../MACH.md#verify-a-viscous-solution) after convergence to evaluate actual values on active faces.
-
-## Rebuild the views
-
-For all four views, run the two flat-ended scripts above and their [rounded baseline](streamlined/replay.py) and [rounded overlapping rotor](projected/streamlined/replay.py) counterparts. Also run the `yplus/replay.py` in each folder to include the refined comparison in its tip dialog. Each offline file embeds the first and last wall-grid layers, three levels of each Cartesian grid and the editable script. Keep the HTML files in their relative locations for switching. Use Node.js 22 and Python with NumPy. For the baseline Blender scenes and movie use Blender 4.5 and FFmpeg. Choose a fresh movie destination.
-
-~~~sh
-(cd tools/tandem_web && npm ci && PYTHON=python3 npm run installed)
-blender -b --factory-startup --python-exit-code 1 -P tools/blender_installed.py
-INSTALLED_MP4="$PWD/new-fan.mp4" blender -b --factory-startup --python-exit-code 1 -P tools/installed_movie.py
-~~~
-
-With all four variants, their sizing runs and Chrome installed, run `npm --prefix tools/tandem_web run check:installed` to check the offline views, script downloads, movie paths, wall estimates and phone layout. Set `FAN_STILLS` to an absolute path to a new directory to capture the axial and profile views and the tip section.
+The [270-block installed concepts](../installed-preview/README.md) and [78-block isolated preview](../jetfoil-preview/replay.py) remain available through `./mesh installed --preview` and `./mesh jetfoil --preview`. The earlier movie and paper used these approximations.

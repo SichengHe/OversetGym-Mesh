@@ -58,13 +58,20 @@ def render(data, src):
             if collar.is_file() and collar.stat().st_size:
                 evidence[key]["collar_video"] = collar.relative_to(ROOT).as_posix()
         if key == "jetfoil":
-            installed = ROOT / "examples" / "installed" / "interactive.html"
+            installed = ROOT / "examples" / "installed-preview" / "interactive.html"
             if installed.is_file() and installed.stat().st_size:
                 evidence[key]["installed_view"] = installed.relative_to(ROOT).as_posix()
             film = ROOT / "media" / "jetfoil-cad-to-mesh.mp4"
             if film.is_file() and film.stat().st_size:
                 evidence[key]["cad_video"] = film.relative_to(ROOT).as_posix()
+    (ROOT/"oversetgym.html").write_text(assemble(src, data, evidence, movie))
+
+
+def assemble(src, data, evidence, movie):
+    """Reuse the same 04F panel and client logic on both offline entry pages."""
     extra = (ROOT/"tools"/"landing.html").read_text()
+    release = src.split("<!--04F-->")[1].split("<!--/04F-->")[0]
+    extra = extra.replace("__RELEASE04__", release)
     style, html, js = extra.split("<!--PART-->")
     page = src[:src.index("</style>")] + style + "</style>\n" + html
     page += src[src.index("<script>"):]
@@ -76,4 +83,4 @@ def render(data, src):
     page = with_jetfoil(page)
     page = page.replace("__EVIDENCE__", json.dumps(evidence,separators=(",",":")))
     page = page.replace("__MESH_DATA__", json.dumps(data,separators=(",",":")).replace("</","<\\/"))
-    (ROOT/"oversetgym.html").write_text(page)
+    return page

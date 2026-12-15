@@ -17,7 +17,7 @@ for title in ["cylinder", "overlap", "gust", "jetfoil"]:
     flags = (["--overset", "on" if title == "overlap" else "off"] if case == "cylinder"
              else ["--frames", "5"])
     dest = out / title
-    subprocess.run([mesh,case,"--backend",args.backend,"--reference",source,"--observed",known,
+    subprocess.run([mesh,case,*(["--preview"] if case=="jetfoil" else []),"--backend",args.backend,"--reference",source,"--observed",known,
                     "--assume",assumed,"--out",dest,*flags],check=True)
     subprocess.run([mesh,"replay","--backend",args.backend,dest/"replay.py","--check"],check=True)
     if shutil.which("cgnscheck"):

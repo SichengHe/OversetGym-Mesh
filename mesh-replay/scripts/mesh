@@ -32,6 +32,16 @@ else
     runner="$HOME/miniconda3/bin/python"
   fi
 fi
+case "${1:-}" in
+  build-04f) shift; exec "$runner" "$here/jetfoil_build.py" "$@" ;;
+  jetfoil|installed)
+    entry="$1"; shift
+    if [ "${1:-}" = --preview ]; then
+      shift
+      exec "$runner" "$here/mesh.py" "$entry" "$@"
+    fi
+    exec "$runner" "$here/jetfoil_04f.py" "$@" ;;
+esac
 if [ "${1:-}" = check-cfd ]; then
   shift
   exec "$runner" "$here/check_cfd.py" "$@"

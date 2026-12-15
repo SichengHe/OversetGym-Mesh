@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
-const base = join(here, '../../examples/installed')
+const base = join(here, '../../examples/installed-preview')
 const read = name => readFileSync(join(here, name), 'utf8')
 const temp = mkdtempSync(join(tmpdir(), 'fan-view-'))
 function packageView(dir, js, ...args) {

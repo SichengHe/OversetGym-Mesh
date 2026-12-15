@@ -75,7 +75,9 @@ def reference_note(path, observed, assumptions):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
-                                 epilog="Run './mesh check-cfd RUN [--overlap] [--json]' to audit saved MACH grids.")
+                                 epilog="JetFoil and installed use 04F by default. Run './mesh jetfoil --help' for release import, "
+                                        "'./mesh build-04f --help' for the build plan, or place '--preview' immediately "
+                                        "after the case for the archived geometry. Run './mesh check-cfd RUN' to audit a grid.")
     ap.add_argument("case", choices=CASES)
     ap.add_argument("--reference", type=Path, help="optional source image, clip or text for the record")
     ap.add_argument("--observed", default="", help="what is known from the reference")

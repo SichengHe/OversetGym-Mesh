@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tandem_web.installed_data import BOXES, component_parents
 sys.path.pop(0)
 
-CASE = Path(__file__).resolve().parents[1] / "examples" / "installed"
+CASE = Path(__file__).resolve().parents[1] / "examples" / "installed-preview"
 CASE = Path(os.environ.get("INSTALLED_CASE", CASE)).resolve()
 OUT = Path(os.environ.get("INSTALLED_OUT", CASE)).resolve()
 TURN = 192

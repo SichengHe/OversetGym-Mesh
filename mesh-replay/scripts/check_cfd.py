@@ -99,6 +99,17 @@ def check_frame(path, frame, manifest, code, overlap=False):
 def check_run(path, overlap=False):
     """Check one snapshot or every saved snapshot named by one run manifest."""
     run = path if path.is_dir() else path.parent
+    # LT_nac is an external ADF grid with native viscous wall families.
+    # Its report replaces the internal MeshReplay motion tags here.
+    from jetfoil_04f import CGNS, audit, check
+    if (run / CGNS).is_file() and (path.is_dir() or path.name == CGNS):
+        if (run/'manifest.json').exists():
+            result = check(run)
+        else:
+            result = audit(run.resolve(),original=(run/'overset_gate').is_dir())
+        result["file"] = str(run/CGNS)
+        yield result
+        return
     manifest = json.loads((run / "manifest.json").read_text())
     settings = manifest["settings"]
     if settings["case"] not in CASES or settings["backend"] != "mach":
@@ -131,9 +142,12 @@ def summary(r):
         line += f"  Cartesian_misses={s['cartesian_misses']}/{s['screened']}"
         if "no_complete_box" in s:
             line += f"  no_box={s['no_complete_box']}/{s['screened']}"
+    if "recorded_gates" in r:
+        data = r["recorded_gates"]
+        line += f"  supplied_gates={data['positions']} max_final_orphans={data['max_final_orphans']}"
     notes = list(r["blockers"])
     if r["overset_assembly_pending"]:
-        notes.append("solver donor search pending")
+        notes.append("no local donor search" if "recorded_gates" in r else "solver donor search pending")
     return line + ("  " + ", ".join(notes) if notes else "")
 
 
@@ -141,7 +155,7 @@ def main():
     parser = argparse.ArgumentParser(prog="mesh check-cfd", description=__doc__,
                                      epilog="0 static checks passed, 1 blocked, 2 invalid input or failed verification.")
     parser.add_argument("paths", nargs="+", type=Path, help="run directory or one .cgns next to its manifest.json")
-    parser.add_argument("--overlap", action="store_true", help="geometric stencil screen for installed and gust cases")
+    parser.add_argument("--overlap", action="store_true", help="geometric screen for previews and wings. LT_nac always verifies its supplied gate logs")
     parser.add_argument("--json", action="store_true", help="emit full per-frame details as a JSON array")
     args = parser.parse_args()
     results = []

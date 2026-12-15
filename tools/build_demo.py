@@ -25,7 +25,7 @@ def prepare(case, mode, work):
     changes = ["overset=True"] if case == "overlap" else []
     script = recipe(name, mode, changes, reference_note(*REFERENCES[name]))
     if mode == "mach":
-        folder = ROOT / "examples" / case
+        folder = ROOT / "examples" / ("jetfoil-preview" if case=="jetfoil" else case)
         folder.mkdir(exist_ok=True, parents=True)
         (folder / "replay.py").write_text(script)
     scope = {"__file__": str(ROOT / "replay.py"), "__name__": "preview"}

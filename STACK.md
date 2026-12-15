@@ -19,6 +19,8 @@ The table covers all six core and four optional packages in the [upstream module
 | [multiPoint](https://mdolab-multipoint.readthedocs-hosted.com/en/latest/) | Optional | Distributed multipoint optimization. No current integration. |
 | [DAFoam](https://dafoam.github.io/) | Optional | OpenFOAM-based adjoint solver. No current integration. |
 
+**04F import.** The [LT_nac release](examples/installed/README.md) uses NumPy and cgnsutilities for mesh inspection. Its staged geometry rebuild uses the supplied scripts and pyHyp. Repeating the moving-grid donor checks requires the lab’s ADflow fork.
+
 **What this repository adds.** The [case scripts](mesh-replay/scripts/cases) define the geometry, topology and motion. MeshReplay builds [wingtip caps](mesh-replay/scripts/wing_tip.py), checks [wall closure](mesh-replay/scripts/shell.py) and [fan junctions](mesh-replay/scripts/installed_audit.py), [reuses unchanged marches](mesh-replay/scripts/remesh.py) and records mesh quality and fingerprints for replay. The [verification report](VERIFICATION.md) covers mesh checks. The wing and fan examples still require solver-side overset assembly and validation.
 
 ## Native mesh environment
@@ -27,7 +29,7 @@ These versions describe the Apple Silicon mesh runs. Other platforms can use the
 
 | Layer | Reference environment |
 | --- | --- |
-| Arrays and geometry | Python 3.11.15, NumPy 2.4.3 and SciPy 1.17.1. The installed fan also uses [Manifold](https://github.com/elalish/manifold) (`manifold3d` 4.0.0) for solid unions, clearance and inside tests. |
+| Arrays and geometry | Python 3.11.15, NumPy 2.4.3 and SciPy 1.17.1. The archived installed preview also uses [Manifold](https://github.com/elalish/manifold) (`manifold3d` 4.0.0) for solid unions, clearance and inside tests. |
 | Native libraries | mpi4py 4.1.1, Open MPI 5.0.9, PETSc 3.24.4, CGNS 4.5.1 and parallel HDF5 2.0.0. The replay runs on one MPI rank. |
 | Build | The [macOS build script](tools/bootstrap-mac.sh) pins [pyHyp](https://github.com/mdolab/pyhyp/commit/476c682c10a298859a7b657ca7c9b78f6ca7ee5a) and [IDWarp](https://github.com/mdolab/idwarp/commit/d399e6d214453abc509435b58340dea7fded01c3) and applies local PETSc 3.24 patches. The native build uses GNU Fortran and NumPy F2PY. |
 

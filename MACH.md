@@ -53,12 +53,23 @@ This is a small test of the mesh-to-solver workflow. Inviscid flow omits viscous
 
 **Verification status.** We tested the native mesh build, CGNS readback, boundary coverage, replay and command construction. The container and the ADflow solve still need an end-to-end run. No flow coefficients are reported here.
 
+## JetFoil 04F
+
+For a [full installed-fan mesh](examples/installed/README.md), place the 04F release ZIP in the working directory mounted by Docker. The input CGNS uses ADF and requires a CGNS build that can read it.
+
+```sh
+./mesh image jetfoil --release JetFoil_patent_release_2026-12-15.zip --out fan
+./mesh image check-cfd fan/run
+```
+
+The supplied logs use a patched ADflow with selective block rotation. A stock solver image alone cannot reproduce the reported moving-grid configuration. See the [separate build and solver plans](examples/installed/README.md#rebuild-or-rerun-the-donor-checks).
+
 ## 4. Change the geometry or motion
 
 ```sh
 ./mesh image gust --set spacing=1.2 --frames 5 --out formation
 ./mesh image replay formation/replay.py --check
-./mesh image jetfoil --frames 5 --out fan
+./mesh image jetfoil --preview --frames 5 --out fan-preview
 ./mesh image surface --input wing.xyz --set closed=True --set distance=0.05 --out custom
 ```
 
@@ -94,26 +105,26 @@ The [CFD preflight](CFD_CHECK.md) checks boundary coverage on saved grids. The w
 
 ## 6. Size and check the first layer
 
-Choose a y+ target for your turbulence model and wall treatment. The default installed grid has no y+ target. To size a viscous grid using your own flow estimates, set the shell variables `NU` to the kinematic viscosity in m²/s and `U_TAU` to the friction velocity in m/s. Both must be positive. For the [installed example](GUIDE.md#change-the-installed-fan), install the junction-check dependency first.
+Choose a y+ target for your turbulence model and wall treatment. The 04F blade skins have measured first cell-centre distances of 12.29 to 15.00 µm. Wall y+ requires a viscous solution. The following sizing example uses the archived preview. To size a viscous grid using your own flow estimates, set the shell variables `NU` to the kinematic viscosity in m²/s and `U_TAU` to the friction velocity in m/s. Both must be positive. For the [installed example](GUIDE.md#change-the-installed-fan), install the junction-check dependency first.
 
 ```sh
 ./mesh gust --equations rans --y-plus 1 --nu "$NU" --u-tau "$U_TAU" --out gust-wall
-./mesh installed --y-plus 1 --nu "$NU" --u-tau "$U_TAU" --out fan-wall
+./mesh installed --preview --y-plus 1 --nu "$NU" --u-tau "$U_TAU" --out fan-wall
 ```
 
 The generator estimates [y+ = uτ d / ν](https://turbmodels.larc.nasa.gov/Other_exp_Data/Speedbump_sep_exp/Smooth_Body_Separation_Exp_Final_Report.pdf#page=72) from the first cell centre's normal distance `d`. At target 1 the design limit is `d = ν / uτ`. An orthogonal first layer is twice that distance thick. The generator starts at 80% of this thickness and may reduce it for short installed collars.
 
-### Optional 04F XH1 estimate
+### Optional XH1 estimate for the archived preview
 
 ```sh
-./mesh installed --y-plus 1 --out xh1-spacing
+./mesh installed --preview --y-plus 1 --out xh1-spacing
 ```
 
 Omitting both flow inputs in this command selects the [04F XH1 estimate](mesh-replay/scripts/yplus.py) at the default radius of 0.125 m. The assumed test point is 12 m/s, 45°, 10,478 rpm and sea level. The model uses a tip speed of 137 m/s, a diameter Reynolds number of 2.4 million and ν = 1.46 × 10⁻⁵ m²/s. A flat-plate estimate `Cf = 0.0592 Re_D^(-0.2)` gives `uτ ≈ 5.42 m/s`, a centre limit of 2.69 µm and a nominal first edge of 4.31 µm.
 
 This approximation supplies a single friction velocity for sizing. It leaves the default patent-inspired ring and long tail in place. Choose the [free-tip geometry](GUIDE.md#change-the-installed-fan) separately. For another radius or for gust RANS, supply both flow inputs when using `--y-plus`.
 
-The [baseline](examples/installed/yplus/replay.py) and [assumed overlapping rotor](examples/installed/projected/yplus/replay.py) each use 1,481,136 cells for a single sizing frame. Both peak at an estimated y+ of 0.904 on the ring. They share the ring grid and the same friction velocity assumption. The calculation cannot predict how changing blade twist changes wall shear.
+The [baseline](examples/installed-preview/yplus/replay.py) and [assumed overlapping rotor](examples/installed-preview/projected/yplus/replay.py) each use 1,481,136 cells for a single sizing frame. Both peak at an estimated y+ of 0.904 on the ring. They share the ring grid and the same friction velocity assumption. The calculation cannot predict how changing blade twist changes wall shear.
 
 Inspect `yplus_design` and each `snapshots[].wall_resolution` in `run/manifest.json`. Compare the estimated maximum, 95th percentile and count above target by region, including the two faces adjacent to the trailing edge at each span station. The installed junction check uses a geometric mask and excludes buried blade ends. `solver_verified` remains false. Without a y+ design the report gives geometric distances only.
 

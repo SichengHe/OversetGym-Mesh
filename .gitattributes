@@ -4,12 +4,14 @@
 *.gif binary
 *.webp binary
 *.mp4 binary
+*.zip binary
 *.xyz -text -diff linguist-generated=true
 *.patch -whitespace
 /index.html -diff linguist-generated=true
 /oversetgym.html -diff linguist-generated=true
 blender_views/*.html -diff linguist-generated=true
 examples/installed/interactive.html -diff linguist-generated=true
-examples/installed/projected/interactive.html -diff linguist-generated=true
-examples/installed/**/streamlined/interactive.html -diff linguist-generated=true
+examples/installed-preview/interactive.html -diff linguist-generated=true
+examples/installed-preview/projected/interactive.html -diff linguist-generated=true
+examples/installed-preview/**/streamlined/interactive.html -diff linguist-generated=true
 pyvista_views/*.html -diff linguist-generated=true

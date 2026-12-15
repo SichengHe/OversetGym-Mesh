@@ -7,7 +7,7 @@ import subprocess
 import bpy
 from mathutils import Vector
 
-CASE = Path(__file__).resolve().parents[1] / "examples" / "installed"
+CASE = Path(__file__).resolve().parents[1] / "examples" / "installed-preview"
 dest = Path(os.environ.get("INSTALLED_MP4", CASE / "installed.mp4")).resolve()
 if dest.exists():
     raise FileExistsError(f"Choose a new output with INSTALLED_MP4. Already exists: {dest}")

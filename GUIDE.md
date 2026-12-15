@@ -12,7 +12,8 @@ Get a quality-checked mesh and the Python script to rebuild it. MeshReplay is th
 | --- | --- | --- |
 | [Dimensioned image](references/cylinder.svg) | Circular section with a diameter of 1 m | Span, outer extent and grid topology |
 | [Flight clip](references/gust.mp4) from [XD² Lab](https://sichenghe.github.io/) | Two swept wings in tandem. The website specifies a 0.9 m separation. | Planform details, gust speed, heave, pitch, bending and twist |
-| [Patent drawing](references/jetfoil-patent.png) and [prompt](references/jetfoil.txt) | The drawing shows the fan assembly. The prompt specifies 45 rotating blades and 28 stationary vanes. | Profiles, dimensions and rotation law |
+| [04F release](examples/installed/README.md) | CGNS, wall families, drum radii and explicit cuts | Use the released configuration and identify any changed inputs |
+| Archived [patent drawing](references/jetfoil-patent.png) and [prompt](references/jetfoil.txt) | The drawing shows the fan assembly. The prompt specifies 45 rotating blades and 28 stationary vanes. | Profiles, dimensions and rotation law |
 
 Attach a reference to the $mesh-replay skill in Codex or simply describe the case. The agent interprets the input. Inspect the declared assumptions and settings before relying on a dimension or motion. The offline page illustrates three prepared mappings. The web viewer does not upload files or reconstruct unknown 3D geometry.
 
@@ -87,7 +88,9 @@ The wings use 41 verified mesh snapshots as shape keys over frames 1–121. Inte
 
 ### Render JetFoil
 
-In [the viewer](oversetgym.html), select **Patent + text / JetFoil** and **Blender video**. Keep the `blender_views` directory next to the HTML file. The first four seconds separate and assemble the components for inspection. The prescribed turn starts at frame 97. Follow the gold blade through one revolution, or jump to frames 97, 145, 193, 241 and 289 in Blender to inspect the five verified positions. The film shows selected surface grid lines and a cutaway of the duct. The background grid is hidden.
+Select the archived preview for these earlier Blender examples. For the current case use the [04F viewer](examples/installed/interactive.html).
+
+In [the viewer](oversetgym.html), select **JetFoil**, open the archived isolated preview, and choose the earlier Blender video. Keep the `blender_views` directory next to the HTML file. The first four seconds separate and assemble the components for inspection. The prescribed turn starts at frame 97. Follow the gold blade through one revolution, or jump to frames 97, 145, 193, 241 and 289 in Blender to inspect the five verified positions. The film shows selected surface grid lines and a cutaway of the duct. The background grid is hidden.
 
 Render directly from the bundled scene with Blender 4.5 and FFmpeg with `drawtext` and `libx264`. The optional WebP preview uses `libwebp_anim`. Set `BLENDER` to the executable path if needed. Append `--metal` for Apple GPU rendering.
 
@@ -156,7 +159,7 @@ The skill interprets a request and saves a script. The offline page provides the
 ./mesh cylinder --overset off --out plain
 ./mesh cylinder --overset on --out overlapping
 ./mesh gust --set wings=2 --set spacing=0.9 --set bend=0.135 --set twist_deg=12 --frames 5 --out flight
-./mesh jetfoil --set blades=45 --set vanes=28 --frames 5 --out fan
+./mesh jetfoil --release "$HOME/Downloads/JetFoil_patent_release_2026-12-15.zip" --out fan
 ./mesh replay --backend mach flight/replay.py --check
 ~~~
 
@@ -167,7 +170,7 @@ Record how you interpreted a local source with the command below. The CLI record
 ./mesh replay --backend mach drawing/replay.py --check
 ~~~
 
-Use --script-only to generate a script for another machine. Lengths are metres, time is seconds and angular settings are degrees. A single snapshot uses phase in [0,1]. Multiple frames include both endpoints. The fan's first and last frames therefore show the same physical position.
+Use --script-only to generate a script for another machine. Lengths are metres, time is seconds and angular settings are degrees. A single snapshot uses phase in [0,1]. Multiple frames include both endpoints. These frame options apply to the parametric cases. The 04F import reads one CGNS plus evidence for 40 rotor positions.
 
 ## What the three examples teach
 
@@ -175,11 +178,11 @@ Use --script-only to generate a script for another machine. Lengths are metres, 
 | --- | --- | --- |
 | Cylinder | Toggle overset | Identical wall points. One extended O-grid versus a short collar and a Cartesian background. |
 | Gust | Switch between rigid motion and prescribed bending plus twist | The 0.9 m separation at 15 m/s gives a 60 ms delay. Tip deformation grows quadratically with normalized span. |
-| JetFoil | Drag through one revolution | 45 rotor blocks, 28 stator blocks, a hub, two drums, a duct and a background. Only the rotor, its drum and hub move. |
+| JetFoil | Drag through one revolution | Only 45 rotor blades and their drum move around y. The other 211 blocks are fixed. |
 
 The gust example uses a translating frame and a finite 1−cos envelope inspired by the OversetGym tandem flight demonstration. The response is prescribed. The source clip shows a separate simulation. The example meshes contain no flow fields or source CAD.
 
-The [JetFoil example](examples/jetfoil/replay.py) uses the [cover drawing](https://patentimages.storage.googleapis.com/65/29/39/5a161104e96b7f/US12291977-20250506-D00000.png) from Whisper Aero's [*Propulsor fan array*, US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en). Open the drawing in the viewer to see the hub (205), fan (209), housing (217) and stator vanes (219A). The mesh models one propulsor with idealized dimensions. Only the view cuts away the duct. The script records the original PNG's SHA-256 and the prompt that specifies the blade counts and motion.
+The [archived isolated JetFoil preview](examples/jetfoil-preview/replay.py) uses the [cover drawing](https://patentimages.storage.googleapis.com/65/29/39/5a161104e96b7f/US12291977-20250506-D00000.png) from Whisper Aero's [*Propulsor fan array*, US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en). Open the drawing in the viewer to see the hub (205), fan (209), housing (217) and stator vanes (219A). The mesh models one propulsor with idealized dimensions. Only the view cuts away the duct. The script records the original PNG's SHA-256 and the prompt that specifies the blade counts and motion.
 
 ## Check a finite wing
 
@@ -198,28 +201,32 @@ Both settings keep the same rounded trailing edge and closed tips. For RANS you 
 
 ## Change the installed fan
 
-Open the [installed fan](examples/installed/interactive.html#tip) to inspect the closed rotor and outlet guide vane (OGV) ends. Both rows, the wing and the cowl have matching end caps through all layers. Other installed components have shell checks at `kMin` only. The simpler `jetfoil` layout is an open preview.
+Use [JetFoil 04F](examples/installed/README.md) for the default case. Start with the released CGNS and preserve its surface masks and family names. The replay remarches 73 wall-ended O-grids. The separate `./mesh build-04f` command plans a full rebuild in a new folder. A changed grid needs new solver checks.
+
+### Archived 270-block concepts
+
+Open the [installed fan](examples/installed-preview/interactive.html#tip) to inspect the closed rotor and outlet guide vane (OGV) ends. Both rows, the wing and the cowl have matching end caps through all layers. Other installed components have shell checks at `kMin` only. The simpler `jetfoil` layout is an open preview.
 
 The default `installed` geometry draws on [US 12,291,977 B2, figures 7–9 and 12C](https://patents.google.com/patent/US12291977B2/en). With `rotor_ring=True`, the spinner, rotor drum, blades and outer tension ring turn together. The blade tips end inside the ring. Check clearance between the **ring and casing** in each frame. The ring uses part of the nominal `tip_gap`. The OGVs remain attached to the fixed casing.
 
 The dimensions are illustrative. With rotor radius R = 0.125 m, the default tail is 1.74R long (`tail_length`) with exit radius 0.16R (`tail_exit_radius`). This model covers the exterior only and omits internal cooling flow. The ring attachment alone does not establish how the motor drives the rotor.
 
-Select **Centrebody → Rounded** in [Profile](examples/installed/streamlined/interactive.html#profile) for a smooth spinner and a tail that tapers all the way to the axis. Use `--set streamlined=True` to generate this assumed contour. Leave `tail_exit_radius` at its default when using this option. Only the flat-ended variant uses that radius.
+Select **Centrebody → Rounded** in [Profile](examples/installed-preview/streamlined/interactive.html#profile) for a smooth spinner and a tail that tapers all the way to the axis. Use `--set streamlined=True` to generate this assumed contour. Leave `tail_exit_radius` at its default when using this option. Only the flat-ended variant uses that radius.
 
 The separate 04F video shows no visible outer ring. Use `--set rotor_ring=False` for a free-tip comparison and measure clearance from the blade tips. The free-tip example below also approximates the shorter tail in that view. The 04F XH1 operating point enters only the optional [first-layer estimate](MACH.md#6-size-and-check-the-first-layer).
 
 ~~~sh
 ./mesh replay --backend mach -m pip install manifold3d==4.0.0
-./mesh installed --frames 5 --out banded
-./mesh installed --set rotor_ring=False --set tail_length=0.68 --set tail_exit_radius=0.045 --out free-tip
+./mesh installed --preview --frames 5 --out banded
+./mesh installed --preview --set rotor_ring=False --set tail_length=0.68 --set tail_exit_radius=0.045 --out free-tip
 ~~~
 
 In the single-frame free-tip check, all 45 rotor caps remained exposed after trimming and the minimum blade-to-housing gap was 3.378 mm. The default ring encloses those caps. Its outer surface came within 2.020 mm of the casing across the five samples.
 
-Compare the [baseline](examples/installed/interactive.html#axial) with an [assumed overlapping rotor](examples/installed/projected/interactive.html#axial) along the shaft. Both viewers pause at zero degrees. Figures 6A–B describe overlap without specifying the angle. The optional setting below keeps the axial chord and sets the projected leading-to-trailing-edge angle to 1.08 × 8° = 8.64° at each span station. This changes blade length and twist. Read `wall_topology` for projected overlap and `junctions` for the minimum 3D separation of adjacent untrimmed blades.
+Compare the [baseline](examples/installed-preview/interactive.html#axial) with an [assumed overlapping rotor](examples/installed-preview/projected/interactive.html#axial) along the shaft. Both viewers pause at zero degrees. Figures 6A–B describe overlap without specifying the angle. The optional setting below keeps the axial chord and sets the projected leading-to-trailing-edge angle to 1.08 × 8° = 8.64° at each span station. This changes blade length and twist. Read `wall_topology` for projected overlap and `junctions` for the minimum 3D separation of adjacent untrimmed blades.
 
 ~~~sh
-./mesh installed --frames 5 --reuse banded/run --set rotor_pitch_ratio=1.08 --out twisted
+./mesh installed --preview --frames 5 --reuse banded/run --set rotor_pitch_ratio=1.08 --out twisted
 ./mesh replay --backend mach twisted/replay.py --check
 ~~~
 
@@ -228,8 +235,8 @@ Compare the [baseline](examples/installed/interactive.html#axial) with an [assum
 Use `--reuse` with an existing installed **run** folder and a fresh output folder. Changing the tail length also moves its end cap. The generator detects both changes from their surfaces. To force regeneration even for an unchanged surface, repeat `--remesh LABEL` for each pyHyp call you want to rerun.
 
 ~~~sh
-./mesh installed --frames 5 --reuse banded/run --set tail_length=1.81 --out longer
-./mesh installed --frames 5 --reuse banded/run --remesh tail --out refreshed
+./mesh installed --preview --frames 5 --reuse banded/run --set tail_length=1.81 --out longer
+./mesh installed --preview --frames 5 --reuse banded/run --remesh tail --out refreshed
 ./mesh replay --backend mach longer/replay.py --check
 ~~~
 

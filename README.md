@@ -11,7 +11,7 @@
   <a href="./paper/OversetGym-Mesh.pdf">Paper (PDF)</a> ·
   <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
   <a href="./media/airfoil-collar.mp4?raw=true">Airfoil collar video</a> ·
-  <a href="./media/jetfoil-cad-to-mesh.mp4?raw=true">JetFoil · CAD to mesh</a> ·
+  <a href="./examples/installed/README.md">JetFoil 04F</a> ·
   <a href="#built-with-mach-aero-and-pyvista">MACH-Aero &amp; PyVista</a> ·
   <a href="#references">References</a> ·
   <a href="./CFD_CHECK.md">CFD checks</a> ·
@@ -80,7 +80,7 @@ This lightweight preview uses analytic layers and prescribed motion, and writes 
 | --- | --- | --- |
 | [A dimensioned sketch](./references/cylinder.svg) | [Cylinder](./examples/cylinder/replay.py) | Switch from a single O-grid to a [collar and background grid](./examples/overlap/replay.py) while keeping every wall node in place. |
 | [A flight clip](./references/gust.mp4) from [XD² Lab](https://sichenghe.github.io/) | [Tandem wings](./examples/gust/replay.py) | Change the wing spacing, bend, or twist. Compare the earlier open-tip [Blender](./blender_views/gust.mp4) and [PyVista](./pyvista_views/gust.mp4) views. |
-| [A patent drawing](./references/jetfoil-patent.png) and a [short prompt](./references/jetfoil.txt) | [JetFoil](./examples/jetfoil/replay.py) | Rotate 45 blades and the hub past 28 fixed vanes in a 78-block open preview. |
+| Dewang Sahay’s 04F release and the [patent drawing](./references/jetfoil-patent.png) | [JetFoil 04F](./examples/installed/README.md) | Inspect 45 rotor blades, 28 stator vanes and the surrounding wing. Remarch the blade O-grids and compare all 73 blocks with the supplied CGNS. |
 | A structured Plot3D surface | [Custom geometry](./GUIDE.md#use-pyhyp-or-your-own-surface) | Choose the first cell height, marching distance, and motion law. |
 
 The [MeshReplay skill](./GUIDE.md#ask-for-a-mesh) helps Codex interpret a reference and write down which dimensions came from it and which you assumed. For example, the flight clip shows the formation, and the accompanying description gives the spacing. We prescribe the wing profiles and deformation. The command line takes explicit parameters, so you can also skip the skill entirely.
@@ -93,6 +93,27 @@ The animation uses the first wing's undeformed pyHyp grid. The eight layers cont
 
 The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gust --equations rans --first-spacing 2e-5 --out flight-rans`. [Review the spacing and trailing-edge assumptions](MACH.md) before choosing a first layer. Each free tip rises 4.81 mm at mid-chord. Set `tip_bulge=0` for flat ends. Both examples keep the same rounded trailing edge.
 
+### JetFoil 04F
+
+[![04F wing cutaway, wall layers and blade O-grids](./examples/installed/jetfoil-04f.png)](./examples/installed/interactive.html)
+
+[Explore the mesh locally](./examples/installed/interactive.html) · [Reproduce the checks](./examples/installed/README.md) · [Inspect the measurements](./examples/installed/audit.json)
+
+Dewang Sahay’s LT_nac test case places a ducted fan in a wing with solid end plates. The grid has **257 blocks and 19,633,626 cells**. Each blade O-grid ends on the hub and casing walls. The rotor drum and 45 blades turn about the y axis. The other 211 blocks, including all stator vanes, stay fixed.
+
+With the original release ZIP and a MACH environment, run
+
+```sh
+./mesh jetfoil --release "$HOME/Downloads/JetFoil_patent_release_2026-12-15.zip" --out fan
+./mesh replay --backend mach fan/replay.py --check
+./mesh check-cfd fan/run
+```
+
+The importer checks the original files, rebuilds both blade rows from the wall sections and audits every cell and block face. The full CGNS and solver inputs stay local. The [method and build instructions](./examples/installed/README.md#how-to-mesh-the-junctions) cover blade sections, drum spacing, end plates and the 100 m outer sphere.
+
+<details>
+<summary>Earlier drawing-based previews and CAD-to-mesh film</summary>
+
 ### JetFoil from a patent drawing
 
 <p align="center">
@@ -101,8 +122,8 @@ The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gus
 
 <p align="center">
   <a href="./media/jetfoil-cad-to-mesh.mp4?raw=true"><strong>Watch CAD to mesh (1080p, 19 s)</strong></a> ·
-  <a href="./examples/installed/streamlined/interactive.html#profile">Explore this mesh</a> ·
-  <a href="./examples/installed/streamlined/replay.py">Get the script</a>
+  <a href="./examples/installed-preview/streamlined/interactive.html#profile">Explore this mesh</a> ·
+  <a href="./examples/installed-preview/streamlined/replay.py">Get the script</a>
 </p>
 
 The opening [drawing](./references/jetfoil-patent.png) is figure 2A of [Moore et al. (2025), US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). It shows how the fan fits inside the propulsor. The [prompt](./references/jetfoil.txt) specifies 45 blades and 28 guide vanes. The spinner, rotor, guide vanes and tail take shape in place on the drawing. The camera then follows the assembly, surface grids and one rotor revolution. The rounded centrebody is an illustrative design. The cutaway shows the installed configuration with 270 blocks and 535,920 cells before hole cutting. [How the film was made](./VERIFICATION.md#jetfoil-cad-to-mesh).
@@ -110,7 +131,7 @@ The opening [drawing](./references/jetfoil-patent.png) is figure 2A of [Moore et
 <details>
 <summary>Original patent figure and isolated fan in Blender</summary>
 
-| Whisper Aero · [US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en) | [JetFoil mesh](./examples/jetfoil/replay.py) · Blender cutaway |
+| Whisper Aero · [US 12,291,977 B2, Fig. 2A](https://patents.google.com/patent/US12291977B2/en) | [JetFoil mesh](./examples/jetfoil-preview/replay.py) · Blender cutaway |
 | :---: | :---: |
 | [<img src="./references/jetfoil-patent.png" width="400" alt="Exploded view of a Whisper Aero propulsor">](./references/jetfoil-patent.png) | [<img src="./media/jetfoil.webp" width="400" alt="The ducted fan mesh comes together, then the rotor and hub turn past the stationary vanes">](./blender_views/jetfoil.mp4?raw=true) |
 
@@ -118,23 +139,25 @@ The opening [drawing](./references/jetfoil-patent.png) is figure 2A of [Moore et
 
 </details>
 
-To see the fan inside a wing, open the [installed fan viewer](./examples/installed/interactive.html) locally. Select **Cutaway** to reveal the rotor or **Stator** to inspect the outlet guide vanes. The [270-block example](./examples/installed/README.md) adds the cowl, wing, end plates and nested background grids. The spinner, inner drum, 45 blades and outer tension ring turn together. Open [Profile](./examples/installed/interactive.html#profile) to see the longer fixed tail. Open [Tip section](./examples/installed/interactive.html#tip) to follow the mesh from the blade to its cap. Replay checks every interface node on the blades and vanes through all layers, trims buried walls and checks each vane joint. Full overset connectivity is pending.
+To see the fan inside a wing, open the [installed fan viewer](./examples/installed-preview/interactive.html) locally. Select **Cutaway** to reveal the rotor or **Stator** to inspect the outlet guide vanes. The [270-block example](./examples/installed-preview/README.md) adds the cowl, wing, end plates and nested background grids. The spinner, inner drum, 45 blades and outer tension ring turn together. Open [Profile](./examples/installed-preview/interactive.html#profile) to see the longer fixed tail. Open [Tip section](./examples/installed-preview/interactive.html#tip) to follow the mesh from the blade to its cap. Replay checks every interface node on the blades and vanes through all layers, trims buried walls and checks each vane joint. Full overset connectivity is pending.
 
-Use **Centrebody → Rounded** to inspect the [smoothly closed spinner and tail](./examples/installed/streamlined/interactive.html#profile). The two ends use curved multiblock caps with matching nodes through every layer. **Flat exit** restores the original profile.
+Use **Centrebody → Rounded** to inspect the [smoothly closed spinner and tail](./examples/installed-preview/streamlined/interactive.html#profile). The two ends use curved multiblock caps with matching nodes through every layer. **Flat exit** restores the original profile.
 
-In the [front view](./examples/installed/interactive.html#axial), switch from **Baseline** to [**1.08× pitch**](./examples/installed/projected/interactive.html#axial). The patent describes blades that overlap in this view. The second rotor uses an assumed twist to illustrate that arrangement. The blades remain 4.69 mm apart in 3D. [Watch the baseline rotate](./examples/installed/installed.mp4?raw=true) or [compare both designs](examples/installed/README.md#geometry-and-angle-convention).
+In the [front view](./examples/installed-preview/interactive.html#axial), switch from **Baseline** to [**1.08× pitch**](./examples/installed-preview/projected/interactive.html#axial). The patent describes blades that overlap in this view. The second rotor uses an assumed twist to illustrate that arrangement. The blades remain 4.69 mm apart in 3D. [Watch the baseline rotate](./examples/installed-preview/installed.mp4?raw=true) or [compare both designs](examples/installed-preview/README.md#geometry-and-angle-convention).
 
-Select **Estimate wall y+** inside the tip section to compare the fast preview against a [separate near-wall mesh](examples/installed/yplus/replay.py). The [XH1 sizing example](./mesh-replay/scripts/yplus.py) applies a [flat-plate correlation from Miner and Campbell (1975), equation 4](https://ntrs.nasa.gov/api/citations/19750007533/downloads/19750007533.pdf#page=13) using the fan diameter and tip speed. This estimates the first cell height. Actual wall y⁺ requires a viscous flow solution.
+Select **Estimate wall y+** inside the tip section to compare the fast preview against a [separate near-wall mesh](examples/installed-preview/yplus/replay.py). The [XH1 sizing example](./mesh-replay/scripts/yplus.py) applies a [flat-plate correlation from Miner and Campbell (1975), equation 4](https://ntrs.nasa.gov/api/citations/19750007533/downloads/19750007533.pdf#page=13) using the fan diameter and tip speed. This estimates the first cell height. Actual wall y⁺ requires a viscous flow solution.
 
-The [installed model](./examples/installed/README.md#geometry-and-angle-convention) also uses the 04F mesh video for the installation layout and row counts. The [replay script](./examples/installed/replay.py#L26) records the SHA-256 fingerprint of that input and the assumed dimensions.
+The [installed model](./examples/installed-preview/README.md#geometry-and-angle-convention) also uses the 04F mesh video for the installation layout and row counts. The [replay script](./examples/installed-preview/replay.py#L26) records the SHA-256 fingerprint of that input and the assumed dimensions.
+
+</details>
 
 ### Can I remesh just the part that changed?
 
-For an installed fan, save the first run and reuse it when changing the tail length. Both runs stay independently replayable.
+The 04F builder refines the two drums independently of the blade O-grids. In the earlier installed preview, you can also reuse the first run when changing the tail length. Both runs stay independently replayable.
 
 ```sh
-./mesh installed --out fan-base
-./mesh installed --reuse fan-base/run --set tail_length=1.81 --out fan-long
+./mesh installed --preview --out fan-base
+./mesh installed --preview --reuse fan-base/run --set tail_length=1.81 --out fan-long
 ```
 
 In this test the generator reused 20 of 22 pyHyp calls. The tail and its five end patches changed. All 264 other CGNS blocks retained identical coordinates. See `fan-long/run/reuse.json`. The full assembly checks still run.
@@ -145,15 +168,16 @@ Each run records its settings, software versions, file fingerprints, and the min
 
 ## Can I run CFD on it?
 
-Run `./mesh check-cfd flight/run` in a native MACH environment. Add `--overlap` to screen interpolation stencils for the wings or installed fan and `--json` to locate issues by block. The [CFD check report](./CFD_CHECK.md) covers dependencies, commands and results.
+Run `./mesh check-cfd flight/run` in a native MACH environment. Add `--overlap` to screen interpolation stencils for the wings or the earlier installed preview and `--json` to locate issues by block. The [CFD check report](./CFD_CHECK.md) covers dependencies, commands and results.
 
 | Mesh | What the checks show |
 | --- | --- |
 | Single-grid cylinder | Boundary coverage is complete. An [Euler driver](MACH.md) is included. |
 | Moving wings | All 41 frames have complete boundaries. The geometric overlap screen flags 33 frames for donor review. |
-| Installed fan | Both centrebodies have closed surfaces. All 24 CGNS files lack boundary conditions, so ADflow cannot use them directly. |
+| [JetFoil 04F](./examples/installed/README.md) | All faces assigned. The supplied ADflow logs report zero final orphans at 40 angles with the original solver configuration. |
+| Earlier 270-block preview | Both centrebodies have closed surfaces. All 24 CGNS files lack boundary conditions, so ADflow cannot use them directly. |
 
-The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) includes a cylinder mask. Overset assembly, donor selection and flow convergence still require solver checks. No flow solution was computed for these examples.
+The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) includes a cylinder mask. A new grid or solver configuration needs its own overset checks. We did not run a flow simulation locally.
 
 ## Research note
 
@@ -237,5 +261,6 @@ These papers describe related MACH-Aero packages outside the current mesh workfl
 ### Example sources
 
 - **Tandem wings** — [XD² Lab](https://sichenghe.github.io/). [*OversetGym* demonstration video](https://sichenghe.github.io/files/oversetgym_demo.mp4). The caption gives the 0.9 m spacing and 1−cos gust. The replay prescribes the gust speed and wing motion.
+- **JetFoil 04F mesh and construction method** — Dewang Sahay (Purdue University), XD² Lab, University of Tennessee, Knoxville. *JetFoil patent fan: geometry, mesh and the scripts that build them*, 15 December 2026. Case `04F_jetfoil_patent_crossflow`, [LT_nac release and provenance](./examples/installed/README.md).
 - **JetFoil drawing** — Moore, M. D., Villa, I. A., Jedamski, D., & Fei, X. (2025, May 6). [*Propulsor fan array*](https://patents.google.com/patent/US12291977B2/en). U.S. Patent No. 12,291,977 B2, Whisper Aero Inc. The film opens with [figure 2A](./references/jetfoil-patent.png). Figures 7–9 and 12C informed the rotating ring and extended tail.
 - **Wall spacing** — Miner, D. D., & Campbell, J. F. (1975). [*Experimental measurements of skin friction on upper surface blown wing*](https://ntrs.nasa.gov/citations/19750007533). NASA TM X-72634, equation (4).

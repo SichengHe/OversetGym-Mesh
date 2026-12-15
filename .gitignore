@@ -16,3 +16,6 @@ verified/
 !examples/sliding_block/run/manifest.json
 !examples/sliding_block/run/mesh_000.xyz
 !examples/sliding_block/run/mesh_000.iblank
+/jetfoil-04f/
+JetFoil_patent_release_*.zip
+JetFoil_patent_release_*/

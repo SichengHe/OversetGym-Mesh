@@ -31,7 +31,7 @@ test('The projected front rim follows the patent ellipse',t=>{
   const samples=[[617,746],[610,692],[610,656],[616,624],[628,599],[644,579],[675,570],
     [718,579],[757,596],[806,634],[854,684],[884,738],[902,789],[906,834],[903,883],
     [886,928],[855,955],[817,961],[779,953],[741,935],[699,905],[686,888]]
-  const file=new URL('../../examples/installed/streamlined/interactive.html',import.meta.url)
+  const file=new URL('../../examples/installed-preview/streamlined/interactive.html',import.meta.url)
   const html=readFileSync(file,'utf8')
   const data=JSON.parse(html.match(/<script id="mesh" type="application\/json">([^<]+)<\/script>/)[1])
   const ring=data.blocks.find(b=>b.name==='rotor_ring')

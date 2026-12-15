@@ -19,11 +19,40 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 #drawingDetail{border:0;border-radius:12px;width:min(94vw,106vh);padding:14px 18px;color:inherit;font-size:14px}
 #drawingDetail::backdrop{background:#0e2035aa}#drawingDetail form{display:flex;align-items:center;justify-content:space-between}
 #drawingDetail img{display:block;width:100%;margin:10px auto;max-height:70vh;object-fit:contain}
+/* The 04F release has its own viewer and import command. All old figures,
+   metrics and download handlers stay in the explicit preview mode. */
+main.release04 #pvRef, main.release04 .stage, main.release04 .report, main.release04 #quality,
+main.release04 #renders, main.release04>.run, main.release04>footer{display:none!important}
+#release04[hidden]{display:none}
+#release04 iframe{display:block;width:100%;height:clamp(650px,78vh,930px);border:1px solid #d6e0ea;border-radius:13px;background:white}
+#release04 a,#archive04{color:var(--blue);font-size:14px;font-weight:550;text-decoration:none}
+#release04 a:hover,#archive04:hover{text-decoration:underline}
+#release04 .topline,#release04 .older{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+#release04 .topline{margin:0 0 12px}
+#release04 .older{padding:12px 0 20px;justify-content:flex-start;border-top:1px solid #d6e0ea}
+#release04 .older button{padding:0}
+#release04 .casecode{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;padding:18px 0;font-size:14px}
+#release04 .casecode p{font-size:14px}
+#release04 .casecode .code{overflow-wrap:anywhere}
+@media(max-width:900px){#release04 .casecode{grid-template-columns:1fr}#release04 iframe{height:82vh;min-height:560px}}
 </style>
 <main>
 <header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg>MeshReplay</div><span class="minor">Offline demo &nbsp; / &nbsp; v0.3</span></header>
 <section class="intro"><div class="kicker">Structured mesh generation &amp; motion</div><h1>Describe the mesh. Keep the script.</h1><p>Start with a working example. Change the geometry or motion in Python and replay every step.</p></section>
-<nav aria-label="Examples"><button data-case="cylinder"><span>01</span>Cylinder</button><button data-case="gust"><span>02</span>Wings in a gust</button><button data-case="jetfoil"><span>03</span>JetFoil</button></nav>
+<nav aria-label="Examples"><button data-case="cylinder"><span>01</span>Cylinder</button><button data-case="gust"><span>02</span>Wings in a gust</button><button data-case="jetfoil"><span>03</span>JetFoil 04F</button></nav>
+<!--04F-->
+<section id="release04" hidden>
+<div class="topline"><span><strong>Installed fan</strong> · Dewang Sahay, XD² Lab · 15 December 2026 release</span>
+<a href="examples/installed/interactive.html" target="_blank" rel="noopener">Open full 3D viewer ↗</a></div>
+<iframe title="JetFoil 04F wing cell, rotor and stator grids" id="view04"></iframe>
+<div class="casecode">
+<p>Import the supplied CGNS grid and companion files. Replace <code>PATH.zip</code> with your local release archive. The 3D view shows selected grid surfaces before hole cutting. <a href="examples/installed/README.md" target="_blank" rel="noopener">Read the case notes ↗</a></p>
+<div class="code"><pre>./mesh jetfoil --release PATH.zip --out fan</pre></div>
+</div>
+<div class="older">Archived examples <button id="archive04">78-block isolated fan</button>
+<a href="media/jetfoil-cad-to-mesh.mp4" target="_blank" rel="noopener">Earlier CAD-to-mesh film ↗</a></div>
+</section>
+<!--/04F-->
 <div class="stage">
 <section class="plot"><div class="drawing"><canvas aria-label="Interactive sampled volume mesh" id="canvas"></canvas><div class="top row"><div id="legend" class="row"></div><button class="outline" id="reset">Reset view</button></div><div class="note" id="note"></div></div>
 <div class="bar" id="controls"><button id="play">Pause</button><input type="range" aria-label="Motion phase" id="phase" min="0" max="1" step=".001" value=".3"><output id="time">0.300</output></div>
@@ -59,6 +88,15 @@ $('enlarge').onclick=()=>{
  $('drawingDetail').querySelector('img').src=$('enlarge').querySelector('img').src
  $('drawingDetail').showModal()
 }
+function open04(active){
+ document.querySelector('main').classList.toggle('release04',active)
+ $('release04').hidden=!active
+ if(active){
+   playMotion(false)
+   press(all('nav button'),2)
+   $('view04').src='examples/installed/interactive.html'
+ }else if($('view04').hasAttribute('src'))$('view04').removeAttribute('src')
+}
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),blue='#1967bc',orange='#da692a',green='#087d73'
 let kind='gust',mode='numpy',flag=true,phase=.3,run=!matchMedia('(prefers-reduced-motion: reduce)').matches
 let yaw,elev,w,h,D,meta,drag=null,last=0
@@ -86,7 +124,7 @@ if(movie){
 const info={
 cylinder:['01 / Topology','One wall, two grids','“Mesh the same cylinder with and without a separate background grid.”','Overset placement','Off','On','With overset on, the body grid stops closer to the wall and overlaps a background grid.'],
 gust:['02 / Elastic motion','Two wings, one gust','“Fly two swept wings 0.9 m apart through a gust. Bend the tips and twist each wing as the gust passes.”','Response','Rigid only','Bend + twist','A 1−cos gust travels at 15 m/s. The follower responds 60 ms after the leader.'],
-jetfoil:['03 / Multiblock motion','JetFoil ducted fan',"\u201cMesh a ducted fan with 45 rotating blades and 28 stationary vanes. Turn the hub with the rotor and keep the duct fixed.\u201d",'Duct visibility','Hidden','Cutaway','The patent shows the layout. The prompt sets the blade counts. The mesh uses idealized profiles and a complete duct.']}
+jetfoil:['Archive / 78 blocks','Isolated fan preview',"\u201cMesh a ducted fan with 45 rotating blades and 28 stationary vanes. Turn the hub with the rotor and keep the duct fixed.\u201d",'Duct visibility','Hidden','Cutaway','The patent shows the layout. The prompt sets the blade counts. The mesh uses idealized profiles and a complete duct.']}
 function press(nodes,i){nodes.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))}
 function option(){let s=info[kind];$('setting').textContent=s[3];all('#switch button').forEach((b,i)=>b.textContent=s[i+4]);press(all('#switch button'),+flag)}
 function reset(){yaw=kind==='gust'?.6:-1.08;elev=kind==='gust'?.76:.37;draw()}
@@ -100,7 +138,7 @@ function refresh(){
  $('detail').textContent=mode==='numpy'?'Analytic layers. Exports Plot3D using NumPy.':'pyHyp + cgnsutilities'+(kind==='gust'&&flag?' + IDWarp':'')+'. CGNS and Plot3D.'
  $('facts').innerHTML='<span>'+D.count+' block'+(D.count>1?'s':'')+'</span><span>'+D.cells.toLocaleString('en-US')+' cells</span>'
  $('hint').textContent=cyl?'Includes the selected topology and a replay check.':'One snapshot. Set frames to 21 for a sequence.'
- $('how').textContent='Save replay.py in an empty folder. The first run writes the mesh and manifest. The check rebuilds both and compares the results.'
+ $('how').textContent=(jet?'This archived script generates the isolated 78-block preview. ':'')+'Save replay.py in an empty folder. The first run writes the mesh and manifest. The check rebuilds both and compares the results.'
  $('limit').textContent=(meta.overset?'Overlap only. Hole cutting and donor search are pending. ':(cyl&&mode==='mach'?'Euler wall, farfield and span symmetry. ':'Open span ends. '))+(jet?'Blade ends are open.':cyl?'':'Closed wing tips · Rounded trailing edge')
  $('cmd').textContent=(mode==='numpy'?'python3 -m venv .venv\n. .venv/bin/activate\npython -m pip install numpy\n':'# In a MACH-Aero environment\n')+'python3 replay.py\npython3 replay.py --check'+(cyl&&!flag&&mode==='mach'?'\n# Optional steady Euler simulation\npython3 replay.py --simulate':'')
  $('note').textContent=cyl?(flag?'Overlapping O-grid and Cartesian background':'Single body-fitted O-grid'):(jet?'Drag to orbit · 1 revolution':'Drag to orbit · 1−cos gust moving downstream')
@@ -108,7 +146,21 @@ function refresh(){
  $('context').textContent=s[6];$('play').textContent=run?'Pause':'Play'
  draw()
 }
-all('nav button').forEach(b=>b.onclick=()=>{kind=b.dataset.case;flag=kind!=='cylinder';phase=kind==='jetfoil'?.1:kind==='gust'?.3:0;refresh();reset();seekMovie();playMotion(run)})
+function displayCase(key){
+ const primary=key==='jetfoil'
+ open04(primary)
+ if(primary)return
+ kind=key==='jetfoil-preview'?'jetfoil':key
+ flag=kind!=='cylinder'
+ phase=kind==='jetfoil'?.1:kind==='gust'?.3:0
+ refresh();reset();seekMovie();playMotion(run)
+}
+function selectCase(key){
+ if(location.hash!=='#'+key)history.replaceState(null,'','#'+key)
+ displayCase(key)
+}
+all('nav button').forEach(b=>b.onclick=()=>selectCase(b.dataset.case))
+$('archive04').onclick=()=>selectCase('jetfoil-preview')
 all('#switch button').forEach((b,i)=>b.onclick=()=>{flag=!!i;refresh()})
 all('#mode button').forEach((b,i)=>b.onclick=()=>{mode=i?'mach':'numpy';refresh()})
 $('play').onclick=()=>playMotion(!run)
@@ -230,6 +282,12 @@ function tick(t){
  }
  requestAnimationFrame(tick)
 }
-refresh();reset();seekMovie();playMotion(run);requestAnimationFrame(tick)
+function fromHash(){
+ const key=location.hash.slice(1)
+ if(['cylinder','gust','jetfoil','jetfoil-preview'].includes(key))displayCase(key)
+}
+refresh();reset();seekMovie();playMotion(run);fromHash()
+window.addEventListener('hashchange',fromHash)
+requestAnimationFrame(tick)
 </script>
 </html>

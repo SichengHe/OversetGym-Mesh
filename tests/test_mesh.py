@@ -61,7 +61,7 @@ class MeshTests(unittest.TestCase):
         self.assertEqual(ref["kind"], "image")
         self.assertIn(sources["JETFOIL_PATENT"], ref["observed"])
         self.assertIn(sources["JETFOIL_PROMPT"], ref["assumed"])
-        example = runpy.run_path(str(ROOT / "examples/jetfoil/replay.py"))
+        example = runpy.run_path(str(ROOT / "examples/jetfoil-preview/replay.py"))
         self.assertEqual(example["REFERENCE"], ref)
 
     def test_multimodal_provenance(self):

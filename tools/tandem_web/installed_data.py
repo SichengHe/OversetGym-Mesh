@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 
-CASE = Path(__file__).resolve().parents[2] / "examples" / "installed"
+CASE = Path(__file__).resolve().parents[2] / "examples" / "installed-preview"
 sys.path.insert(0, str(CASE.parents[1] / "mesh-replay" / "scripts"))
 from installed_quality import BOXES, check_fairing_seams, component_parents, installed_sections
 from section_caps import check_section_rim

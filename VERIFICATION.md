@@ -1,8 +1,12 @@
 # OversetGym Mesh verification
 
+## JetFoil 04F release
+
+[The 257-block audit](examples/installed/audit.json) covers all 19,633,626 hexahedra. The minimum scaled corner Jacobian was 0.227060, in the passage. No missing or multiply assigned boundary faces were found. The largest absolute coordinate error after marching the two blade rows was 1.74 × 10⁻¹⁶ m. The source solver evidence and local checks have [different scopes](examples/installed/README.md#what-passed). The following smaller cases remain available to reproduce the earlier comparisons.
+
 ## MACH workflow
 
-See the [software and version list](STACK.md) and the [separate CFD checks](CFD_CHECK.md). The latter check every face for missing or duplicate assignments and screen possible overset donors. The installed fans have zero BC records despite passing the file-format and geometry checks.
+See the [software and version list](STACK.md) and the [separate CFD checks](CFD_CHECK.md). The latter check every face for missing or duplicate assignments and screen possible overset donors. The archived 270-block fans have zero BC records despite passing the file-format and geometry checks.
 
 These results use pyHyp 2.6.3, cgnsutilities 2.9.0, IDWarp 2.6.4 for the elastic wings, Python 3.11.15 and NumPy 2.4.3 on Apple Silicon. All four cases passed replay. All 12 CGNS snapshots passed `cgnscheck` without warnings or errors.
 
@@ -15,13 +19,13 @@ These results use pyHyp 2.6.3, cgnsutilities 2.9.0, IDWarp 2.6.4 for the elastic
 
 The five wing samples cover phases 0, 0.25, 0.5, 0.75 and 1. A denser sweep of the 39,232-cell grid passed independent replay and `cgnscheck` at all 41 phases. The five shared coordinate fingerprints matched exactly. The denser sweep caught a minimum scaled Jacobian of 0.1425 on the second wing tip near phases 0.3 and 0.7 and a maximum first-layer angle of 66.89°. The tests compare prescribed wall coordinates with IDWarp output, check that interior motion differs from the analytic preview and verify repeatability after changing phase. An imported 49 × 33 Plot3D wing surface also passed a three-frame replay with bending and twist.
 
-In each wing frame, all four domed tips matched the skin through all nine k-planes. Each wall formed one outward shell with zero open or nonmanifold edges. CGNS readback checked all cap and contour connections, including their directions. Tests disconnect a cap away from the wall and corrupt a stored connection. Both defects stop verification. The [installed fan checks](examples/installed/README.md) cover a separate 270-block assembly.
+In each wing frame, all four domed tips matched the skin through all nine k-planes. Each wall formed one outward shell with zero open or nonmanifold edges. CGNS readback checked all cap and contour connections, including their directions. Tests disconnect a cap away from the wall and corrupt a stored connection. Both defects stop verification. The [installed fan checks](examples/installed-preview/README.md) cover a separate 270-block assembly.
 
 A single RANS wing at maximum deflection (`--set wings=1 --set phase=0.5 --equations rans --first-spacing 2e-5`) passed replay and `cgnscheck`. Its 38 planes and six cells across each tip gave a minimum scaled corner Jacobian of 0.08749. First edges measured 10.93–20.52 µm, maximum wall-normal deviation reached 65.76° and maximum local layer ratio reached 1.367. The 20 µm input and 1.2 nominal growth describe the march. The swept rim still needs work for a viscous calculation. No flow or wall y+ was computed.
 
 Changing only the tail length from 1.74 R to 1.81 R reused 20 of 22 pyHyp marches. A comparison of CGNS coordinates confirmed bitwise identity in all 264 unchanged blocks. This saves local marching work. Regenerating motion, masks, junction audits and files still takes time.
 
-The [installed rotor comparison](examples/installed/README.md#compare-the-two-rotors) changes one pyHyp template. In both the five-frame preview and the one-frame near-wall design, 135 blade and cap blocks changed. The other 135 were bitwise identical by CGNS zone name. Both variants and their sizing runs passed independent replay and `cgnscheck` across 12 files. The tests include a blade rotated out of position without changing its stagger. This must fail the adjacent pitch check.
+The [installed rotor comparison](examples/installed-preview/README.md#compare-the-two-rotors) changes one pyHyp template. In both the five-frame preview and the one-frame near-wall design, 135 blade and cap blocks changed. The other 135 were bitwise identical by CGNS zone name. Both variants and their sizing runs passed independent replay and `cgnscheck` across 12 files. The tests include a blade rotated out of position without changing its stagger. This must fail the adjacent pitch check.
 
 The CLI identifies the worst frame and block per metric. Each entry under `snapshots[i].quality[block]` in `run/manifest.json` records the following measurements.
 
@@ -42,7 +46,7 @@ Use a fresh output directory when regenerating a reference set.
 
 ## JetFoil CAD to mesh
 
-The [19-second film](./media/jetfoil-cad-to-mesh.mp4?raw=true) opens with [Figure 2A from US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). The [orthographic camera](tools/tandem_web/fan_camera.js) uses the ellipse of the rotor front rim and the shaft direction to line up the [rounded fan](examples/installed/streamlined/replay.py) with the drawing. Between 1.48 and 3.76 s a moving plane cuts through the actual wall geometry, revealing the spinner, rotor, guide vanes and tail in place. The drawing fades out before the camera moves at 3.85 s. The renderer shades the same surfaces and reveals the structured grid edges.
+The [19-second film](./media/jetfoil-cad-to-mesh.mp4?raw=true) opens with [Figure 2A from US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). The [orthographic camera](tools/tandem_web/fan_camera.js) uses the ellipse of the rotor front rim and the shaft direction to line up the [rounded fan](examples/installed-preview/streamlined/replay.py) with the drawing. Between 1.48 and 3.76 s a moving plane cuts through the actual wall geometry, revealing the spinner, rotor, guide vanes and tail in place. The drawing fades out before the camera moves at 3.85 s. The renderer shades the same surfaces and reveals the structured grid edges.
 
 The [registration tests](tools/tandem_web/fan_camera.test.js) check four projected landmarks through frame 92 (counting from zero). For 22 points sampled by hand on the visible rotor front rim, the distance to the projected mesh rim has an RMS of 2.17 pixels and a maximum of 5.70 pixels at 1920 × 1080. This measures alignment in the film. The rounded nose, blade profiles and tail are design assumptions.
 
