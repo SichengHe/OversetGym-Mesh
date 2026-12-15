@@ -11,7 +11,8 @@
   <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
   <a href="./media/airfoil-collar.mp4?raw=true">Airfoil collar video</a> ·
   <a href="./media/jetfoil-cad-to-mesh.mp4?raw=true">JetFoil · CAD to mesh</a> ·
-  <a href="./STACK.md">MACH-Aero &amp; PyVista</a> ·
+  <a href="#built-with-mach-aero-and-pyvista">MACH-Aero &amp; PyVista</a> ·
+  <a href="#references">References</a> ·
   <a href="./CFD_CHECK.md">CFD checks</a> ·
   <a href="./MACH.md">ADflow</a> ·
   <a href="./VERIFICATION.md">Verification</a> ·
@@ -26,7 +27,7 @@
 
 Our focus is **Prompt → Mesh**. A drawing might give you a cylinder diameter and leave the span, grid topology, and wall spacing unspecified. The script makes these choices explicit so a colleague can review them, change them, and regenerate the grid.
 
-Suppose you have a [video of two wings flying through a gust](./references/gust.mp4). What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the generated script](./examples/gust/replay.py). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
+In [XD² Lab’s OversetGym video](./references/gust.mp4), one wing follows another through a gust at a distance of 0.9 m. What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the generated script](./examples/gust/replay.py). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
 
 <p align="center">
   <a href="./media/tandem.mp4?raw=true"><img src="./media/tandem.gif" width="800" alt="The moving computational domain slides over a fixed ground cylinder during a 30-degree turn. Two wing meshes pitch and flex inside the moving grid."></a>
@@ -39,7 +40,7 @@ Suppose you have a [video of two wings flying through a gust](./references/gust.
 
 *The computational domain turns 30° and sweeps over a fixed cylinder. In this [visual example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) the wings use prescribed motion and the moving grid blanks nodes inside the cylinder. The MACH workflow below uses IDWarp for the volume deformation.*
 
-The default workflow uses [MACH-Aero](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/). We supply the structured surface, [pyHyp](https://mdolab-pyhyp.readthedocs-hosted.com/en/latest/) generates the volume mesh, [IDWarp](https://mdolab-idwarp.readthedocs-hosted.com/en/latest/tutorial.html) propagates prescribed wall deformation into the volume, and [cgnsutilities](https://github.com/mdolab/cgnsutilities) builds Cartesian backgrounds and writes CGNS. [PyVista](https://docs.pyvista.org/) and VTK let you inspect the saved CGNS grids. See the [full software list](./STACK.md) for versions and upstream links.
+OversetGym Mesh builds the structured surface and uses [MDO Lab’s MACH-Aero](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/) for volume meshing, deformation and CGNS output. You can inspect the saved grids in [PyVista](https://docs.pyvista.org/). See [which packages do what](#built-with-mach-aero-and-pyvista) and [how to cite them](#references).
 
 ## Try it
 
@@ -103,7 +104,7 @@ The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gus
   <a href="./examples/installed/streamlined/replay.py">Get the script</a>
 </p>
 
-The opening [Whisper Aero drawing](./references/jetfoil-patent.png) shows the assembly layout. The [prompt](./references/jetfoil.txt) specifies 45 blades and 28 guide vanes. The spinner, rotor, guide vanes and tail take shape in place on the drawing. The camera then follows the assembly, surface grids and one rotor revolution. The rounded centrebody is an illustrative design. The cutaway shows the installed configuration with 270 blocks and 535,920 cells before hole cutting. [How the film was made](./VERIFICATION.md#jetfoil-cad-to-mesh).
+The opening [drawing](./references/jetfoil-patent.png) is figure 2A of [Moore et al. (2025), US 12,291,977 B2](https://patents.google.com/patent/US12291977B2/en). It shows how the fan fits inside the propulsor. The [prompt](./references/jetfoil.txt) specifies 45 blades and 28 guide vanes. The spinner, rotor, guide vanes and tail take shape in place on the drawing. The camera then follows the assembly, surface grids and one rotor revolution. The rounded centrebody is an illustrative design. The cutaway shows the installed configuration with 270 blocks and 535,920 cells before hole cutting. [How the film was made](./VERIFICATION.md#jetfoil-cad-to-mesh).
 
 <details>
 <summary>Original patent figure and isolated fan in Blender</summary>
@@ -122,9 +123,9 @@ Use **Centrebody → Rounded** to inspect the [smoothly closed spinner and tail]
 
 In the [front view](./examples/installed/interactive.html#axial), switch from **Baseline** to [**1.08× pitch**](./examples/installed/projected/interactive.html#axial). The patent describes blades that overlap in this view. The second rotor uses an assumed twist to illustrate that arrangement. The blades remain 4.69 mm apart in 3D. [Watch the baseline rotate](./examples/installed/installed.mp4?raw=true) or [compare both designs](examples/installed/README.md#geometry-and-angle-convention).
 
-Select **Estimate wall y+** inside the tip section to compare the fast preview against a [separate near-wall mesh](examples/installed/yplus/replay.py). The XH1 sizing example uses an assumed skin friction. It still needs a viscous flow solution.
+Select **Estimate wall y+** inside the tip section to compare the fast preview against a [separate near-wall mesh](examples/installed/yplus/replay.py). The [XH1 sizing example](./mesh-replay/scripts/yplus.py) applies a [flat-plate correlation from Miner and Campbell (1975), equation 4](https://ntrs.nasa.gov/api/citations/19750007533/downloads/19750007533.pdf#page=13) using the fan diameter and tip speed. This estimates the first cell height. Actual wall y⁺ requires a viscous flow solution.
 
-The drawing shows where the hub (205), fan (209) and stator vanes (219A) sit inside one propulsor. The [prompt](./references/jetfoil.txt) sets the blade counts and says which parts rotate. The [script](./examples/jetfoil/replay.py) uses idealized profiles and dimensions.
+The [installed model](./examples/installed/README.md#geometry-and-angle-convention) also uses the 04F mesh video for the installation layout and row counts. The [replay script](./examples/installed/replay.py#L26) records the SHA-256 fingerprint of that input and the assumed dimensions.
 
 ### Can I remesh just the part that changed?
 
@@ -155,11 +156,77 @@ The [moving domain example](./GUIDE.md#inspect-the-wing-and-cylinder-meshes) inc
 
 ## Built with MACH-Aero and PyVista
 
-| Step | Packages used here |
-| --- | --- |
-| Volume grids and CGNS | pyHyp 2.6.3, cgnsUtilities 2.9.0 |
-| Deformation and shared utilities | IDWarp 2.6.4, baseClasses 1.8.5 |
-| Mesh inspection | PyVista 0.46.4, VTK 9.5.2, h5py and trame |
-| Web views and films | Three.js, Blender and FFmpeg |
+OversetGym Mesh supplies the [case geometry and motion](./mesh-replay/scripts/cases), [tip closures](./mesh-replay/scripts/wing_tip.py), [junction checks](./mesh-replay/scripts/installed_audit.py) and [selective remeshing](./mesh-replay/scripts/remesh.py). The table lists all ten packages in [MDO Lab’s MACH-Aero framework](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/). **Core** and **optional** describe MACH-Aero. Our default `mach` backend requires both pyHyp and cgnsUtilities.
 
-The [complete MACH-Aero list](./STACK.md) includes the optional ADflow cylinder driver and explains where pySpline, pyGeo, pyOptSparse, multiPoint and DAFoam fit in the upstream framework.
+| MACH-Aero package | Upstream | Role in this repository |
+| --- | --- | --- |
+| [pyHyp 2.6.3](https://github.com/mdolab/pyhyp/tree/476c682c10a298859a7b657ca7c9b78f6ca7ee5a) | Optional | [Marches](./mesh-replay/scripts/runtime.py) structured surface patches outward to generate body-fitted volume cells. |
+| [cgnsUtilities 2.9.0](https://github.com/mdolab/cgnsutilities/tree/v2.9.0) | Optional | Builds Cartesian backgrounds with `simpleCart`, writes multiblock CGNS files and reads them back for [verification](./mesh-replay/scripts/check_cfd.py). |
+| [IDWarp 2.6.4](https://github.com/mdolab/idwarp/tree/d399e6d214453abc509435b58340dea7fded01c3) | Core | [Propagates](./mesh-replay/scripts/mach.py) prescribed bend and twist from the wall into the volume with `USMesh`. NumPy handles rigid motion. |
+| [baseClasses 1.8.5](https://github.com/mdolab/baseclasses/tree/v1.8.5) | Core | Supports pyHyp and IDWarp. Its `AeroProblem` defines the cylinder flow conditions. |
+| [ADflow](https://mdolab-adflow.readthedocs-hosted.com/en/latest/) | Core | The optional [Euler driver](./mesh-replay/scripts/euler.py) targets the stationary single-grid cylinder. We verified the grid inputs only. |
+| [pySpline](https://mdolab-pyspline.readthedocs-hosted.com/en/latest/) | Core | B-spline curves, surfaces and volumes. The current examples use analytic profiles. |
+| [pyGeo](https://mdolab-pygeo.readthedocs-hosted.com/en/latest/) | Core | Geometry parameterization and constraints for future optimization work. [Hajdik et al. (2023)](https://doi.org/10.21105/joss.05319) |
+| [pyOptSparse](https://mdolab-pyoptsparse.readthedocs-hosted.com/en/latest/) | Core | Optimizer interface for that planned workflow. [Wu et al. (2020)](https://doi.org/10.21105/joss.02564) |
+| [multiPoint](https://github.com/mdolab/multipoint) | Optional | Distributes analyses across operating points. No current integration. |
+| [DAFoam](https://dafoam.github.io/) | Optional | OpenFOAM-based adjoint framework. No current integration. [He et al. (2020)](https://doi.org/10.2514/1.J058853) |
+
+### Mesh inspection and rendering
+
+The [PyVista viewer](./tools/render_pyvista.py) reads the saved CGNS coordinates with h5py and verifies their hash against the replay manifest. Use it to inspect wall panels, outer layers and grid sections. Mesh generation and replay run independently of the viewer.
+
+| Output | Software used |
+| --- | --- |
+| [Desktop mesh viewer](./GUIDE.md#pyvista-visualization) | [PyVista 0.46.4](https://docs.pyvista.org/) and [VTK 9.5.2](https://vtk.org/) |
+| [Single-frame HTML exports](./pyvista_views) | [trame](https://kitware.github.io/trame/) 3.13.2, trame-vtk 2.11.8 and trame-vuetify 3.2.2 |
+| [PyVista wing movie](./pyvista_views/gust.mp4) | imageio 2.37.0 and imageio-ffmpeg 0.6.0 |
+| [Interactive web scenes and CAD-to-mesh film](./tools/tandem_web) | [Three.js](https://threejs.org/) 0.180.0, esbuild 0.25.12 and Node.js 22. The film uses playwright-core 1.66.0, Chrome and [FFmpeg](https://ffmpeg.org/). |
+| [Blender scenes](./blender_views) | [Blender](https://www.blender.org/) 4.5.17 and its Python API |
+
+<details>
+<summary>Reference environments and PyVista launch command</summary>
+
+The native mesh runs used Python 3.11.15, NumPy 2.4.3, SciPy 1.17.1, mpi4py 4.1.1, Open MPI 5.0.9, PETSc 3.24.4, CGNS 4.5.1 and parallel HDF5 2.0.0 on Apple Silicon. [Manifold](https://github.com/elalish/manifold) (`manifold3d` 4.0.0) handles solid unions, clearance and point-in-solid tests. The [build script](./tools/bootstrap-mac.sh) pins the pyHyp and IDWarp revisions linked above and applies local PETSc compatibility patches.
+
+Generate the wings in the MACH environment. For the second command, stay in the same directory and switch to the viewer environment. We used Python 3.13.2, NumPy 2.2.6 and h5py 3.14.0 with PyVista and VTK.
+
+```sh
+./mesh gust --backend mach --frames 5 --out wing-view
+FLIGHT_RUN="$PWD/wing-view/run" python3 tools/render_pyvista.py gust
+```
+
+</details>
+
+## References
+
+Cite the software used in your results. [MDO Lab](https://mdolab-mach-aero.readthedocs-hosted.com/en/latest/machFramework/citeUs.html) recommends the same paper for [pyHyp](https://github.com/mdolab/pyhyp#citation) and [IDWarp](https://github.com/mdolab/idwarp#citation). The visualization references follow the [PyVista](https://docs.pyvista.org/getting-started/authors) and [VTK](https://vtk.org/about/#citation) citation guides.
+
+### Meshing and visualization
+
+- **pyHyp and IDWarp** — Secco, N. R., Kenway, G. K. W., He, P., Mader, C. A., & Martins, J. R. R. A. (2021). [Efficient mesh generation and deformation for aerodynamic shape optimization](https://doi.org/10.2514/1.J059491). *AIAA Journal*, **59**(4), 1151–1168.
+- **PyVista** — Sullivan, C. B., & Kaszynski, A. A. (2019). [PyVista: 3D plotting and mesh analysis through a streamlined interface for the Visualization Toolkit (VTK)](https://doi.org/10.21105/joss.01450). *Journal of Open Source Software*, **4**(37), 1450.
+- **VTK** — Schroeder, W., Martin, K., & Lorensen, B. (2006). [*The Visualization Toolkit: An Object-Oriented Approach to 3D Graphics*](https://vtk.org/vtk-textbook/) (4th ed.). Kitware.
+
+### Optional cylinder solver
+
+The [cylinder driver](./mesh-replay/scripts/euler.py) enables `useANKSolver`. The [ADflow citation guide](https://mdolab-adflow.readthedocs-hosted.com/en/latest/citation.html) recommends both papers for runs using this option.
+
+- **ADflow** — Mader, C. A., Kenway, G. K. W., Yildirim, A., & Martins, J. R. R. A. (2020). [ADflow: An open-source computational fluid dynamics solver for aerodynamic and multidisciplinary optimization](https://doi.org/10.2514/1.I010796). *Journal of Aerospace Information Systems*, **17**(9), 508–527.
+- **Approximate Newton–Krylov solver** — Yildirim, A., Kenway, G. K. W., Mader, C. A., & Martins, J. R. R. A. (2019). [A Jacobian-free approximate Newton–Krylov startup strategy for RANS simulations](https://doi.org/10.1016/j.jcp.2019.06.018). *Journal of Computational Physics*, **397**, 108741.
+
+<details>
+<summary>Further reading on pyGeo, pyOptSparse and DAFoam</summary>
+
+These papers describe related MACH-Aero packages outside the current mesh workflow.
+
+- **pyGeo** — Hajdik, H. M., Yildirim, A., Wu, E., Brelje, B. J., Seraj, S., Mangano, M., Anibal, J. L., Jonsson, E., Adler, E. J., Mader, C. A., Kenway, G. K. W., & Martins, J. R. R. A. (2023). [pyGeo: A geometry package for multidisciplinary design optimization](https://doi.org/10.21105/joss.05319). *Journal of Open Source Software*, **8**(87), 5319.
+- **pyOptSparse** — Wu, E., Kenway, G., Mader, C. A., Jasa, J., & Martins, J. R. R. A. (2020). [pyOptSparse: A Python framework for large-scale constrained nonlinear optimization of sparse systems](https://doi.org/10.21105/joss.02564). *Journal of Open Source Software*, **5**(54), 2564.
+- **DAFoam** — He, P., Mader, C. A., Martins, J. R. R. A., & Maki, K. J. (2020). [DAFoam: An open-source adjoint framework for multidisciplinary design optimization with OpenFOAM](https://doi.org/10.2514/1.J058853). *AIAA Journal*, **58**(3), 1304–1319.
+
+</details>
+
+### Example sources
+
+- **Tandem wings** — [XD² Lab](https://sichenghe.github.io/). [*OversetGym* demonstration video](https://sichenghe.github.io/files/oversetgym_demo.mp4). The caption gives the 0.9 m spacing and 1−cos gust. The replay prescribes the gust speed and wing motion.
+- **JetFoil drawing** — Moore, M. D., Villa, I. A., Jedamski, D., & Fei, X. (2025, May 6). [*Propulsor fan array*](https://patents.google.com/patent/US12291977B2/en). U.S. Patent No. 12,291,977 B2, Whisper Aero Inc. The film opens with [figure 2A](./references/jetfoil-patent.png). Figures 7–9 and 12C informed the rotating ring and extended tail.
+- **Wall spacing** — Miner, D. D., & Campbell, J. F. (1975). [*Experimental measurements of skin friction on upper surface blown wing*](https://ntrs.nasa.gov/citations/19750007533). NASA TM X-72634, equation (4).
