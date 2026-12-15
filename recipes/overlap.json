@@ -1,0 +1,11 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "cylinder",
+  "backend": "mach",
+  "parameters": {
+    "overset": true,
+    "radius": 0.5,
+    "layers": 25
+  }
+}

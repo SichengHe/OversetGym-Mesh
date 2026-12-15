@@ -1,0 +1,13 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "gust",
+  "backend": "mach",
+  "parameters": {
+    "wings": 1,
+    "equations": "rans",
+    "first_spacing": 2e-05,
+    "phase": 0.5,
+    "layers": 9
+  }
+}

@@ -1,0 +1,1022 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OversetGym Mesh recipe v1",
+  "description": "SI units, angles in degrees. See recipes/README.md for case-specific units.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "cylinder"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "mach",
+            "pyhyp",
+            "numpy"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "overset": {
+              "type": "boolean",
+              "default": false
+            },
+            "radius": {
+              "type": "number",
+              "default": 0.5,
+              "exclusiveMinimum": 0
+            },
+            "layers": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 3,
+              "description": "Requested radial or vertical grid points, including endpoints."
+            },
+            "phase": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Cycle fraction for a single snapshot."
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "reference": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "image",
+                "text",
+                "video"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "observed": {
+              "type": "string",
+              "minLength": 1
+            },
+            "assumed": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "sha256",
+            "observed",
+            "assumed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "gust"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "mach",
+            "pyhyp",
+            "numpy"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "overset": {
+              "type": "boolean",
+              "default": true,
+              "const": true
+            },
+            "wings": {
+              "type": "integer",
+              "default": 2,
+              "minimum": 1
+            },
+            "spacing": {
+              "type": "number",
+              "default": 0.9,
+              "exclusiveMinimum": 0
+            },
+            "half_span": {
+              "type": "number",
+              "default": 0.62,
+              "exclusiveMinimum": 0
+            },
+            "chord": {
+              "type": "number",
+              "default": 0.28,
+              "exclusiveMinimum": 0
+            },
+            "gust_length": {
+              "type": "number",
+              "default": 1.35,
+              "exclusiveMinimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "default": 15.0,
+              "exclusiveMinimum": 0
+            },
+            "heave": {
+              "type": "number",
+              "default": 0.11
+            },
+            "pitch_deg": {
+              "type": "number",
+              "default": 8.0
+            },
+            "equations": {
+              "type": "string",
+              "default": "euler",
+              "enum": [
+                "euler",
+                "rans"
+              ]
+            },
+            "first_spacing": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "growth_limit": {
+              "type": "number",
+              "default": 1.2
+            },
+            "tip_bulge": {
+              "type": "number",
+              "default": 0.2,
+              "minimum": 0,
+              "maximum": 0.3,
+              "description": "Fraction of local section thickness."
+            },
+            "target_yplus": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "nu": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "u_tau": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "bend": {
+              "type": "number",
+              "default": 0.135
+            },
+            "twist_deg": {
+              "type": "number",
+              "default": 12.0
+            },
+            "layers": {
+              "type": "integer",
+              "default": 9,
+              "minimum": 3,
+              "description": "Requested radial or vertical grid points, including endpoints."
+            },
+            "phase": {
+              "type": "number",
+              "default": 0.35,
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Cycle fraction for a single snapshot."
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "reference": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "image",
+                "text",
+                "video"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "observed": {
+              "type": "string",
+              "minLength": 1
+            },
+            "assumed": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "sha256",
+            "observed",
+            "assumed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "surface"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "mach",
+            "pyhyp"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "overset": {
+              "type": "boolean",
+              "default": false,
+              "const": false
+            },
+            "closed": {
+              "type": "boolean",
+              "default": false
+            },
+            "layers": {
+              "type": "integer",
+              "default": 15,
+              "minimum": 3,
+              "description": "Requested radial or vertical grid points, including endpoints."
+            },
+            "distance": {
+              "type": "number",
+              "default": 0.2,
+              "exclusiveMinimum": 0
+            },
+            "first_spacing": {
+              "type": "number",
+              "default": 0.002,
+              "exclusiveMinimum": 0
+            },
+            "heave": {
+              "type": "number",
+              "default": 0.0
+            },
+            "pitch_deg": {
+              "type": "number",
+              "default": 0.0
+            },
+            "bend": {
+              "type": "number",
+              "default": 0.0
+            },
+            "twist_deg": {
+              "type": "number",
+              "default": 0.0
+            },
+            "root_y": {
+              "type": "number",
+              "default": 0.0
+            },
+            "half_span": {
+              "type": "number",
+              "default": 1.0,
+              "exclusiveMinimum": 0
+            },
+            "axis_x": {
+              "type": "number",
+              "default": 0.0
+            },
+            "phase": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Cycle fraction for a single snapshot."
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "input": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "reference": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "image",
+                "text",
+                "video"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "observed": {
+              "type": "string",
+              "minLength": 1
+            },
+            "assumed": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "sha256",
+            "observed",
+            "assumed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters",
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "jetfoil_04f"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "mach"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "overset": {
+              "type": "boolean",
+              "default": true,
+              "const": true
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "const": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "jetfoil_preview"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "mach",
+            "pyhyp",
+            "numpy"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "overset": {
+              "type": "boolean",
+              "default": true,
+              "const": true
+            },
+            "blades": {
+              "type": "integer",
+              "default": 45,
+              "minimum": 1
+            },
+            "vanes": {
+              "type": "integer",
+              "default": 28,
+              "minimum": 1
+            },
+            "layers": {
+              "type": "integer",
+              "default": 12,
+              "minimum": 3,
+              "description": "Requested radial or vertical grid points, including endpoints."
+            },
+            "phase": {
+              "type": "number",
+              "default": 0.1,
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Cycle fraction for a single snapshot."
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "reference": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "image",
+                "text",
+                "video"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "observed": {
+              "type": "string",
+              "minLength": 1
+            },
+            "assumed": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "sha256",
+            "observed",
+            "assumed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "installed_preview"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "mach"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "overset": {
+              "type": "boolean",
+              "default": true,
+              "const": true
+            },
+            "radius": {
+              "type": "number",
+              "default": 0.125,
+              "exclusiveMinimum": 0
+            },
+            "blades": {
+              "type": "integer",
+              "default": 45,
+              "minimum": 1
+            },
+            "vanes": {
+              "type": "integer",
+              "default": 28,
+              "minimum": 1
+            },
+            "layers": {
+              "type": "integer",
+              "default": 12,
+              "minimum": 3,
+              "description": "Requested radial or vertical grid points, including endpoints."
+            },
+            "rotor_stagger_deg": {
+              "type": "number",
+              "default": -23.0,
+              "exclusiveMinimum": -90,
+              "exclusiveMaximum": 90
+            },
+            "ogv_stagger_deg": {
+              "type": "number",
+              "default": 29.0,
+              "exclusiveMinimum": -90,
+              "exclusiveMaximum": 90
+            },
+            "rotor_pitch_ratio": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "rotor_ring": {
+              "type": "boolean",
+              "default": true
+            },
+            "tail_length": {
+              "type": "number",
+              "default": 1.74
+            },
+            "tail_exit_radius": {
+              "type": "number",
+              "default": 0.16
+            },
+            "streamlined": {
+              "type": "boolean",
+              "default": false
+            },
+            "target_yplus": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "nu": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "u_tau": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0
+            },
+            "growth_limit": {
+              "type": "number",
+              "default": 1.2
+            },
+            "tip_gap": {
+              "type": "number",
+              "default": 0.028,
+              "exclusiveMinimum": 0.01,
+              "exclusiveMaximum": 0.05
+            },
+            "far_radii": {
+              "type": "number",
+              "default": 8.0
+            },
+            "phase": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Cycle fraction for a single snapshot."
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            },
+            "check_junctions": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "reference": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "image",
+                "text",
+                "video"
+              ]
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "observed": {
+              "type": "string",
+              "minLength": 1
+            },
+            "assumed": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "sha256",
+            "observed",
+            "assumed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "ground_cylinder"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "numpy"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "default": -1.32
+            },
+            "y": {
+              "type": "number",
+              "default": -1.1
+            },
+            "ground_z": {
+              "type": "number",
+              "default": -1.22
+            },
+            "height": {
+              "type": "number",
+              "default": 0.62,
+              "exclusiveMinimum": 0
+            },
+            "outer_radius": {
+              "type": "number",
+              "default": 0.55,
+              "exclusiveMinimum": 0
+            },
+            "cap_height": {
+              "type": "number",
+              "default": 0.17,
+              "exclusiveMinimum": 0
+            },
+            "quarter_cells": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            },
+            "sector_cells": {
+              "type": "integer",
+              "default": 12,
+              "minimum": 1
+            },
+            "lid_index": {
+              "type": "integer",
+              "default": 32,
+              "minimum": 1
+            },
+            "cap_cells": {
+              "type": "integer",
+              "default": 12,
+              "minimum": 1
+            },
+            "wall_spacing": {
+              "type": "number",
+              "default": 0.004,
+              "exclusiveMinimum": 0
+            },
+            "vertical_spacing": {
+              "type": "number",
+              "default": 0.005,
+              "exclusiveMinimum": 0
+            },
+            "overset": {
+              "type": "boolean",
+              "default": true,
+              "const": true
+            },
+            "radius": {
+              "type": "number",
+              "default": 0.265,
+              "exclusiveMinimum": 0
+            },
+            "layers": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 3,
+              "description": "Requested radial or vertical grid points, including endpoints."
+            },
+            "phase": {
+              "type": "number",
+              "default": 0.0,
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Cycle fraction for a single snapshot."
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "case": {
+          "type": "string",
+          "const": "sliding_block"
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "numpy"
+          ]
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "overset": {
+              "type": "boolean",
+              "default": true,
+              "const": true
+            },
+            "nx": {
+              "type": "integer",
+              "default": 37,
+              "minimum": 1
+            },
+            "ny": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 1
+            },
+            "layers": {
+              "type": "integer",
+              "default": 15,
+              "minimum": 3,
+              "description": "Requested radial or vertical grid points, including endpoints."
+            },
+            "x_min": {
+              "type": "number",
+              "default": -0.75
+            },
+            "x_max": {
+              "type": "number",
+              "default": 1.9
+            },
+            "ground_z": {
+              "type": "number",
+              "default": -1.22
+            },
+            "top_z": {
+              "type": "number",
+              "default": 0.65
+            },
+            "half_span": {
+              "type": "number",
+              "default": 1.2,
+              "exclusiveMinimum": 0
+            },
+            "pivot_x": {
+              "type": "number",
+              "default": 0.575
+            },
+            "start_x": {
+              "type": "number",
+              "default": 0.85
+            },
+            "start_y": {
+              "type": "number",
+              "default": -1.12
+            },
+            "cylinder": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "default": -1.32
+                },
+                "y": {
+                  "type": "number",
+                  "default": -1.1
+                },
+                "radius": {
+                  "type": "number",
+                  "default": 0.265,
+                  "exclusiveMinimum": 0
+                },
+                "ground_z": {
+                  "type": "number",
+                  "default": -1.22
+                },
+                "height": {
+                  "type": "number",
+                  "default": 0.62,
+                  "exclusiveMinimum": 0
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "radius",
+                "ground_z",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            "arc_length": {
+              "type": "number",
+              "default": 2.25,
+              "minimum": 0
+            },
+            "turn_deg": {
+              "type": "number",
+              "default": 30.0
+            },
+            "phase": {
+              "type": "number",
+              "default": 0.3,
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Cycle fraction for a single snapshot."
+            },
+            "frames": {
+              "type": "integer",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "case",
+        "backend",
+        "parameters"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

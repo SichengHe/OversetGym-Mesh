@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#try-it">Quick start</a> ·
+  <a href="./recipes/README.md">Mesh recipes</a> ·
   <a href="./paper/OversetGym-Mesh.pdf">Paper (PDF)</a> ·
   <a href="./media/tandem.mp4?raw=true">Flight video</a> ·
   <a href="./media/airfoil-collar.mp4?raw=true">Airfoil collar video</a> ·
@@ -22,7 +23,7 @@
 
 ---
 
-**OversetGym Mesh** is a Python tool for building, moving, and checking structured CFD meshes. With the [Codex skill](./mesh-replay/SKILL.md), you can start with a sketch, a video, or a written request. You get a mesh **and the Python script that made it**.
+**OversetGym Mesh** is a Python tool for building, moving, and checking structured CFD meshes. With the [Codex skill](./mesh-replay/SKILL.md), you can start with a sketch, a video, or a written request. You get a mesh, its [editable parameters](./recipes/README.md) and **the Python script that made it**.
 
 ## JetFoil 04F tour
 
@@ -46,17 +47,21 @@ OversetGym Mesh builds the structured surface and uses [MDO Lab’s MACH-Aero](h
 
 ## Try it
 
-[Download the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) and open `oversetgym.html` in a browser. Choose JetFoil for the 04F viewer, or select the cylinder and wing examples to download a Python script. To inspect the moving wings, open `blender_views/Tandem-3D.html` and switch between **Ground** and **Domain**.
+[Download the repository](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) and open `oversetgym.html` in a browser. Choose JetFoil for the 04F viewer, or select a cylinder or wing example to download the current `mesh.json` and Python script. Keep the unpacked folders together for offline use. To inspect the moving wings, open `blender_views/Tandem-3D.html` and switch between **Ground** and **Domain**.
 
-With [Docker and the MACH image](./MACH.md), run these commands from the repository root.
+### One command for every recipe
+
+Choose a [JSON recipe](./recipes/README.md), edit its parameters and run `./mesh build`. For example, set `spacing` to 1.2 m in [gust.json](./recipes/gust.json) to move the wings farther apart. With [Docker and the MACH image](./MACH.md), run these commands from the repository root. In a native MACH environment omit `image`.
 
 ```sh
-./mesh image gust --frames 5 --out flight
-./mesh image replay flight/replay.py --check
+./mesh image build recipes/gust.json --out flight
+./mesh image verify flight
 ./mesh image check-cfd flight/run
 ```
 
-This produces five snapshots of the two wings and their background grid in the local frame. Each contains **39,232 hexahedral cells** in seven blocks, including four conforming wingtip grids. The second command rebuilds the mesh and checks the saved files. The third reads each CGNS grid and checks boundary coverage without regenerating it. Open `flight/run/manifest.json` for the worst block and [quality metrics](./VERIFICATION.md) at each time.
+This produces five snapshots of the two wings and their background grid in the local frame. Each contains **39,232 hexahedral cells** in seven blocks, including four conforming wingtip grids. The second command rebuilds the mesh and checks the saved files. The third reads each CGNS grid and checks boundary coverage without regenerating it. The output folder contains the resolved `mesh.json` and `replay.py`. Open `flight/run/manifest.json` to find each grid, its coordinate hash and [quality metrics](./VERIFICATION.md).
+
+Try [one O-grid](./recipes/cylinder.json), [a cylinder with overlap](./recipes/overlap.json), [a viscous wing](./recipes/gust_rans.json) or [your own surface](./recipes/surface.json). The [04F recipe](./recipes/jetfoil_04f.json) imports the original release and checks the blade grids. The [parameter guide](./recipes/README.md) covers units, defaults and all ten examples.
 
 For a first CFD case, start with the [single-grid cylinder](./MACH.md). Its script also defines the boundary conditions and an optional steady Euler run. The longer-term goal is to reuse the mesh in an ADflow adjoint loop with pyGeo design variables and pyOptSparse. Optimization is future work.
 
@@ -88,7 +93,7 @@ The [MeshReplay skill](./GUIDE.md#ask-for-a-mesh) helps Codex interpret a refere
 
 ### Two wings in a gust
 
-In [XD² Lab’s OversetGym video](./references/gust.mp4), one wing follows another through a gust at a distance of 0.9 m. What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the generated script](./examples/gust/replay.py). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
+In [XD² Lab’s OversetGym video](./references/gust.mp4), one wing follows another through a gust at a distance of 0.9 m. What happens if you move the wings farther apart? Change `spacing` from `0.9` to `1.2` metres in [the wing recipe](./recipes/gust.json). At a prescribed gust speed of 15 m/s, the delay between the wings increases **from 60 to 80 ms**. The script updates the geometry and timing, then checks every cell at each saved instant.
 
 <p align="center">
   <a href="./media/tandem.mp4?raw=true"><img src="./media/tandem.gif" width="800" alt="The moving computational domain slides over a fixed ground cylinder during a 30-degree turn. Two wing meshes pitch and flex inside the moving grid."></a>
@@ -120,8 +125,8 @@ Dewang Sahay’s LT_nac test case places a ducted fan in a wing with solid end p
 With the original release ZIP and a MACH environment, run
 
 ```sh
-./mesh jetfoil --release "$HOME/Downloads/JetFoil_patent_release_2026-12-15.zip" --out fan
-./mesh replay --backend mach fan/replay.py --check
+./mesh build recipes/jetfoil_04f.json --release "$HOME/Downloads/JetFoil_patent_release_2026-12-15.zip" --out fan
+./mesh verify fan
 ./mesh check-cfd fan/run
 ```
 

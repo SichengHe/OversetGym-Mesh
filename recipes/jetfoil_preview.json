@@ -1,0 +1,12 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "jetfoil_preview",
+  "backend": "mach",
+  "parameters": {
+    "blades": 45,
+    "vanes": 28,
+    "layers": 12,
+    "frames": 5
+  }
+}

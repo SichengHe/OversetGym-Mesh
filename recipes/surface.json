@@ -1,0 +1,13 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "surface",
+  "backend": "mach",
+  "parameters": {
+    "distance": 0.1,
+    "first_spacing": 0.002,
+    "closed": false,
+    "layers": 15
+  },
+  "input": "patch.xyz"
+}

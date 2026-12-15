@@ -11,14 +11,22 @@ HERE = Path(__file__).resolve().parent
 CASES = ("cylinder", "gust", "jetfoil", "installed", "surface")
 
 
+def template(case):
+    if case not in CASES:
+        raise ValueError(f"Unknown case {case!r}")
+    header, body = (HERE / "cases" / (case + ".py")).read_text().split("# ---", 1)
+    return ast.literal_eval(header.strip()), body
+
+
 def recipe(case, backend="numpy", changes=(), reference=None):
+    return render(case, backend, changes, reference)[1]
+
+
+def render(case, backend, changes, reference):
     if case == "installed" and backend != "mach":
         raise ValueError("The installed fan uses pyHyp and cgnsutilities. Select --backend mach.")
-    source = (HERE / "cases" / (case + ".py")).read_text()
-    settings = {"case": case, "backend": backend}
-    # Replace just the editable constants. Code comes exclusively from local templates.
-    header, body = source.split("# ---", 1)
-    settings.update(ast.literal_eval(header.strip()))
+    defaults, body = template(case)
+    settings = {"case": case, "backend": backend, **defaults}
     for item in changes:
         key, sep, val = item.partition("=")
         if not sep or key not in settings or key in ("backend", "case"):
@@ -53,7 +61,7 @@ def recipe(case, backend="numpy", changes=(), reference=None):
     if reference:
         top += f"REFERENCE = {reference!r}\n"
         tail = tail.replace("info = dict(mesh_replay=", "info = dict(reference=REFERENCE, mesh_replay=", 1)
-    return top + head + body + tail
+    return settings, top + head + body + tail
 
 
 def reference_note(path, observed, assumptions):
@@ -73,9 +81,36 @@ def reference_note(path, observed, assumptions):
     return dict(kind=kind, sha256=digest.hexdigest(), observed=observed, assumed=assumptions)
 
 
+def save(out, text, spec, surface=None, script_only=False, extra=()):
+    """The CLI and JSON routes write exactly the same portable case."""
+    import json
+    if out.exists() or out.is_symlink():
+        raise ValueError(f"{out} exists. Choose a new --out folder.")
+    out.mkdir(parents=True)
+    if surface:
+        shutil.copyfile(surface, out / "surface.xyz")
+    (out / "mesh.json").write_text(json.dumps(spec, indent=2, allow_nan=False) + "\n")
+    script = out / "replay.py"
+    script.write_text(text)
+    print(f"Script saved at {script}", flush=True)
+    if script_only:
+        return
+    code = subprocess.call([sys.executable, str(script), *extra], cwd=out)
+    if not (out / "run" / "manifest.json").is_file():
+        if spec["backend"] == "mach":
+            print("MACH needs compiled dependencies. In the same folder with Docker, run "
+                  "'./mesh image replay <case>/replay.py' with the saved script. "
+                  "For a separate preview use --backend numpy on a built-in case.", file=sys.stderr)
+        sys.exit("Mesh run failed. See the log above and inspect " + str(script))
+    if code:
+        sys.exit(code)
+
+
 def main():
+    from mesh_spec import resolved
     ap = argparse.ArgumentParser(description=__doc__,
-                                 epilog="JetFoil and installed use 04F by default. Run './mesh jetfoil --help' for release import, "
+                                 epilog="Use ./mesh build FILE.json --out DIR for a recipe, ./mesh verify DIR to check it, "
+                                        "or ./mesh schema to print the parameter format. JetFoil and installed use 04F by default. Run './mesh jetfoil --help' for release import, "
                                         "'./mesh build-04f --help' for the build plan, or place '--preview' immediately "
                                         "after the case for the archived geometry. Run './mesh check-cfd RUN' to audit a grid.")
     ap.add_argument("case", choices=CASES)
@@ -137,27 +172,11 @@ def main():
             ref = reference_note(args.reference, args.observed, args.assume)
         elif args.observed or args.assume:
             ap.error("--observed and --assume require --reference")
-        text = recipe(args.case, backend, args.set, reference=ref)
-    except (ValueError, SyntaxError) as exc:
+        settings, text = render(args.case, backend, args.set, ref)
+        spec = resolved(settings, args.input, ref)
+        save((args.out or Path(args.case)).absolute(), text, spec, args.input, args.script_only, extra)
+    except (ValueError, SyntaxError, OSError) as exc:
         ap.error(str(exc))
-    out = (args.out or Path(args.case)).resolve()
-    if out.exists():
-        ap.error(f"{out} exists. Choose a new --out folder.")
-    out.mkdir(parents=True)
-    if args.input:
-        shutil.copyfile(args.input, out / "surface.xyz")
-    script = out / "replay.py"
-    script.write_text(text)
-    print(f"Script saved at {script}", flush=True)
-    if not args.script_only:
-        code = subprocess.call([sys.executable, str(script), *extra], cwd=out)
-        if not (out / "run" / "manifest.json").is_file():
-            if backend == "mach":
-                print("MACH needs compiled dependencies. In the same folder with Docker, run "
-                      "'./mesh image replay <case>/replay.py' with the saved script. "
-                      "For a separate preview use --backend numpy on a built-in case.", file=sys.stderr)
-            sys.exit("Mesh run failed. See the log above and inspect " + str(script))
-        sys.exit(code)
 
 
 if __name__ == "__main__":

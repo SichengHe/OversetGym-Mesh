@@ -1,0 +1,15 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "gust",
+  "backend": "mach",
+  "parameters": {
+    "wings": 2,
+    "spacing": 0.9,
+    "chord": 0.28,
+    "half_span": 0.62,
+    "bend": 0.135,
+    "twist_deg": 12.0,
+    "frames": 5
+  }
+}

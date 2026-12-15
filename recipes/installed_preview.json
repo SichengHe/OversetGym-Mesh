@@ -1,0 +1,12 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "installed_preview",
+  "backend": "mach",
+  "parameters": {
+    "blades": 45,
+    "vanes": 28,
+    "radius": 0.125,
+    "layers": 12
+  }
+}

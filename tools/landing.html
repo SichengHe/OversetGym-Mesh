@@ -7,8 +7,8 @@ nav{padding-bottom:14px}.source{width:100%;display:block;border-radius:8px;backg
 @media(max-width:720px){aside:has(#movie:not(.off)){display:flex}aside #movie{width:100%}}
 #sourceLink{color:#1454bd;text-decoration:none}#sourceLink:hover{text-decoration:underline}
 #evidence{font-size:13px;color:#385064}#assume{font-size:13px;line-height:1.4}#facts{margin:0;gap:18px;justify-content:flex-start}.drawing{min-height:318px}
-.export{display:flex;align-items:center;gap:19px;grid-column:1/-1;border-top:1px solid #dee6ee;padding:14px 20px}.export .seg{margin-top:2px;min-width:190px}
-#detail{margin:0;max-width:260px}#download{white-space:nowrap;flex-shrink:0;margin:0;padding:10px 16px}.spacer{flex:1}
+.export{display:flex;align-items:center;gap:19px;grid-column:1/-1;border-top:1px solid #dee6ee;padding:14px 20px}.export .downloads{margin:0}.export .seg{margin-top:2px;min-width:190px}
+#detail{margin:0;max-width:260px}.export .downloads button{padding:10px 12px}.spacer{flex:1}
 .report{display:grid;grid-template-columns:1.3fr repeat(3,1fr) auto;align-items:center;gap:12px;padding:20px 0 13px}
 .report b{font-weight:600;font-size:21px;line-height:1.45;display:block;font-variant-numeric:tabular-nums}
 .report small{color:#586c7f;font-size:12px;display:block}.report .pass{font-size:16px;color:#17685c}
@@ -59,7 +59,7 @@ aside .source{grid-column:1;grid-row:1/3}aside .introbox{grid-column:2;grid-row:
 aside h2{font-size:17px}aside .options{grid-column:1/-1;display:flex;align-items:center;gap:13px;justify-content:space-between}.options .seg{margin:0;min-width:175px}
 aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 #evidence,#assume{font-size:12px}#assume{margin-top:4px}.desc{border:none;padding-top:0}.report{gap:10px}.report small{font-size:11px}.report b{font-size:18px}
-#sample{grid-column:1/-1}#download{width:100%}.intro p{font-size:14px}nav button{font-size:13px;padding:8px 10px}#detail{max-width:140px;font-size:11px}#hint{max-width:none}header .minor{font-size:11px}.drawing{min-height:280px}.export{padding:12px}.spacer{display:none}.export .seg{min-width:135px}}
+#sample{grid-column:1/-1}.export .downloads{width:100%}.intro p{font-size:14px}nav button{font-size:13px;padding:8px 10px}#detail{max-width:140px;font-size:11px}#hint{max-width:none}header .minor{font-size:11px}.drawing{min-height:280px}.export{padding:12px}.spacer{display:none}.export .seg{min-width:135px}}
 <!--PART-->
 <main>
 <header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg><span>OversetGym <b>Mesh</b></span></div><a class="minor" href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/MACH.md" target="_blank" rel="noopener">ADflow guide ↗</a></header>
@@ -84,8 +84,8 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 __RELEASE04__<div class="stage">
 <aside>
 <div class="introbox"><div id="tag" class="label"></div><h2 id="title"></h2></div>
-<video id="movie" class="source" controls loop muted playsinline preload="auto" data-frames="41" src="data:video/mp4;base64,__VIDEO__" aria-label="Blender animation of two flexible wings in a prescribed gust"></video>
-<img id="sketch" class="source off" alt="Dimensioned circular section, diameter one metre" src="data:image/svg+xml;base64,__IMAGE__"/>
+<video id="movie" class="source" controls loop muted playsinline preload="metadata" data-frames="41" data-src="__VIDEO__" aria-label="Blender animation of two flexible wings in a prescribed gust"></video>
+<img id="sketch" class="source off" alt="Dimensioned circular section, diameter one metre" src="__IMAGE__"/>
 __JETFOIL__
 <div class="bodycopy"><p id="evidence"></p><p id="assume" class="desc"></p></div>
 <div class="options"><div class="label" id="setting"></div><div id="switch" class="seg"><button></button><button></button></div></div>
@@ -93,14 +93,14 @@ __JETFOIL__
 <section class="plot"><div class="drawing"><canvas aria-label="Interactive sampled volume mesh" id="canvas"></canvas><div class="top row"><div id="legend" class="row"></div><button class="outline" id="reset">Reset view</button></div><div class="note" id="note"></div></div>
 <div class="bar" id="controls"><button id="play">Pause</button><input type="range" aria-label="Motion phase" id="phase" min="0" max="1" step=".001" value=".3"><output id="time">0.300</output></div>
 <div class="bar off" id="static">Cross-section at midspan &nbsp;·&nbsp; <span class="minor">Scaled to fit</span></div></section>
-<div class="export"><div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>MACH</button></div></div><p id="detail"></p><div class="spacer"></div><div><div id="facts"></div><p id="hint"></p></div><button id="download">↓ &nbsp; Download replay.py</button></div>
+<div class="export"><div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>MACH</button></div></div><p id="detail"></p><div class="spacer"></div><div><div id="facts"></div><p id="hint"></p></div><div class="downloads"><button id="download" title="Download Python script">↓ replay.py</button><button class="outline" id="parameters" title="Download parameters for ./mesh build">↓ mesh.json</button></div></div>
 </div>
 <div class="report">
 <div><b class="pass">✓ &nbsp; Replay verified</b><small id="bench"></small></div>
 <div><small>Min. scaled Jacobian</small><b id="jac"></b></div>
 <div><small>Max. wall-normal deviation</small><b id="angle"></b></div>
 <div><small>Max. adjacent layer ratio</small><b id="ratio"></b></div>
-<a id="sample">↓ &nbsp; Reference CGNS</a>
+<a id="sample" title="Decompress the .gz file to open the reference CGNS grid">↓ &nbsp; Reference CGNS (.gz)</a>
 </div>
 <p class="minor" id="quality"></p>
 <section id="renders" hidden>
@@ -152,9 +152,9 @@ const notes={
  cylinder:['The drawing sets the diameter to 1 m.','Assume a uniform 1 m span. Toggle the background grid to compare two layouts.'],
  gust:['With 0.9 m between wings, the gust reaches the second wing 60 ms later. The mesh includes both tip grids on each wing.','We prescribe a 15 m/s gust, 13.5 cm of tip bend and 12° of twist.'],
  jetfoil:[info.jetfoil[2],'This archived preview predates 04F. The drawing gives the layout. The prompt sets the blade counts. Profiles and dimensions are idealized.']}
-let url,keyUsed
 function showSource(){
  const key=kind==='cylinder'&&flag?'overlap':kind,q=bench[key]
+ if(kind==='gust'&&!movie.hasAttribute('src'))movie.src=movie.dataset.src
  $('renders').hidden=$('compareLink').hidden=!q.blend
  if(q.blend){
    $('pyStill').src=$('pvFull').href=q.py_render
@@ -191,9 +191,6 @@ function showSource(){
  $('angle').textContent=q.wall_angle_deg<.01?'< 0.01°':q.wall_angle_deg.toFixed(1)+'°'
  $('ratio').textContent=q.growth.toFixed(2)+'×'
  $('quality').textContent=(kind==='jetfoil'?'Archive · 78 blocks. ':'')+'MACH reference run. Jacobians cover every cell corner. Angles and layer ratios cover the marched grids. '+(kind==='cylinder'?'The CGNS sample is static.':'The CGNS sample is at 25% of the motion interval.')
- if(keyUsed!==key){
-   if(url)URL.revokeObjectURL(url)
-   url=URL.createObjectURL(new Blob([Uint8Array.from(atob(q.file),c=>c.charCodeAt(0))],{type:'application/octet-stream'}))
-   $('sample').href=url;$('sample').download=(key==='jetfoil'?'jetfoil-78-block-preview':key)+'-reference.cgns';keyUsed=key
- }
+ $('sample').href=q.file
+ $('sample').download=q.name
 }

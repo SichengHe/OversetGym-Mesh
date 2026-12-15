@@ -233,8 +233,13 @@ def default_release():
     return next((p for p in choices if p.exists()),None)
 
 
+def specification():
+    return dict(version=1, case=CASE, backend="mach", parameters=dict(overset=True, frames=1))
+
+
 def manifest(result):
-    return dict(settings=dict(case=CASE,backend='mach',overset=True,frames=1),
+    spec = specification()
+    return dict(settings=dict(case=CASE, backend=spec["backend"], **spec["parameters"]),
                 source=RELEASE,author='Dewang Sahay',units='m',input_map_sha256=FILES_SHA,
                 snapshots=[dict(cgns=CGNS,phase=0.,cgns_coordinates_sha256=result['cgns_coordinates_sha256'])],
                 audit=result)
@@ -254,6 +259,9 @@ def install(out, release):
     out.mkdir(parents=True,exist_ok=True)
     run = out/'run'
     script = out/'replay.py'
+    recipe = out/'mesh.json'
+    if recipe.is_symlink() or (recipe.exists() and json.loads(recipe.read_text()) != specification()):
+        raise ValueError(f"{recipe} already holds a different recipe")
     replay = Path(__file__).with_name('jetfoil_replay.py').read_bytes()
     if run.exists() or run.is_symlink() or script.is_symlink() or (script.exists() and script.read_bytes()!=replay):
         raise ValueError(f"{out} already contains a run or another replay script. Use --check or a new --out.")
@@ -270,6 +278,8 @@ def install(out, release):
             for name in ('jetfoil_04f','jetfoil_omesh','jetfoil_build','runtime','check_cfd','mesh'):
                 shutil.copyfile(Path(__file__).with_name(name+'.py'), code/(name+'.py'))
             script.write_bytes(replay)
+        if not recipe.exists():
+            recipe.write_text(json.dumps(specification(),indent=2)+'\n')
         stage.rename(run)
     return result
 

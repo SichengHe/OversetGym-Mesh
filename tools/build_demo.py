@@ -1,5 +1,5 @@
-"""Rebuild the single-file viewer from the same Python recipes users download."""
-import json
+"""Rebuild the offline viewers from the same Python recipes users download."""
+import argparse
 import sys
 import tempfile
 from pathlib import Path
@@ -7,9 +7,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "mesh-replay" / "scripts"))
+from jetfoil_04f import specification
 from mesh import recipe, reference_note
+from mesh_spec import resolved
 from sources import REFERENCES
-from landing import render, with_jetfoil
+from landing import render, standalone
 
 
 def pack(x):
@@ -32,7 +34,7 @@ def prepare(case, mode, work):
     exec(compile(script, "replay.py", "exec"), scope)
     p = scope["SETTINGS"]
     blocks = scope["build"](p, work)
-    result = dict(script=script, settings=p, count=len(blocks),
+    result = dict(script=script, recipe=resolved(p, reference=scope["REFERENCE"]), count=len(blocks),
                   cells=sum(int(np.prod(np.array(x.shape[:3])-1)) for _, _, x in blocks))
     if name == "gust":
         grids = {name: x for name, _, x in blocks}
@@ -62,11 +64,14 @@ def prepare(case, mode, work):
     return result
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--standalone", action="store_true", help="Also bundle a portable demo under verified/")
+args = parser.parse_args()
 with tempfile.TemporaryDirectory() as td:
     data = {mode: {case: prepare(case, mode, Path(td)) for case in ["gust", "jetfoil", "cylinder", "overlap"]}
             for mode in ["numpy", "mach"]}
+    data["release04"] = specification()
     src = (ROOT / "tools" / "viewer.html").read_text()
-    payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
-    (ROOT / "index.html").write_text(with_jetfoil(src).replace("__MESH_DATA__", payload))
-    if (ROOT/'verified'/'mach').is_dir():
-        render(data, src)
+    render(data, src)
+    if args.standalone:
+        standalone()

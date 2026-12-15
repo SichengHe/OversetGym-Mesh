@@ -1,0 +1,25 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "ground_cylinder",
+  "backend": "numpy",
+  "parameters": {
+    "x": -1.32,
+    "y": -1.1,
+    "ground_z": -1.22,
+    "height": 0.62,
+    "outer_radius": 0.55,
+    "cap_height": 0.17,
+    "quarter_cells": 20,
+    "sector_cells": 12,
+    "lid_index": 32,
+    "cap_cells": 12,
+    "wall_spacing": 0.004,
+    "vertical_spacing": 0.005,
+    "overset": true,
+    "radius": 0.265,
+    "layers": 25,
+    "phase": 0.0,
+    "frames": 1
+  }
+}

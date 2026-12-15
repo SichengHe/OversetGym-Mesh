@@ -1,5 +1,11 @@
 # OversetGym Mesh verification
 
+## Parameter mapping and downloads
+
+The [recipe table](recipes/README.md#checked-examples) gives measured block, cell and frame counts. Run `./mesh build recipes/gust.json --out flight --check` to verify a new case, then `./mesh verify flight` to repeat the comparison. The [recipe tests](tests/test_recipes.py) cross-check the schema and web downloads, change a radius, verify the change in coordinates and reject altered files. Use `./mesh schema` to regenerate the [JSON Schema](mesh-replay/mesh.schema.json) after intentional template changes.
+
+For media, run `python3 tools/check_media.py` in a Git checkout and `python3 tools/check_media.py --staged` before committing. The check allows 6.5 MB per tracked display asset and 40 MB for videos together, measured in decimal bytes. It covers HTML, browser scripts, images, video, compressed example grids and ZIP downloads. Authoring scenes, research arrays, raw grid files and earlier Git history are outside these limits. The main demo loads shared assets from `media/samples/` and leaves the compressed grids on disk until requested.
+
 ## JetFoil 04F release
 
 [The 257-block audit](examples/installed/audit.json) covers all 19,633,626 hexahedra. The minimum scaled corner Jacobian was 0.227060, in the passage. No missing or multiply assigned boundary faces were found. The largest absolute coordinate error after marching the two blade rows was 1.74 × 10⁻¹⁶ m. The source solver evidence and local checks have [different scopes](examples/installed/README.md#what-passed). The following smaller cases remain available to reproduce the earlier comparisons.

@@ -1,0 +1,10 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "jetfoil_04f",
+  "backend": "mach",
+  "parameters": {
+    "overset": true,
+    "frames": 1
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "../mesh-replay/mesh.schema.json",
+  "version": 1,
+  "case": "sliding_block",
+  "backend": "numpy",
+  "parameters": {
+    "overset": true,
+    "nx": 37,
+    "ny": 25,
+    "layers": 15,
+    "x_min": -0.75,
+    "x_max": 1.9,
+    "ground_z": -1.22,
+    "top_z": 0.65,
+    "half_span": 1.2,
+    "pivot_x": 0.575,
+    "start_x": 0.85,
+    "start_y": -1.12,
+    "cylinder": {
+      "x": -1.32,
+      "y": -1.1,
+      "radius": 0.265,
+      "ground_z": -1.22,
+      "height": 0.62
+    },
+    "arc_length": 2.25,
+    "turn_deg": 30.0,
+    "phase": 0.3,
+    "frames": 1
+  }
+}

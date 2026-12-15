@@ -17,9 +17,13 @@ Get a quality-checked mesh and the Python script to rebuild it. MeshReplay is th
 
 Attach a reference to the $mesh-replay skill in Codex or simply describe the case. The agent interprets the input. Inspect the declared assumptions and settings before relying on a dimension or motion. The offline page illustrates three prepared mappings. The web viewer does not upload files or reconstruct unknown 3D geometry.
 
-The flight example embeds the [Blender animation](blender_views/gust.mp4). Play, pause or drag the time slider to compare the video and mesh at the same point in the gust. Choosing **Rigid only** changes the interactive mesh while the video continues to show the flexible wings. The original XD² Lab clip remains the input recorded in the replay script.
+The flight example plays the local [Blender animation](blender_views/gust.mp4). Play, pause or drag the time slider to compare the video and mesh at the same point in the gust. Choosing **Rigid only** changes the interactive mesh while the video continues to show the flexible wings. The original XD² Lab clip remains the input recorded in the replay script.
 
-The reference download provides a checked MACH grid at a fixed phase. The earlier Blender and PyVista views use the original pyHyp grids with analytic motion. The new MACH script uses IDWarp for elastic deformation. The script download uses the selected settings and current phase. The report summarizes the reference run only. Checks apply before connectivity assembly.
+Keep the unpacked repository together for offline use. The reference download provides a checked MACH grid at a fixed phase. Extract the `.cgns.gz` file with `gunzip` before opening it in a grid reader. The earlier Blender and PyVista views use the original pyHyp grids with analytic motion. The new MACH script uses IDWarp for elastic deformation. The script download uses the selected settings and current phase. The report summarizes the reference run only. Checks apply before connectivity assembly.
+
+Use **mesh.json** in the viewer to save the selected parameters. From the repository root, run `./mesh build path/to/mesh.json --out trial --check`. The [recipe guide](recipes/README.md) explains units, compatible backends and how the generated script corresponds to the saved grid files. The 04F import requires the separate source release.
+
+To carry the main demo as a single file, run `python3 tools/landing.py` in the full checkout. It creates `verified/oversetgym-standalone.html` with the movie, sample grids and 04F viewer. Keep the checkout for secondary scenes and source files.
 
 Start with two flying wings. Change the distance between them, switch off the tip twist or replay the motion at a different instant. A colleague can regenerate the grid from the same Python file, without an AI session.
 
@@ -266,7 +270,7 @@ Use the [official container](MACH.md) or an environment with compiled pyHyp, IDW
 
 The editable script defines two operations. The build function returns ordered blocks with unique names, motion groups and reference coordinates shaped (ni, nj, nk, 3). Motion starts from that immutable reference. For elastic MACH cases, mach_motion sends only the wall positions to IDWarp before applying rigid placement. New geometry or motion laws can use these functions directly.
 
-Use existing [CGNS conventions](https://cgns.org/standard/SIDS/time.html) for mesh exchange. This release writes one grid per frame. The JSON manifest records the replay environment and results. It is an implementation detail. No new mesh format is required.
+Use existing [CGNS conventions](https://cgns.org/standard/SIDS/time.html) for mesh exchange. This release writes one grid per frame. The versioned [JSON recipe](mesh-replay/mesh.schema.json) specifies the input. The manifest records the replay environment and maps those inputs to grid files, quality metrics and hashes.
 
 The check builds in a temporary directory, compares the manifest and Plot3D hashes, then checks saved CGNS zone coordinates, units and motion families where present. It expects the same script and software environment. Rebuild a local baseline after changing machines or dependencies. It makes no cross-platform bitwise guarantee.
 

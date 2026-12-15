@@ -19,6 +19,12 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 #drawingDetail{border:0;border-radius:12px;width:min(94vw,106vh);padding:14px 18px;color:inherit;font-size:14px}
 #drawingDetail::backdrop{background:#0e2035aa}#drawingDetail form{display:flex;align-items:center;justify-content:space-between}
 #drawingDetail img{display:block;width:100%;margin:10px auto;max-height:70vh;object-fit:contain}
+.downloads{display:flex;gap:8px;margin-top:auto;flex-shrink:0}
+.downloads button{flex:1;white-space:nowrap;padding:11px 9px}
+.downloads #download{margin:0}
+#parameters,#parameters04{color:#1454bd;border-color:#c6d9ee;background:#f3f8ff}
+#parameters:hover,#parameters04:hover{background:#e5f0ff}
+#parameters04{display:block;margin-top:10px}
 /* The 04F release has its own viewer and import command. All old figures,
    metrics and download handlers stay in the explicit preview mode. */
 main.release04 #pvRef, main.release04 .stage, main.release04 .report, main.release04 #quality,
@@ -43,11 +49,11 @@ main.release04 #renders, main.release04>.run, main.release04>footer{display:none
 <!--04F-->
 <section id="release04" hidden>
 <div class="topline"><span><strong>Installed fan</strong> · Dewang Sahay, XD² Lab · 15 December 2026 release</span>
-<a href="examples/installed/interactive.html" target="_blank" rel="noopener">Open full 3D viewer ↗</a></div>
+<a id="full04" href="examples/installed/interactive.html" target="_blank" rel="noopener">Open full 3D viewer ↗</a></div>
 <iframe title="JetFoil 04F wing cell, rotor and stator grids" id="view04"></iframe>
 <div class="casecode">
-<p>Import the supplied CGNS grid and companion files. Replace <code>PATH.zip</code> with your local release archive. The 3D view shows selected grid surfaces before hole cutting. <a href="examples/installed/README.md" target="_blank" rel="noopener">Read the case notes ↗</a></p>
-<div class="code"><pre>./mesh jetfoil --release PATH.zip --out fan</pre></div>
+<p>Import the supplied CGNS grid and companion files. Replace <code>PATH.zip</code> with your local release archive. The 3D view shows selected grid surfaces before hole cutting. <a href="examples/installed/README.md" target="_blank" rel="noopener">Read the case notes ↗</a><button id="parameters04" class="outline">↓ mesh.json · Requires the 04F release</button></p>
+<div class="code"><pre>./mesh build mesh.json --release PATH.zip --out fan</pre></div>
 </div>
 <div class="older">Archived examples <button id="archive04">78-block isolated fan</button>
 <a href="media/jetfoil-cad-to-mesh.mp4" target="_blank" rel="noopener">Earlier CAD-to-mesh film ↗</a></div>
@@ -64,14 +70,14 @@ __JETFOIL__
 <div><div class="label" id="setting"></div><div id="switch" class="seg"><button></button><button></button></div></div>
 <div><div class="label">Volume mesh</div><div class="seg" id="mode"><button>NumPy</button><button>MACH</button></div><p id="detail"></p></div>
 <div id="facts"></div>
-<button id="download">↓ &nbsp; Download replay.py</button>
+<div class="downloads"><button id="download" title="Download Python script">↓ replay.py</button><button class="outline" id="parameters" title="Download parameters for ./mesh build">↓ mesh.json</button></div>
 <p id="hint"></p>
 </aside></div>
 <div class="run"><div><h2>Run it in a fresh folder</h2><p id="how"></p></div><div class="code row"><pre id="cmd"></pre><button id="copy">Copy</button></div></div>
 <footer><span id="limit"></span><span>Sampled mesh view · Prescribed motion · No CFD solve</span></footer>
 </main>
+<script src="media/samples/recipes.js"></script>
 <script>
-const library=__MESH_DATA__;
 const $=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q)), tau=Math.PI*2
 $('enlarge').onclick=()=>{
  $('drawingDetail').querySelector('img').src=$('enlarge').querySelector('img').src
@@ -83,7 +89,7 @@ function open04(active){
  if(active){
    playMotion(false)
    press(all('nav button'),2)
-   $('view04').src='examples/installed/interactive.html'
+   $('view04').src=$('full04').href
  }else if($('view04').hasAttribute('src'))$('view04').removeAttribute('src')
 }
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),blue='#1967bc',orange='#da692a',green='#087d73'
@@ -91,7 +97,7 @@ let kind='gust',mode='numpy',flag=true,phase=.3,run=!matchMedia('(prefers-reduce
 let yaw,elev,w,h,D,meta,drag=null,last=0
 // Only the full demo has a movie. Its first and last samples span the entire gust.
 const movie=$('movie')
-function hasMovie(){return kind==='gust'&&movie&&!movie.error}
+function hasMovie(){return kind==='gust'&&movie&&movie.hasAttribute('src')&&!movie.error}
 function motionSpan(){return movie.duration*(1-1/Number(movie.dataset.frames))}
 function seekMovie(){if(hasMovie()&&movie.readyState>=1)movie.currentTime=phase*motionSpan()}
 function moviePhase(){return Math.min(1,movie.currentTime/motionSpan())}
@@ -120,14 +126,14 @@ function reset(){yaw=kind==='gust'?.6:-1.08;elev=kind==='gust'?.76:.37;draw()}
 function refresh(){
  const s=info[kind],cyl=kind==='cylinder',jet=kind==='jetfoil'
  $('patent').classList.toggle('off',!jet)
- D=library[mode][cyl&&flag?'overlap':kind];meta=D.settings
+ D=library[mode][cyl&&flag?'overlap':kind];meta=D.recipe.parameters
  press(all('nav button'),['cylinder','gust','jetfoil'].indexOf(kind));press(all('#mode button'),+(mode==='mach'))
  $('tag').textContent=s[0];$('title').textContent=s[1];$('prompt').textContent=s[2]
  option();$('controls').classList.toggle('off',cyl);$('static').classList.toggle('off',!cyl);$('reset').classList.toggle('off',cyl)
  $('detail').textContent=mode==='numpy'?'Analytic layers. Exports Plot3D using NumPy.':'pyHyp + cgnsutilities'+(kind==='gust'&&flag?' + IDWarp':'')+'. CGNS and Plot3D.'
  $('facts').innerHTML='<span>'+D.count+' block'+(D.count>1?'s':'')+'</span><span>'+D.cells.toLocaleString('en-US')+' cells</span>'
  $('hint').textContent=cyl?'Includes the selected topology and a replay check.':'One snapshot. Set frames to 21 for a sequence.'
- $('how').textContent=(jet?'This archived script generates the isolated 78-block preview. ':'')+'Save replay.py in an empty folder. The first run writes the mesh and manifest. The check rebuilds both and compares the results.'
+ $('how').textContent=(jet?'This archived script generates the isolated 78-block preview. ':'')+'Save replay.py in an empty folder to run it directly. To edit the parameters in the repository, save mesh.json and run ./mesh build mesh.json --out demo.'
  $('limit').textContent=(meta.overset?'Overlap only. Hole cutting and donor search are pending. ':(cyl&&mode==='mach'?'Euler wall, farfield and span symmetry. ':'Open span ends. '))+(jet?'Blade ends are open.':cyl?'':'Closed wing tips · Rounded trailing edge')
  $('cmd').textContent=(mode==='numpy'?'python3 -m venv .venv\n. .venv/bin/activate\npython -m pip install numpy\n':'# In a MACH-Aero environment\n')+'python3 replay.py\npython3 replay.py --check'+(cyl&&!flag&&mode==='mach'?'\n# Optional steady Euler simulation\npython3 replay.py --simulate':'')
  $('note').textContent=cyl?(flag?'Overlapping O-grid and Cartesian background':'Single body-fitted O-grid'):(jet?'Drag to orbit · 1 revolution':'Drag to orbit · 1−cos gust moving downstream')
@@ -158,11 +164,30 @@ $('reset').onclick=reset
 canvas.onpointerdown=e=>{if(kind==='cylinder')return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,elev]}
 canvas.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.008;elev=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*.008));draw()}}
 canvas.onlostpointercapture=()=>drag=null
-$('download').onclick=()=>{
+function saveFile(name,text,type){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([text],{type}))
+ a.download=name
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function snapshot(){
  playMotion(false)
- let code=D.script.replace(/"phase": [^,]+/,'"phase": '+phase.toFixed(5))
- if(kind==='gust'&&!flag)code=code.replace(/"(bend|twist_deg)": [^,]+/g,'"$1": 0.0')
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='replay.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ const parameters={...D.recipe.parameters,phase:+phase.toFixed(5)}
+ if(kind==='gust'&&!flag)Object.assign(parameters,{bend:0,twist_deg:0})
+ return {...D.recipe,parameters}
+}
+function saveRecipe(spec){saveFile('mesh.json',JSON.stringify(spec,null,2)+'\n','application/json')}
+$('parameters').onclick=()=>saveRecipe(snapshot())
+$('parameters04').onclick=()=>saveRecipe(library.release04)
+$('download').onclick=()=>{
+ const {parameters}=snapshot()
+ // Match Python's float literals for the editable fields, including 0.0.
+ const code=D.script.replace(/"(phase|bend|twist_deg)": [^,]+/g,(_,key)=>{
+   const x=parameters[key],value=Number.isInteger(x)?x.toFixed(1):x<1e-4?x.toExponential().replace('e-','e-0'):String(x)
+   return '"'+key+'": '+value
+ })
+ saveFile('replay.py',code,'text/plain')
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('cmd').textContent)}catch{let r=document.createRange();r.selectNodeContents($('cmd'));window.getSelection().removeAllRanges();window.getSelection().addRange(r);document.execCommand('copy')} $('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',1300)}
 function line(p,color,width=.7,fill=null){
@@ -274,8 +299,9 @@ function tick(t){
 function fromHash(){
  const key=location.hash.slice(1)
  if(['cylinder','gust','jetfoil','jetfoil-preview'].includes(key))displayCase(key)
+ else if(!D)displayCase('gust')
 }
-refresh();reset();seekMovie();playMotion(run);fromHash()
+fromHash()
 window.addEventListener('hashchange',fromHash)
 requestAnimationFrame(tick)
 </script>

@@ -5,11 +5,19 @@ if [ "${1:-}" = image ]; then
   shift
   image="${MACH_IMAGE:-mdolab/public:u24-gcc-ompi-stable}"
   command -v docker >/dev/null || { echo "Docker is required for ./mesh image. Use ./mesh directly in a MACH environment." >&2; exit 1; }
+  set -- "$image" /bin/bash -c \
+    '. "${BASHRC_MDOLAB:?Missing MACH environment}" && exec /bin/sh /opt/mesh-replay/mesh "$@"' mesh "$@"
+  # The flight demo templates live in the checkout, outside the standalone skill.
+  for case_name in ground_cylinder sliding_block; do
+    script="$here/../../examples/$case_name/replay.py"
+    if [ -f "$script" ]; then
+      set -- --mount "type=bind,src=$script,target=/examples/$case_name/replay.py,readonly" "$@"
+    fi
+  done
   exec docker run --rm \
     --mount "type=bind,src=$here,target=/opt/mesh-replay,readonly" \
     --mount "type=bind,src=$PWD,target=/home/mdolabuser/mount" \
-    --workdir /home/mdolabuser/mount "$image" /bin/bash -c \
-    '. "${BASHRC_MDOLAB:?Missing MACH environment}" && exec /bin/sh /opt/mesh-replay/mesh "$@"' mesh "$@"
+    --workdir /home/mdolabuser/mount "$@"
 fi
 mode=mach
 if [ "${1:-}" = replay ]; then mode=numpy; fi
@@ -33,6 +41,7 @@ else
   fi
 fi
 case "${1:-}" in
+  build|schema|verify) exec "$runner" "$here/mesh_spec.py" "$@" ;;
   build-04f) shift; exec "$runner" "$here/jetfoil_build.py" "$@" ;;
   jetfoil|installed)
     entry="$1"; shift
