@@ -19,6 +19,11 @@ button,select{font:inherit;cursor:pointer;color:inherit;appearance:none;border:n
 #drawingDetail{border:0;border-radius:12px;width:min(94vw,106vh);padding:14px 18px;color:inherit;font-size:14px}
 #drawingDetail::backdrop{background:#0e2035aa}#drawingDetail form{display:flex;align-items:center;justify-content:space-between}
 #drawingDetail img{display:block;width:100%;margin:10px auto;max-height:70vh;object-fit:contain}
+.demoLinks{display:flex;align-items:center;gap:16px}
+.demoLinks .liveDemo{padding:8px 13px;border-radius:7px;background:#1254c4;color:white;text-decoration:none;white-space:nowrap;font-size:14px;font-weight:580}
+.demoLinks .liveDemo:hover{background:#1049aa}
+@media(max-width:500px){.demoLinks{gap:9px}.demoLinks .liveDemo{padding:7px 10px;font-size:13px}.demoLinks .minor{font-size:11px}}
+@media(max-width:420px){.demoLinks{flex-direction:column-reverse;gap:2px;align-items:flex-end}}
 .downloads{display:flex;gap:8px;margin-top:auto;flex-shrink:0}
 .downloads button{flex:1;white-space:nowrap;padding:11px 9px}
 .downloads #download{margin:0}
@@ -117,12 +122,13 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 </style>
 
 <main>
-<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg><span>OversetGym <b>Mesh</b></span></div><a class="minor" href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/MACH.md" target="_blank" rel="noopener">ADflow guide ↗</a></header>
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1254c4" stroke-width="1.65" stroke-linejoin="round"><path d="M2 10 18 3 30 9 14 16Z M2 10v12l12 7 16-7V9 M14 16v13M10 6.5l12 6v13M8 13v12.5M24 6 8 13 M2 16l12 6.5L30 15"/></svg><span>OversetGym <b>Mesh</b></span></div><div class="demoLinks"><a class="minor" href="https://github.com/SichengHe/OversetGym-Mesh/blob/main/MACH.md" target="_blank" rel="noopener">ADflow guide ↗</a>
+<a class="liveDemo" href="https://xd2lab.github.io/oversetgym/" target="_blank" rel="noopener">Live demo ↗</a></div></header>
 <section class="intro"><h1>From <em>images, video or text</em> to CFD meshes.</h1>
 <p>Build a volume mesh with MACH-Aero. Check every cell and keep the Python script that made it.</p></section>
 
 <div id="assetBar">
-<span>Sign in to access <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1" target="_blank" rel="noopener">GitHub downloads ↗</a>. To use local meshes and videos, run <code>./mesh fetch all</code> first.</span>
+<span>Download individual files from <a href="https://github.com/SichengHe/OversetGym-Mesh/releases/tag/assets-v1" target="_blank" rel="noopener">GitHub Releases ↗</a> or run <code>./mesh fetch all</code> for offline use.</span>
 <label><input type="checkbox" id="useLocal">Use fetched files</label>
 </div>
 <div class="examples">
@@ -146,6 +152,7 @@ aside:has(#movie:not(.off)) .options .seg{width:clamp(180px,60vw,255px)}
 <div class="topline"><span><strong>Installed fan</strong> · Dewang Sahay, XD² Lab · 15 December 2026 release</span>
 <div class="actions04">
 <a id="full04" href="examples/installed/interactive.html" target="_blank" rel="noopener">Open full 3D viewer ↗</a>
+<a href="https://xd2lab.github.io/oversetgym/#solution" target="_blank" rel="noopener">JetFoil pressure solution ↗</a>
 <a id="mesh04" download="JetFoil-04F-LT_nac.zip" target="_blank" rel="noopener">↓ 04F CGNS + cuts (ZIP) · 208 MB</a>
 </div></div>
 <iframe title="JetFoil 04F wing cell, rotor and stator grids" id="view04"></iframe>

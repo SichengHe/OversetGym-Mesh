@@ -13,7 +13,6 @@ import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import numpy as np
-from cgnsutilities.cgnsutilities import readGrid
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "tools" / "tandem_web"
@@ -21,6 +20,7 @@ OUT = ROOT / "examples" / "installed"
 
 
 def extract(source):
+    from cgnsutilities.cgnsutilities import readGrid
     grid = readGrid(str(source.resolve()))
     cells = sum(int(np.prod(np.asarray(b.dims) - 1)) for b in grid.blocks)
     if len(grid.blocks) != 257 or cells != 19_633_626:
@@ -269,6 +269,7 @@ async function boot(){
     requestAnimationFrame(render)
  }
  choose(location.hash.slice(1));render(0);$('load').hidden=true
+ // WEB_FIELD
 }
 boot().catch(e=>{document.getElementById('load').textContent=e.message;console.error(e)})
 """
@@ -316,15 +317,28 @@ def main():
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--bundle", type=Path, help="package a standalone offline HTML viewer as a ZIP")
+    ap.add_argument("--site", action="store_true", help="Build the web viewer with optional wall fields")
     args = ap.parse_args()
+    if args.site and (args.preview or args.bundle or args.out.resolve() == OUT.resolve()):
+        ap.error("Use --site --out SITE_DIRECTORY with the existing offline geometry")
     args.out.mkdir(exist_ok=True, parents=True)
-    payload = extract(args.grid)
+    html, js = HTML, JS
+    if args.site:
+        # Use the same ordered face list as the surface data exporter.
+        import re
+        page = (OUT / "interactive.html").read_text()
+        payload = re.search(r'<script id="payload" type="application/json">([^<]+)</script>', page)[1]
+        html = html.replace("</style>", (WEB / "wall_field.css").read_text() + "\n</style>")
+        js = "import {wallField} from './wall_field.js'\n" + JS.replace(
+            "// WEB_FIELD", "wallField({faces,camera,canvas,play,setAngle,update,choose})")
+    else:
+        payload = extract(args.grid)
     app = subprocess.run([WEB/"node_modules"/".bin"/"esbuild", "--bundle", "--minify",
-                          "--format=iife", "--target=es2021"], cwd=WEB, input=JS,
+                          "--format=iife", "--target=es2021"], cwd=WEB, input=js,
                          text=True, capture_output=True, check=True).stdout
     license_text = (WEB/"node_modules"/"three"/"LICENSE").read_text()
-    html = HTML.replace("__APP__", "/*\n"+license_text+"*/\n"+app.replace("</script", r"<\/script"))
-    dest = args.out.resolve()/"interactive.html"
+    html = html.replace("__APP__", "/*\n"+license_text+"*/\n"+app.replace("</script", r"<\/script"))
+    dest = args.out.resolve()/("jetfoil.html" if args.site else "interactive.html")
     dest.write_text(html.replace("__DATA__", payload))
     print(dest, dest.stat().st_size, "bytes")
     if args.bundle:

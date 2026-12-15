@@ -10,6 +10,38 @@ Use `python3 tools/check_media.py --staged` to measure the source ZIP from the G
 
 [The 257-block audit](examples/installed/audit.json) covers all 19,633,626 hexahedra. The minimum scaled corner Jacobian was 0.227060, in the passage. No missing or multiply assigned boundary faces were found. The largest absolute coordinate error after marching the two blade rows was 1.74 × 10⁻¹⁶ m. The source solver evidence and local checks have [different scopes](examples/installed/README.md#what-passed). The following smaller cases remain available to reproduce the earlier comparisons.
 
+## JetFoil 04F wall fields
+
+[Explore the wall fields](https://xd2lab.github.io/oversetgym/#solution) from Dewang Sahay’s *JetFoil patent fan in a hover crosswind*, 04F results package, 15 November 2026. This ADflow test case uses unsteady RANS with Spalart–Allmaras, a 12.4 m/s crosswind and a rotor speed of 10,478 rpm. No experimental validation is available for this fan.
+
+The viewer shows one instant, recorded step 489 of 504 (absolute step 609, segment 09, step 9). The rotor starts this segment at 240° and turns −0.5° per step about +y. The display fixes it at 235.5° while the camera remains free. The separate mesh tab lets you turn the blades.
+
+### Data selection and checks
+
+- Read the ZIP central directory from the end of the archive. Request the compressed surface member and its run metadata by byte range, checking for HTTP 206 and the requested `Content-Range` before reading the body. This used 16.36 MB of a 1.48 GB archive. The volume solution and other time steps stayed on the server.
+- The [exporter](tools/jetfoil_04f_surface.py) strips the CGNS rind, matches whole structured wall patches and checks every vertex to within 10⁻⁷ m after applying the rotor angle. It rejects ambiguous or duplicate assignments, unmatched viewer faces and changes in the grid or the selected data.
+- All 354,372 displayed wall quads have a match. The viewer colours 332,388 cells with `Iblank` equal to 1 or −1. The other 21,984 are grey and have no probe value. Only selected wall surfaces are shown.
+- The exporter computes pressure relative to the freestream as `(Pressure − 1) × 101.325` kPa, reads `CoefPressure` directly and takes the Euclidean norm of the three `SkinFriction` components. It checks the pressure against the supplied coefficient and freestream Mach number.
+- The browser reads the [compressed wall data](https://xd2lab.github.io/oversetgym/wall-0489.bin) in viewer face order. Quantization increments are 1 Pa, 0.02 in Cp and 1/30,000 in |Cf|. Colour limits of ±12 kPa, ±120 and 0–1 apply to the display only. Click a coloured face to read its stored value.
+
+### Rebuild the web view
+
+Use Node.js and Python with NumPy. For a local copy of the published visualization, run the following from the project root.
+
+```sh
+npm ci --prefix tools/tandem_web
+python3 tools/jetfoil_04f_view.py --site --out verified/web
+curl -fL https://xd2lab.github.io/oversetgym/wall-0489.bin -o verified/web/wall-0489.bin
+python3 -m http.server 8000 --bind 127.0.0.1 --directory verified/web
+```
+
+Open [the local viewer](http://127.0.0.1:8000/jetfoil.html?mode=solution). To regenerate the field file from the original surface output, replace the download command with the following. This requires h5py and the CGNS `adf2hdf` utility for ADF input. The source CGNS is separate from the grid release.
+
+```sh
+python3 tools/jetfoil_04f_surface.py ta_LT_nac_rec09_000_surf_Timestep0009.cgns \
+  --out verified/web/wall-0489.bin
+```
+
 ## JetFoil 04F viewer tour
 
 The [16-second capture](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--jetfoil-04f.mp4) runs the same [offline viewer](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--JetFoil-04F-viewer.zip) distributed with the project. It drives the angle slider, presets, camera drag and zoom in Chrome. The controls are sized for video and an overlaid pointer follows the gestures. The angle is prescribed for inspection. The 122 near-body zones supply the displayed surfaces and slices. Background blocks are omitted.

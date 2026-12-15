@@ -1,0 +1,180 @@
+// Optional web-only overlay. Preserve the order of quads in jetfoil_04f_view.py.
+import * as T from 'three'
+
+const $ = id => document.getElementById(id)
+const diverge = ['#17377e','#1675b8','#77bad9','#f0f2ed','#f7b074','#d85233','#8c1330']
+const sequential = ['#1b2354','#225e96','#008e9d','#65c19a','#d5df70','#ffbd52','#db4a2f']
+const fields = {
+  pressure: {title:'Wall pressure', name:'p − p∞', unit:'kPa', lo:-12, hi:12, precision:3, colors:diverge},
+  cp: {title:'Pressure coefficient', name:'Cp', unit:'', lo:-120, hi:120, precision:2, colors:diverge},
+  cf: {title:'Skin friction magnitude', name:'|Cf|', unit:'', lo:0, hi:1, precision:5, colors:sequential}
+}
+
+function palette(stops) {
+  const colors=stops.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))
+  return Array.from({length:1025},(_,i)=>{
+    const x=i/1024*(colors.length-1),j=Math.min(colors.length-2,Math.floor(x))
+    return colors[j].map((c,k)=>Math.round(c+(colors[j+1][k]-c)*(x-j))).concat(255)
+  })
+}
+
+async function read(count) {
+  const response=await fetch('wall-0489.bin')
+  if(!response.ok) throw Error('Field data unavailable')
+  const raw=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  const header=new DataView(raw)
+  if(raw.byteLength!==8+8*count || header.getUint32(0)!==0x4f474631 || header.getUint32(4,true)!==count)
+    throw Error('Wall data and grid have different dimensions')
+  const p=new Int32Array(raw,8,count)
+  const cp=new Int16Array(raw,8+4*count,count)
+  const cf=new Uint16Array(raw,8+6*count,count)
+  return (name,i)=>p[i]===-2147483648 ? NaN :
+    name==='pressure'?p[i]/1000:name==='cp'?cp[i]/50:cf[i]/30000
+}
+
+function makeTexture(f) {
+  const h=f.m-1,w=f.n-1
+  const uv=new Float32Array(f.m*f.n*2)
+  for(let i=0;i<f.m;i++) for(let j=0;j<f.n;j++){
+    const k=2*(i*f.n+j)
+    uv[k]=j/w
+    uv[k+1]=i/h
+  }
+  f.mesh.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+  const map=new T.DataTexture(new Uint8Array(4*w*h),w,h)
+  map.colorSpace=T.SRGBColorSpace
+  map.flipY=false
+  map.magFilter=map.minFilter=T.NearestFilter
+  f.mesh.material=new T.MeshBasicMaterial({map,side:T.DoubleSide,
+    polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:1.5})
+  f.wire.material.opacity=.23
+  return map
+}
+
+export async function wallField({faces,camera,canvas,play,setAngle,update,choose}) {
+  const control=$('angle').closest('section')
+  control.className='motion'
+  const header=document.querySelector('header')
+  const aside=document.querySelector('aside')
+  const nav=header.querySelector('nav')
+  const controls=document.createElement('button')
+  controls.id='options'
+  controls.setAttribute('aria-expanded','false')
+  controls.textContent='Layers'
+  controls.onclick=()=>{
+    const open=document.body.classList.toggle('show-options')
+    controls.setAttribute('aria-expanded',String(open))
+    controls.textContent=open?'Close':'Layers'
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && document.body.classList.contains('show-options'))controls.click()
+  })
+  nav.appendChild(controls)
+  document.querySelector('footer').textContent='Drag to orbit · Scroll or pinch to zoom · Select a view to reset'
+  $('source').innerHTML='Grid by Dewang Sahay · XD² Lab<br>Sampled surfaces before hole cutting.'
+  if(new URL(location.href).searchParams.get('mode')!=='solution')return
+  document.body.classList.add('solution')
+  play(false)
+  setAngle(-124.5) // 235.5° about +y, rec09 step 9. The field is a single instant.
+  control.hidden=true
+  $('lines').checked=false
+  update()
+  const bar=document.createElement('section')
+  bar.id='fields'
+  bar.innerHTML='<label for="field">Surface field</label><select id="field" disabled>'+
+    Object.entries(fields).map(([id,v])=>'<option value="'+id+'">'+v.title+'</option>').join('')+
+    '</select><div id="ramp"></div><div id="ticks"></div>'+
+    '<div id="probe" role="status">Loading wall data…</div>'+
+    '<p id="snapshot">Step 489 of 504 · 235.5° about +y<br>Fixed instant · Blank faces in grey</p>'
+  aside.prepend(bar)
+  $('section').textContent='Blades'
+  document.querySelector('footer').textContent='Click a coloured face to read its value · Drag to orbit · Scroll to zoom'
+  $('source').innerHTML='Dewang Sahay · 04F / XV1<br>ADflow · rec09 · step 9'
+  const sheets=[]
+  let count=0
+  for (const f of faces) {
+    const mesh=f.objects.find(o=>o.isMesh)
+    if(!mesh)continue
+    const sheet={...f,mesh,start:count}
+    count+=(f.m-1)*(f.n-1)
+    mesh.userData.sheet=sheet
+    sheets.push(sheet)
+  }
+  let sample
+  try { sample=await read(count) }
+  catch(error) {
+    $('probe').textContent='Unable to read the field. Reload to retry.'
+    $('probe').classList.add('error')
+    return
+  }
+  const picker=$('field')
+  let picked=null
+  function label() {
+    const def=fields[picker.value]
+    const unit=def.unit?' '+def.unit:''
+    if(!picked){
+      $('probe').textContent='Select a face to probe '+def.name
+      return
+    }
+    const [sheet,i]=picked
+    const v=sample(picker.value,i)
+    $('probe').textContent=sheet.name.split('.')[0]+' · '+
+      (Number.isFinite(v)?def.name+' = '+v.toFixed(def.precision)+unit:'No active cell')
+  }
+  function paint(){
+    const key=picker.value,def=fields[key],lut=palette(def.colors)
+    const unit=def.unit?' '+def.unit:''
+    $('ramp').style.background='linear-gradient(to right,'+def.colors.join(',')+')'
+    $('ticks').innerHTML='<span>'+(def.lo<0?'≤ ':'')+def.lo+'</span><span>'+((def.hi+def.lo)/2)+
+       '</span><span>≥ '+def.hi+unit+'</span>'
+    for(const f of sheets){
+      if(!f.tex)f.tex=makeTexture(f)
+      const data=f.tex.image.data
+      for(let i=0;i<data.length/4;i++){
+        const val=sample(key,f.start+i)
+        const t=Math.max(0,Math.min(1,(val-def.lo)/(def.hi-def.lo)))
+        data.set(Number.isFinite(val)?lut[Math.round(1024*t)]:[176,183,190,255],i*4)
+      }
+      f.tex.needsUpdate=true
+    }
+    label()
+    update()
+  }
+  function onView(){
+    if($('section').getAttribute('aria-pressed')==='true'){
+      $('rotor').checked=$('stator').checked=true
+      $('slices').checked=false
+      $('caption').textContent='Blade surfaces'
+      $('legend').textContent='One rotor blade and one stator vane'
+    }
+    $('lines').checked=false
+    picked=null
+    label()
+    update()
+  }
+  const ray=new T.Raycaster()
+  let down=null
+  canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
+  canvas.addEventListener('pointerup',e=>{
+    if(!down || Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return
+    down=null
+    const rect=canvas.getBoundingClientRect()
+    ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera)
+    const hits=ray.intersectObjects(sheets.filter(s=>s.mesh.visible).map(s=>s.mesh),false)
+    picked=null
+    for(const hit of hits) {
+      const s=hit.object.userData.sheet
+      if(s.clippable && $('cut').checked && hit.point.x<0)continue
+      picked=[s,s.start+Math.floor(hit.faceIndex/2)]
+      break
+    }
+    label()
+  })
+  picker.disabled=false
+  picker.onchange=paint
+  window.addEventListener('hashchange',onView)
+  $('section').addEventListener('click',()=>requestAnimationFrame(onView))
+  paint()
+  onView()
+  document.body.dataset.field='ready'
+}

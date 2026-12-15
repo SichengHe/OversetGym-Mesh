@@ -7,6 +7,11 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://xd2lab.github.io/oversetgym/">Explore the meshes in 3D</a></strong> ·
+  <strong><a href="https://xd2lab.github.io/oversetgym/#solution">Probe the 04F wall fields</a></strong>
+</p>
+
+<p align="center">
   <a href="#try-it">Quick start</a> ·
   <a href="#download-a-mesh">Download a mesh</a> ·
   <a href="./recipes/README.md">Mesh recipes</a> ·
@@ -49,7 +54,7 @@ OversetGym Mesh builds the structured surface and uses [MDO Lab’s MACH-Aero](h
 
 ## Download a mesh
 
-[Download the project ZIP](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) (about 9 MB) for the code, recipes and offline 3D previews. Extract it and open `oversetgym.html` to inspect 04F or export a cylinder or wing configuration. For a ready-made grid, select a file below. Sign in to GitHub with repository access.
+[Download the project ZIP](https://github.com/SichengHe/OversetGym-Mesh/archive/refs/heads/main.zip) (about 9 MB) for the code, recipes and offline 3D previews. Extract it and open `oversetgym.html` to inspect 04F or export a cylinder or wing configuration. For a ready-made grid, select a file below.
 
 | Mesh | Download | Cells | Contents |
 | --- | --- | ---: | --- |
@@ -137,6 +142,8 @@ The default Euler case has an inviscid wall. For a viscous mesh, try `./mesh gus
 [Watch the full tour](#jetfoil-04f-tour) · [Download the 3D viewer](https://github.com/SichengHe/OversetGym-Mesh/releases/download/assets-v1/media--JetFoil-04F-viewer.zip) · [Reproduce the checks](./examples/installed/README.md) · [Inspect the measurements](./examples/installed/audit.json)
 
 Dewang Sahay’s LT_nac test case places a ducted fan in a wing with solid end plates. The grid has **257 blocks and 19,633,626 cells**. Each blade O-grid ends on the hub and casing walls. The rotor drum and 45 blades turn about the y axis. The other 211 blocks, including all stator vanes, stay fixed.
+
+[Select a blade or duct face in the live viewer](https://xd2lab.github.io/oversetgym/#solution) to read its wall pressure, pressure coefficient or skin-friction coefficient magnitude. The viewer holds the rotor at 235.5° for this single ADflow snapshot in a crosswind. The [mapping checks](./VERIFICATION.md#jetfoil-04f-wall-fields) explain the grey faces and the precision of the readings.
 
 With the original release ZIP and a MACH environment, run
 
